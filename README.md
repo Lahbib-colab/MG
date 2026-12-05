@@ -1,4 +1,4 @@
-# MG EHS – Carnet de bord (application installable) · version 6.28.0
+# MG EHS – Carnet de bord (application installable) · version 6.29.0
 
 ## Fichiers (tous à la racine, au même niveau)
 - `index.html` : l'application
