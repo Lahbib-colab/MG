@@ -1,0 +1,36 @@
+name: Build IPA native SwiftUI (non signé)
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "ios-native/**"
+      - ".github/workflows/build-ipa-native.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode disponible
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Compiler et exporter l'IPA
+        run: set -o pipefail; ./scripts/build_ipa.sh 2>&1 | tee build.log
+      - name: Publier l'artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MG_EHS_Tracker-ipa
+          path: ios-native/MG_EHS_Tracker.ipa
+          if-no-files-found: error
+      - name: Journal de build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios-native/build.log

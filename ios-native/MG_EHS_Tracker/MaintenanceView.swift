@@ -1,0 +1,200 @@
+import SwiftUI
+
+struct MaintenanceView: View {
+    @EnvironmentObject var store: AppStore
+    @State private var showAdd = false
+
+    var body: some View {
+        NavigationStack {
+            let s = store.settings
+            let items = store.data.maint
+            let budget = Maintenance.yearBudget(items, odo: s.odo, reg: s.regDate)
+            ScrollView {
+                VStack(spacing: 14) {
+                    GlassCard(title: "Budget entretien estimé") {
+                        Text("\(f0(budget.low)) – \(f0(budget.high)) €")
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                        Text("pour l’année à venir, hors pneus et pannes · indicatif")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Button { showAdd = true } label: { Label("Ajouter", systemImage: "plus") }
+                        .buttonStyle(SoftButtonStyle())
+                    group("Importants", "Sécurité, moteur, garantie ou obligation légale", items.filter { $0.important })
+                    group("Facultatifs", "Préventif et confort", items.filter { !$0.important })
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .background(AppBackground())
+            .navigationTitle("Entretien")
+            .sheet(isPresented: $showAdd) { AddMaintForm() }
+        }
+    }
+
+    private func group(_ title: String, _ sub: String, _ list: [MaintItem]) -> some View {
+        GlassCard(title: title, subtitle: "\(list.count)") {
+            Text(sub).font(.footnote).foregroundStyle(.secondary)
+            ForEach(list) { m in
+                NavigationLink {
+                    MaintDetail(itemId: m.id)
+                } label: {
+                    MaintRow(item: m)
+                }
+                .buttonStyle(.plain)
+                Divider()
+            }
+        }
+    }
+}
+
+struct MaintRow: View {
+    @EnvironmentObject var store: AppStore
+    var item: MaintItem
+
+    var body: some View {
+        let s = store.settings
+        let st = Maintenance.status(item, odo: s.odo, reg: s.regDate)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top) {
+                Text(item.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                Spacer()
+                Text(st.state.label)
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(color(st.state).opacity(0.2), in: Capsule())
+                    .foregroundStyle(color(st.state))
+            }
+            Text(rule()).font(.caption).foregroundStyle(.secondary)
+            if let k = st.nextKm, let d = st.remKm {
+                Text(nextText(k, d)).font(.caption).foregroundStyle(.secondary)
+            }
+            if let due = st.dueDate {
+                Text("Échéance : \(due.formatted(date: .abbreviated, time: .omitted))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func nextText(_ k: Double, _ d: Double) -> String {
+        let rest = d >= 0 ? "dans " + f0(d) + " km" : "dépassé de " + f0(-d) + " km"
+        return "Prochain : " + f0(k) + " km (" + rest + ")"
+    }
+
+    private func rule() -> String {
+        var parts: [String] = []
+        if item.intervalKm > 0 { parts.append("tous les \(f0(item.intervalKm)) km") }
+        if item.intervalMonths > 0 {
+            parts.append(item.intervalMonths % 12 == 0 ? "tous les \(item.intervalMonths / 12) an(s)" : "tous les \(item.intervalMonths) mois")
+        }
+        if item.costHigh > 0 { parts.append("≈ \(f0(item.costLow))–\(f0(item.costHigh)) €") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func color(_ s: MaintState) -> Color {
+        switch s {
+        case .ok: return .green
+        case .soon: return .orange
+        case .overdue: return .red
+        case .unknown: return .gray
+        }
+    }
+}
+
+struct MaintDetail: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    var itemId: String
+    @State private var date = Date()
+    @State private var km: Double = 0
+
+    var body: some View {
+        let item = store.data.maint.first(where: { $0.id == itemId })
+        Form {
+            if let m = item {
+                Section {
+                    MaintRow(item: m)
+                    Text(m.detail).font(.footnote).foregroundStyle(.secondary)
+                }
+                Section("Dernier passage") {
+                    if m.done, let d = m.lastDate {
+                        Text("\(d.formatted(date: .long, time: .omitted)) · \(f0(m.lastKm)) km")
+                    } else {
+                        Text("Non renseigné").foregroundStyle(.secondary)
+                    }
+                    DatePicker("Date", selection: $date, displayedComponents: .date)
+                    HStack {
+                        Text("Kilométrage")
+                        Spacer()
+                        TextField("km", value: $km, format: .number.precision(.fractionLength(0)))
+                            .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    }
+                    Button("Marquer comme fait") {
+                        store.markMaintDone(m.id, date: date, km: km)
+                    }
+                    if m.done {
+                        Button("Effacer le dernier passage", role: .destructive) { store.resetMaint(m.id) }
+                    }
+                }
+                if !MaintenanceProfile.items.contains(where: { $0.id == m.id }) {
+                    Section {
+                        Button("Supprimer cet entretien", role: .destructive) {
+                            store.deleteMaint(m.id)
+                            dismiss()
+                        }
+                    }
+                }
+            } else {
+                Text("Entretien introuvable.")
+            }
+        }
+        .navigationTitle(item?.name ?? "Entretien")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { km = store.settings.odo }
+    }
+}
+
+struct AddMaintForm: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var important = false
+    @State private var months = 12
+    @State private var km: Double = 0
+    @State private var cost: Double = 0
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Nom de l’entretien", text: $name)
+                Toggle("Important", isOn: $important)
+                Stepper("Tous les \(months) mois", value: $months, in: 0...120)
+                HStack {
+                    Text("Tous les (km)")
+                    Spacer()
+                    TextField("0", value: $km, format: .number.precision(.fractionLength(0)))
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                }
+                HStack {
+                    Text("Coût estimé (€)")
+                    Spacer()
+                    TextField("0", value: $cost, format: .number.precision(.fractionLength(0)))
+                        .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                }
+            }
+            .navigationTitle("Nouvel entretien")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Ajouter") {
+                        let n = name.trimmingCharacters(in: .whitespaces)
+                        guard !n.isEmpty else { return }
+                        store.addMaint(MaintItem(id: "u" + String(UUID().uuidString.prefix(8)), name: n, important: important,
+                                                 intervalKm: km, intervalMonths: months, costLow: cost, costHigh: cost, detail: ""))
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+}
