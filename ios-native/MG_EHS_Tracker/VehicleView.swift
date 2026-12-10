@@ -29,7 +29,7 @@ struct VehicleView: View {
                         MoreRow(icon: "point.topleft.down.curvedto.point.bottomright.up", tint: .mint, title: "Itinéraires",
                                 subtitle: routesSummary) { RoutesView() }
                         MoreRow(icon: "ev.charger.fill", tint: .green, title: "Bornes de recharge",
-                                subtitle: "Puissance, prises, tarifs à proximité") { ChargersView() }
+                                subtitle: "Autour de ta voiture, dans Plans") { ChargersView() }
                         MoreRow(icon: "circle.circle", tint: .purple, title: "Pneus",
                                 subtitle: store.tyreSummary) { TyresView() }
                         MoreRow(icon: "doc.viewfinder", tint: .brown, title: "Scanner une facture",
