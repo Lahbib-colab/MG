@@ -6,128 +6,239 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    content(now: ctx.date)
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
-            }
-            .background(AppBackground())
-            .navigationTitle(store.settings.name)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showReading = true } label: { Image(systemName: "plus.circle.fill") }
-                        .accessibilityLabel("Nouveau relevé")
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let soc = store.socNow(ctx.date)
+                ZStack {
+                    AppBackground(glow: socGlow(soc, charging: store.isCharging, low: store.settings.lowSocAlert))
+                    ScrollView {
+                        content(now: ctx.date, soc: soc)
+                            .padding(.horizontal, 18)
+                            .padding(.bottom, 30)
+                    }
+                    .scrollIndicators(.hidden)
                 }
             }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showReading) { ReadingForm() }
         }
     }
 
+    // MARK: Contenu
+
     @ViewBuilder
-    private func content(now: Date) -> some View {
-        let soc = store.socNow(now) ?? 0
+    private func content(now: Date, soc: Double?) -> some View {
+        let hasData = soc != nil
+        let s = soc ?? 0
         let ev = store.electricKm(now) ?? 0
         let fk = store.fuelKm ?? 0
-        let evMax = max(1, store.settings.evKm100)
         let charging = store.isCharging
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
+            header(soc: soc)
+            hero(total: hasData ? ev + fk : nil, ev: ev, fk: fk)
+
+            if hasData {
+                batteryCard(now: now, soc: s, charging: charging)
+            } else {
+                emptyCard
+            }
+
+            actions(charging: charging)
+
+            if let t = store.trip { tripCard(t, now: now) }
+
             ForEach(store.alerts, id: \.self) { a in
                 Label(a, systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.orange)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-
-            GlassCard(title: "Autonomie totale", subtitle: store.latestReading == nil ? "Aucun relevé" : (charging ? "En charge" : (store.trip != nil ? "En trajet" : "Estimation"))) {
-                HStack(spacing: 18) {
-                    ZStack {
-                        RingGauge(value: soc / 100, tint: socTint(soc, charging: charging, low: store.settings.lowSocAlert), lineWidth: 16)
-                        VStack(spacing: 0) {
-                            Text("\(f0(soc))")
-                                .font(.system(size: 44, weight: .bold, design: .rounded))
-                                .contentTransition(.numericText())
-                            Text("% batterie").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(width: 150, height: 150)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(f0(ev + fk))")
-                            .font(.system(size: 46, weight: .bold, design: .rounded))
-                        Text("km au total").font(.subheadline).foregroundStyle(.secondary)
-                        if let c = store.data.charge {
-                            let p = ChargeParams(usableKWh: store.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
-                            let left = BatteryEstimator.minutes(from: soc, to: 100, p)
-                            Text("Plein dans \(hoursMinutes(left))")
-                                .font(.footnote.weight(.semibold)).foregroundStyle(.mint)
-                        }
-                    }
-                }
-                HStack(spacing: 12) {
-                    rangeGauge(title: "Électrique", km: ev, value: ev / evMax, tint: .cyan)
-                    rangeGauge(title: "Carburant", km: fk, value: fk / max(1, store.maxFuelKm), tint: .orange)
-                }
-            }
-
-            HStack(spacing: 12) {
-                Button {
-                    if charging { store.stopCharge() } else { store.startCharge() }
-                } label: {
-                    Label(charging ? "Arrêter" : "Brancher", systemImage: charging ? "stop.fill" : "powerplug.fill")
-                }
-                .buttonStyle(PrimaryButtonStyle(tint: charging ? .red : .green))
-
-                Button {
-                    if store.trip != nil { store.stopTrip() } else { store.startTrip() }
-                } label: {
-                    Label(store.trip != nil ? "Je me gare" : "Démarrer", systemImage: store.trip != nil ? "parkingsign" : "location.fill")
-                }
-                .buttonStyle(PrimaryButtonStyle(tint: store.trip != nil ? .red : .blue))
-            }
-
-            if let t = store.trip {
-                GlassCard(title: "Trajet en cours", subtitle: store.location.isAuthorized ? "GPS actif" : "GPS non autorisé") {
-                    HStack(spacing: 10) {
-                        StatTile(label: "Vitesse", value: f0(store.location.speedKmh), unit: "km/h")
-                        StatTile(label: "Distance", value: f1(t.km), unit: "km")
-                    }
-                    HStack(spacing: 10) {
-                        StatTile(label: "Facteur conso", value: f2(t.emaFactor), unit: "×")
-                        StatTile(label: "Durée", value: hoursMinutes(now.timeIntervalSince(t.start) / 60))
-                    }
-                }
+                    .padding(16)
+                    .glass(radius: 22)
             }
 
             ForEach(nextMaint()) { n in
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(n.item.name).font(.subheadline.weight(.semibold))
                         Text(n.status.state.label).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                    Image(systemName: "wrench.and.screwdriver").foregroundStyle(.secondary)
                 }
-                .padding(14)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(16)
+                .glass(radius: 22)
             }
         }
     }
 
-    private func rangeGauge(title: String, km: Double, value: Double, tint: Color) -> some View {
-        Gauge(value: min(1, max(0, value))) {
-            Text(title)
-        } currentValueLabel: {
-            Text("\(f0(km)) km")
+    // MARK: En-tête
+
+    private func header(soc: Double?) -> some View {
+        let sub = store.settings.plate.isEmpty ? "Hybride rechargeable" : store.settings.plate
+        let status: String = store.isCharging ? "En charge" : (store.trip != nil ? "En trajet" : (soc == nil ? "Aucun relevé" : "Estimation"))
+        return HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(store.settings.name)
+                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                Text(sub).font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(status)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .glassCapsule(tint: store.isCharging ? .green : nil, interactive: false)
+            Button { showReading = true } label: {
+                Image(systemName: "plus")
+                    .font(.headline)
+                    .frame(width: 40, height: 40)
+                    .glassCapsule(interactive: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Nouveau relevé")
         }
-        .gaugeStyle(.accessoryLinearCapacity)
-        .tint(tint)
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.top, 8)
     }
+
+    // MARK: Héros
+
+    private func hero(total: Double?, ev: Double, fk: Double) -> some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                Image("CarHero")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .shadow(color: .black.opacity(0.35), radius: 18, y: 14)
+                    .mask(LinearGradient(colors: [.black, .black, .black.opacity(0.0)], startPoint: .top, endPoint: .bottom))
+                VStack(spacing: -2) {
+                    Text("AUTONOMIE TOTALE")
+                        .font(.caption2.weight(.semibold)).tracking(2)
+                        .foregroundStyle(.secondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(total.map { f0($0) } ?? "–")
+                            .font(.system(size: 78, weight: .thin, design: .rounded))
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                    }
+                }
+                .offset(y: 8)
+            }
+            HStack(spacing: 12) {
+                energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
+                           fraction: ev / max(1, store.settings.evKm100), tint: .cyan)
+                energyTile(icon: "fuelpump.fill", label: "Carburant", km: store.fuelKm,
+                           fraction: fk / max(1, store.maxFuelKm), tint: .orange)
+            }
+            .padding(.top, 14)
+        }
+    }
+
+    private func energyTile(icon: String, label: String, km: Double?, fraction: Double, tint: Color) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RingGauge(value: km == nil ? 0 : fraction, tint: [tint.opacity(0.7), tint], lineWidth: 5)
+                Image(systemName: icon).font(.caption).foregroundStyle(tint)
+            }
+            .frame(width: 38, height: 38)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label).font(.caption).foregroundStyle(.secondary)
+                Text(km.map { f0($0) + " km" } ?? "–")
+                    .font(.system(.headline, design: .rounded)).monospacedDigit()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity)
+        .glass(radius: 24)
+    }
+
+    // MARK: Batterie
+
+    private func batteryCard(now: Date, soc: Double, charging: Bool) -> some View {
+        let tint = socTint(soc, charging: charging, low: store.settings.lowSocAlert)
+        var line = "Dernier relevé"
+        if let c = store.data.charge {
+            let p = ChargeParams(usableKWh: store.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
+            let left = BatteryEstimator.minutes(from: soc, to: 100, p)
+            line = "Pleine vers " + now.addingTimeInterval(left * 60).formatted(date: .omitted, time: .shortened) + " · " + hoursMinutes(left)
+        } else if let r = store.latestReading {
+            line = r.mode + " · " + r.date.formatted(.relative(presentation: .named))
+        }
+        return HStack(spacing: 22) {
+            ZStack {
+                RingGauge(value: soc / 100, tint: tint, lineWidth: 14)
+                VStack(spacing: -2) {
+                    Text(f0(soc))
+                        .font(.system(size: 46, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text("%").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 128, height: 128)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(charging ? "Recharge en cours" : "Batterie")
+                    .font(.headline)
+                Text(line).font(.subheadline).foregroundStyle(.secondary)
+                if charging, let c = store.data.charge {
+                    Label(f1(c.powerKW) + " kW", systemImage: "bolt.fill")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(radius: 30)
+    }
+
+    private var emptyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Bienvenue").font(.title3.weight(.semibold))
+            Text("Fais un premier relevé de ta batterie pour afficher l’autonomie, ou importe ta sauvegarde de la web app depuis l’onglet Plus.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Button { showReading = true } label: { Label("Premier relevé", systemImage: "plus") }
+                .buttonStyle(PrimaryButtonStyle(tint: .cyan))
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(radius: 30)
+    }
+
+    // MARK: Actions
+
+    private func actions(charging: Bool) -> some View {
+        HStack(spacing: 12) {
+            Button {
+                if charging { store.stopCharge() } else { store.startCharge() }
+            } label: {
+                Label(charging ? "Arrêter" : "Brancher", systemImage: charging ? "stop.fill" : "powerplug.fill")
+            }
+            .buttonStyle(PrimaryButtonStyle(tint: charging ? .red : .green))
+
+            Button {
+                if store.trip != nil { store.stopTrip() } else { store.startTrip() }
+            } label: {
+                Label(store.trip != nil ? "Je me gare" : "Démarrer", systemImage: store.trip != nil ? "parkingsign" : "location.fill")
+            }
+            .buttonStyle(PrimaryButtonStyle(tint: store.trip != nil ? .red : .blue))
+        }
+    }
+
+    private func tripCard(_ t: TripState, now: Date) -> some View {
+        GlassCard(title: "Trajet en cours", subtitle: store.location.isAuthorized ? "GPS actif" : "GPS non autorisé") {
+            HStack(spacing: 10) {
+                StatTile(label: "Vitesse", value: f0(store.location.speedKmh), unit: "km/h")
+                StatTile(label: "Distance", value: f1(t.km), unit: "km")
+            }
+            HStack(spacing: 10) {
+                StatTile(label: "Facteur conso", value: f2(t.emaFactor), unit: "×")
+                StatTile(label: "Durée", value: hoursMinutes(now.timeIntervalSince(t.start) / 60))
+            }
+        }
+    }
+
+    // MARK: Entretien
 
     struct NextMaint: Identifiable {
         var item: MaintItem

@@ -126,9 +126,9 @@ struct BatteryView: View {
         return GlassCard(title: "Courbe de recharge", subtitle: "\(f0(start)) → 100 %") {
             Chart {
                 ForEach(pts) { pt in
-                    AreaMark(x: .value("Minutes", pt.minute), y: .value("Batterie", pt.soc))
+                    AreaMark(x: .value("Minutes", pt.minute), y: .value("Batterie", pt.soc)).interpolationMethod(.catmullRom)
                         .foregroundStyle(LinearGradient(colors: [Color.cyan.opacity(0.35), Color.cyan.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                    LineMark(x: .value("Minutes", pt.minute), y: .value("Batterie", pt.soc))
+                    LineMark(x: .value("Minutes", pt.minute), y: .value("Batterie", pt.soc)).interpolationMethod(.catmullRom)
                         .foregroundStyle(Color.cyan)
                         .lineStyle(StrokeStyle(lineWidth: 2.5))
                 }
