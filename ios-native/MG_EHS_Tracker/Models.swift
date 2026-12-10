@@ -93,6 +93,9 @@ struct VehicleSettings: Codable, Equatable {
     var notifLowSoc = true
     var notifMaint = true
     var notifFuel = true
+    var notifTyres = true
+    var soundTyres: NotifSound = .pulsation
+    var tyreDays = 30
     var soundCharge: NotifSound = .carillon
     var soundLowSoc: NotifSound = .alerte
     var soundFuel: NotifSound = .radar
@@ -133,6 +136,9 @@ struct VehicleSettings: Codable, Equatable {
         notifLowSoc = (try? c.decodeIfPresent(Bool.self, forKey: .notifLowSoc)) ?? notifLowSoc
         notifMaint = (try? c.decodeIfPresent(Bool.self, forKey: .notifMaint)) ?? notifMaint
         notifFuel = (try? c.decodeIfPresent(Bool.self, forKey: .notifFuel)) ?? notifFuel
+        notifTyres = (try? c.decodeIfPresent(Bool.self, forKey: .notifTyres)) ?? notifTyres
+        soundTyres = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundTyres)) ?? soundTyres
+        tyreDays = (try? c.decodeIfPresent(Int.self, forKey: .tyreDays)) ?? tyreDays
         soundCharge = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundCharge)) ?? soundCharge
         soundLowSoc = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundLowSoc)) ?? soundLowSoc
         soundFuel = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundFuel)) ?? soundFuel
@@ -216,6 +222,8 @@ struct Calibration: Codable, Equatable {
     var kRange: Double = 1.0
     var kCharge: Double = 1.0
     var samples: Int = 0
+    /// Écarts relatifs des derniers calages (fiabilité de l'estimation).
+    var residuals: [Double]? = nil
 }
 
 struct ChargeLogEntry: Codable, Identifiable, Equatable {
@@ -272,6 +280,9 @@ struct AppData: Codable, Equatable {
     var fuelPrices = FuelPriceState()
     /// Clés des notifications déjà envoyées (évite les doublons).
     var notified: [String] = []
+    var tyres = TyreSet()
+    var invoices: [InvoiceRecord] = []
+    var routes: [SavedRoute] = []
 
     init() {}
 
@@ -290,6 +301,9 @@ struct AppData: Codable, Equatable {
         chargeLog = (try? c.decodeIfPresent([ChargeLogEntry].self, forKey: .chargeLog)) ?? chargeLog
         fuelPrices = (try? c.decodeIfPresent(FuelPriceState.self, forKey: .fuelPrices)) ?? fuelPrices
         notified = (try? c.decodeIfPresent([String].self, forKey: .notified)) ?? notified
+        tyres = (try? c.decodeIfPresent(TyreSet.self, forKey: .tyres)) ?? tyres
+        invoices = (try? c.decodeIfPresent([InvoiceRecord].self, forKey: .invoices)) ?? invoices
+        routes = (try? c.decodeIfPresent([SavedRoute].self, forKey: .routes)) ?? routes
     }
 }
 

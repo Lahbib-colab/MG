@@ -239,6 +239,7 @@ struct DriveView: View {
                 } else {
                     content(a)
                 }
+                ReliabilityCard()
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)

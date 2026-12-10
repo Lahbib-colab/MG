@@ -185,6 +185,7 @@ final class AppStore: ObservableObject {
         } else if let r = rangeKm, r > 0, soc > 5 {
             let est = BatteryEstimator.electricRangeKm(soc: soc, evKm100: data.settings.evKm100, kRange: cal.kRange)
             if est > 1 {
+                cal.addResidual(abs(r / est - 1))
                 cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: r / est, lower: 0.7, upper: 1.3)
                 learned = true
             }
@@ -193,6 +194,7 @@ final class AppStore: ObservableObject {
                 let estDrop = from - last.soc
                 let obsDrop = from - soc
                 if estDrop >= 5 && obsDrop > 0.5 {
+                    cal.addResidual(abs(estDrop / obsDrop - 1))
                     cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: estDrop / obsDrop, lower: 0.7, upper: 1.3)
                     learned = true
                 }
@@ -200,6 +202,7 @@ final class AppStore: ObservableObject {
                 let estGain = last.soc - from
                 let obsGain = soc - from
                 if estGain >= 10 && obsGain > 1 && soc < 99.5 {
+                    cal.addResidual(abs(obsGain / estGain - 1))
                     cal.kCharge = BatteryEstimator.adjust(cal.kCharge, ratio: obsGain / estGain, lower: 0.8, upper: 1.25)
                     learned = true
                 }
@@ -468,6 +471,19 @@ final class AppStore: ObservableObject {
                 }
             } else if k > 120 {
                 data.notified.removeAll { $0 == "fuel" }
+            }
+        }
+        if s.notifTyres {
+            let ty = data.tyres
+            if ty.pressureBad || ty.isStale(days: s.tyreDays) || ty.worst >= .warn {
+                if !data.notified.contains("tyres") {
+                    data.notified.append("tyres")
+                    NotificationService.shared.notifyNow(id: "tyres", title: "Pneus à contrôler",
+                                                         body: ty.pressureBad ? "Pression à vérifier sur au moins un pneu." : "Contrôle de la pression et de l’usure conseillé.",
+                                                         sound: s.soundTyres)
+                }
+            } else {
+                data.notified.removeAll { $0 == "tyres" }
             }
         }
         if s.notifMaint {

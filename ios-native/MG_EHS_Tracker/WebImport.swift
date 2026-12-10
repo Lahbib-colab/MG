@@ -94,6 +94,24 @@ enum WebImport {
             }
             out.trips = list.sorted { $0.start < $1.start }
         }
+        if let t = s["tyres"] as? [String: Any] {
+            var set = out.tyres
+            if let tg = num(t["target"]), tg > 0 { set.target = tg }
+            if let d = parseDate(t["ts"]) { set.ts = d }
+            let info = t["info"] as? [String: Any]
+            for p in TyrePos.allCases {
+                var tyre = set.tyre(p)
+                if let v = num(t[p.rawValue]), v > 0 { tyre.pressure = v }
+                if let i = info?[p.rawValue] as? [String: Any] {
+                    if let z = i["size"] as? String { tyre.size = z }
+                    if let b = i["brand"] as? String { tyre.brand = b }
+                    if let d = i["dot"] as? String { tyre.dot = d }
+                    if let se = i["season"] as? String, let ss = TyreSeason(rawValue: se == "quatre" ? "quatre" : se) { tyre.season = ss }
+                }
+                set.wheels[p.rawValue] = tyre
+            }
+            out.tyres = set
+        }
         return out
     }
 }
