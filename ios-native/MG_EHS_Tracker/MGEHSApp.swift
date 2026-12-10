@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct MGEHSApp: App {
@@ -29,7 +30,7 @@ struct RootTabView: View {
     var body: some View {
         TabView {
             HomeView()
-                .tabItem { Label("Accueil", image: "MGLogo") }
+                .tabItem { Label { Text("Accueil") } icon: { Image(uiImage: TabIcon.mg()) } }
             ConsoView()
                 .tabItem { Label("Conso", systemImage: "fuelpump.fill") }
             MaintenanceView()
@@ -51,5 +52,17 @@ struct RootTabView: View {
         } message: {
             Text("Une sauvegarde du \((backup.restoreOffer ?? Date()).formatted(date: .abbreviated, time: .shortened)) existe dans ton dossier cloud, et l’app est vide. La restaurer ?")
         }
+    }
+}
+
+/// Icône MG de la barre d'onglets : redessinée à la taille exacte d'une icône d'onglet.
+enum TabIcon {
+    static func mg(size: CGFloat = 26) -> UIImage {
+        guard let src = UIImage(named: "MGLogo") else { return UIImage(systemName: "house.fill") ?? UIImage() }
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size))
+        let img = renderer.image { _ in
+            src.draw(in: CGRect(x: 0, y: 0, width: size, height: size))
+        }
+        return img.withRenderingMode(.alwaysTemplate)
     }
 }
