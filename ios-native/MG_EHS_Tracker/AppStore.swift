@@ -24,6 +24,7 @@ final class AppStore: ObservableObject {
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
+        SoundLibrary.install()
         NotificationService.shared.setup()
         NotificationService.shared.status { st in
             if st == .notDetermined { NotificationService.shared.requestAuthorization() }
@@ -142,7 +143,8 @@ final class AppStore: ObservableObject {
             let left = BatteryEstimator.minutes(from: soc0, to: 100, p)
             NotificationService.shared.schedule(id: "charge-done", title: "Recharge terminée",
                                                 body: "La batterie de ta MG est pleine (100 %).",
-                                                at: Date().addingTimeInterval(left * 60))
+                                                at: Date().addingTimeInterval(left * 60),
+                                                sound: data.settings.soundCharge)
         }
         hapticOK += 1
     }
@@ -448,7 +450,8 @@ final class AppStore: ObservableObject {
                 if !data.notified.contains("lowsoc") {
                     data.notified.append("lowsoc")
                     NotificationService.shared.notifyNow(id: "lowsoc", title: "Batterie faible",
-                                                         body: "Il reste environ \(f0(soc)) % de batterie.")
+                                                         body: "Il reste environ \(f0(soc)) % de batterie.",
+                                                         sound: s.soundLowSoc)
                 }
             } else if soc > Double(s.lowSocAlert) + 5 {
                 data.notified.removeAll { $0 == "lowsoc" }
@@ -459,7 +462,8 @@ final class AppStore: ObservableObject {
                 if !data.notified.contains("fuel") {
                     data.notified.append("fuel")
                     NotificationService.shared.notifyNow(id: "fuel", title: "Réserve de carburant",
-                                                         body: "Autonomie carburant d'environ \(f0(k)) km.")
+                                                         body: "Autonomie carburant d'environ \(f0(k)) km.",
+                                                         sound: s.soundFuel)
                 }
             } else if k > 120 {
                 data.notified.removeAll { $0 == "fuel" }
@@ -473,7 +477,8 @@ final class AppStore: ObservableObject {
                     if !data.notified.contains(key) {
                         data.notified.append(key)
                         NotificationService.shared.notifyNow(id: key, title: "Entretien à prévoir",
-                                                             body: m.name + " dans " + f0(rem) + " km.")
+                                                             body: m.name + " dans " + f0(rem) + " km.",
+                                                             sound: s.soundMaint)
                     }
                 }
             }
@@ -492,9 +497,9 @@ final class AppStore: ObservableObject {
             guard let due = st.dueDate else { continue }
             func at9(_ d: Date) -> Date { cal.date(bySettingHour: 9, minute: 0, second: 0, of: d) ?? d }
             if let week = cal.date(byAdding: .day, value: -7, to: due) {
-                svc.scheduleCalendar(id: "maint-w-" + m.id, title: "Entretien dans 7 jours", body: m.name, at: at9(week))
+                svc.scheduleCalendar(id: "maint-w-" + m.id, title: "Entretien dans 7 jours", body: m.name, at: at9(week), sound: s.soundMaint)
             }
-            svc.scheduleCalendar(id: "maint-d-" + m.id, title: "Entretien à faire aujourd'hui", body: m.name, at: at9(due))
+            svc.scheduleCalendar(id: "maint-d-" + m.id, title: "Entretien à faire aujourd'hui", body: m.name, at: at9(due), sound: s.soundMaint)
         }
     }
 

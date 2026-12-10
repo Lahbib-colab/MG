@@ -93,6 +93,12 @@ struct VehicleSettings: Codable, Equatable {
     var notifLowSoc = true
     var notifMaint = true
     var notifFuel = true
+    var soundCharge: NotifSound = .carillon
+    var soundLowSoc: NotifSound = .alerte
+    var soundFuel: NotifSound = .radar
+    var soundMaint: NotifSound = .cristal
+    var notifVibrate = true
+    var hapticPattern: HapticPattern = .double
     var fuelKind: FuelKind = .e10
     var fuelByPostcode = false
     var fuelPostcode = ""
@@ -127,6 +133,12 @@ struct VehicleSettings: Codable, Equatable {
         notifLowSoc = (try? c.decodeIfPresent(Bool.self, forKey: .notifLowSoc)) ?? notifLowSoc
         notifMaint = (try? c.decodeIfPresent(Bool.self, forKey: .notifMaint)) ?? notifMaint
         notifFuel = (try? c.decodeIfPresent(Bool.self, forKey: .notifFuel)) ?? notifFuel
+        soundCharge = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundCharge)) ?? soundCharge
+        soundLowSoc = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundLowSoc)) ?? soundLowSoc
+        soundFuel = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundFuel)) ?? soundFuel
+        soundMaint = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundMaint)) ?? soundMaint
+        notifVibrate = (try? c.decodeIfPresent(Bool.self, forKey: .notifVibrate)) ?? notifVibrate
+        hapticPattern = (try? c.decodeIfPresent(HapticPattern.self, forKey: .hapticPattern)) ?? hapticPattern
         fuelKind = (try? c.decodeIfPresent(FuelKind.self, forKey: .fuelKind)) ?? fuelKind
         fuelByPostcode = (try? c.decodeIfPresent(Bool.self, forKey: .fuelByPostcode)) ?? fuelByPostcode
         fuelPostcode = (try? c.decodeIfPresent(String.self, forKey: .fuelPostcode)) ?? fuelPostcode
