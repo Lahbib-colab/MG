@@ -75,16 +75,62 @@ struct FuelPriceCard: View {
     private func chart(_ kind: FuelKind) -> some View {
         let pts = store.data.fuelPrices.history.filter { $0.fuel == kind }.sorted { $0.date < $1.date }
         if pts.count >= 2 {
-            Chart(pts) { p in
-                AreaMark(x: .value("Date", p.date), y: .value("Prix", p.price))
-                    .foregroundStyle(LinearGradient(colors: [Color.orange.opacity(0.35), Color.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                    .interpolationMethod(.catmullRom)
-                LineMark(x: .value("Date", p.date), y: .value("Prix", p.price))
-                    .foregroundStyle(Color.orange)
-                    .interpolationMethod(.catmullRom)
+            let lo = pts.map { $0.price }.min() ?? 0
+            let hi = pts.map { $0.price }.max() ?? 0
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Évolution du prix").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Text("min " + f3(lo) + " · max " + f3(hi)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+                Chart(pts) { p in
+                    AreaMark(x: .value("Date", p.date), y: .value("Prix", p.price))
+                        .foregroundStyle(LinearGradient(colors: [Color.orange.opacity(0.35), Color.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.catmullRom)
+                    LineMark(x: .value("Date", p.date), y: .value("Prix", p.price))
+                        .foregroundStyle(Color.orange)
+                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .interpolationMethod(.catmullRom)
+                    PointMark(x: .value("Date", p.date), y: .value("Prix", p.price))
+                        .foregroundStyle(Color.orange)
+                        .symbolSize(28)
+                }
+                .chartYScale(domain: (lo - 0.02)...(hi + 0.02))
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine()
+                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .trailing) { v in
+                        AxisGridLine()
+                        AxisValueLabel { if let d = v.as(Double.self) { Text(f3(d)) } }
+                    }
+                }
+                .frame(height: 150)
             }
-            .chartYScale(domain: .automatic(includesZero: false))
-            .frame(height: 110)
+        } else {
+            let prices = store.data.fuelPrices.stations.map { $0.price }.sorted()
+            if prices.count >= 3 {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Prix des stations autour de toi").font(.caption).foregroundStyle(.secondary)
+                    Chart(Array(prices.enumerated()), id: \.offset) { item in
+                        LineMark(x: .value("Rang", item.offset), y: .value("Prix", item.element))
+                            .foregroundStyle(Color.orange)
+                            .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .interpolationMethod(.catmullRom)
+                        AreaMark(x: .value("Rang", item.offset), y: .value("Prix", item.element))
+                            .foregroundStyle(LinearGradient(colors: [Color.orange.opacity(0.3), Color.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                            .interpolationMethod(.catmullRom)
+                    }
+                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartXAxis(.hidden)
+                    .frame(height: 110)
+                    Text("La courbe d’évolution dans le temps se construit à chaque jour d’ouverture de l’app.")
+                        .font(.caption2).foregroundStyle(.tertiary)
+                }
+            }
         }
     }
 

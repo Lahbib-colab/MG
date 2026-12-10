@@ -72,9 +72,10 @@ struct AppBackground: View {
     var body: some View {
         ZStack {
             if scheme == .dark {
-                Color(red: 0.02, green: 0.025, blue: 0.035)
-                RadialGradient(colors: [glow.opacity(0.28), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
-                RadialGradient(colors: [Color.indigo.opacity(0.22), .clear], center: .bottomTrailing, startRadius: 0, endRadius: 460)
+                LinearGradient(colors: [Color.black, Color(red: 0.012, green: 0.016, blue: 0.035), Color(red: 0.03, green: 0.04, blue: 0.095)],
+                               startPoint: .top, endPoint: .bottom)
+                RadialGradient(colors: [glow.opacity(0.17), .clear], center: .top, startRadius: 0, endRadius: 400)
+                RadialGradient(colors: [Color.indigo.opacity(0.16), .clear], center: .bottom, startRadius: 0, endRadius: 480)
             } else {
                 Color(red: 0.93, green: 0.94, blue: 0.96)
                 RadialGradient(colors: [glow.opacity(0.22), .clear], center: .topLeading, startRadius: 0, endRadius: 420)
