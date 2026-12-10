@@ -236,22 +236,4 @@ struct DataScreen: View {
             }
         }
     }
-
-    private func importFile(_ result: Result<URL, Error>) {
-        switch result {
-        case .failure(let e):
-            message = e.localizedDescription
-        case .success(let url):
-            let access = url.startAccessingSecurityScopedResource()
-            defer { if access { url.stopAccessingSecurityScopedResource() } }
-            do {
-                let raw = try Data(contentsOf: url)
-                store.data = try WebImport.importBackup(raw, into: store.data)
-                message = "Sauvegarde importée : \(store.data.readings.count) relevés, \(store.data.fills.count) pleins."
-            } catch {
-                message = error.localizedDescription
-            }
-        }
-    }
-
 }
