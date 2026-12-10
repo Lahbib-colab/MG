@@ -101,28 +101,23 @@ struct HomeView: View {
     // MARK: Héros
 
     private func hero(total: Double?, ev: Double, fk: Double) -> some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("AUTONOMIE TOTALE")
+                .font(.caption2.weight(.semibold)).tracking(2)
+                .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(total.map { f0($0) } ?? "–")
+                    .font(.system(size: 78, weight: .thin, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
+            }
             Image("CarHero")
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
-                .frame(maxHeight: 230)
-                .shadow(color: .black.opacity(0.35), radius: 18, y: 14)
-                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
-                                     startPoint: .top, endPoint: .bottom))
-            VStack(spacing: -4) {
-                Text("AUTONOMIE TOTALE")
-                    .font(.caption2.weight(.semibold)).tracking(2)
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(total.map { f0($0) } ?? "–")
-                        .font(.system(size: 78, weight: .thin, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.top, 2)
+                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 90, endRadius: 230))
+                .padding(.top, -6)
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
                            fraction: ev / max(1, store.settings.evKm100), tint: .cyan)
