@@ -23,6 +23,7 @@ struct ConsoView: View {
                             .buttonStyle(SoftButtonStyle())
                     }
                     fuelStateCard
+                    FuelPriceCard()
                     if !store.data.fills.isEmpty { chartCard(c.rows) }
                     historyCard(c.rows)
                 }
@@ -30,6 +31,11 @@ struct ConsoView: View {
                 .padding(.bottom, 24)
             }
             .background(AppBackground())
+            .refreshable {
+                await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+                    store.refreshFuelPrices(force: true) { cont.resume() }
+                }
+            }
             .navigationTitle("Consommation")
             .sheet(isPresented: $showFill) { FillForm() }
             .sheet(isPresented: $showFuelLevel) { FuelLevelForm() }
@@ -61,16 +67,15 @@ struct ConsoView: View {
             Picker("Graphique", selection: $chart) {
                 Text("Consommation").tag(0)
                 Text("Coût/100 km").tag(1)
-                Text("Prix du litre").tag(2)
+                Text("Dépenses").tag(2)
             }
             .pickerStyle(.segmented)
             Chart {
                 if chart == 2 {
-                    ForEach(fills) { f in
-                        LineMark(x: .value("Date", f.date), y: .value("€/L", f.price))
-                            .foregroundStyle(Color.orange)
-                        PointMark(x: .value("Date", f.date), y: .value("€/L", f.price))
-                            .foregroundStyle(Color.orange)
+                    ForEach(monthly(fills)) { m in
+                        BarMark(x: .value("Mois", m.month, unit: .month), y: .value("€", m.total))
+                            .foregroundStyle(Color.orange.gradient)
+                            .cornerRadius(5)
                     }
                 } else {
                     ForEach(rows) { r in
@@ -80,9 +85,25 @@ struct ConsoView: View {
                     }
                 }
             }
-            .chartYScale(domain: .automatic(includesZero: chart != 2))
+            .chartYScale(domain: .automatic(includesZero: true))
             .frame(height: 190)
         }
+    }
+
+    struct MonthSum: Identifiable {
+        var month: Date
+        var total: Double
+        var id: Date { month }
+    }
+
+    private func monthly(_ fills: [FuelFill]) -> [MonthSum] {
+        let cal = Calendar.current
+        var sums: [Date: Double] = [:]
+        for f in fills {
+            let m = cal.date(from: cal.dateComponents([.year, .month], from: f.date)) ?? f.date
+            sums[m, default: 0] += f.liters * f.price
+        }
+        return sums.keys.sorted().map { MonthSum(month: $0, total: sums[$0] ?? 0) }
     }
 
     private func historyCard(_ rows: [AppStore.ConsRow]) -> some View {

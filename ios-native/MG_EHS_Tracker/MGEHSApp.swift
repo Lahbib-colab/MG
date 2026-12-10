@@ -2,7 +2,8 @@ import SwiftUI
 
 @main
 struct MGEHSApp: App {
-    @StateObject private var store = AppStore()
+    @StateObject private var store = AppStore.shared
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -10,6 +11,12 @@ struct MGEHSApp: App {
                 .environmentObject(store)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
                 .preferredColorScheme(store.data.settings.appearance.colorScheme)
+                .onChange(of: phase) { _, newPhase in
+                    if newPhase == .active {
+                        store.refreshFuelPrices()
+                        store.checkAlerts()
+                    }
+                }
         }
     }
 }
