@@ -80,6 +80,20 @@ enum WebImport {
                 }
             }
         }
+        if let arr = s["trips"] as? [[String: Any]] {
+            var list = out.trips
+            for e in arr {
+                guard let d = parseDate(e["date"]), let km = num(e["km"]), km > 0 else { continue }
+                if list.contains(where: { abs($0.start.timeIntervalSince(d)) < 60 }) { continue }
+                let dur = num(e["dur"]) ?? 0
+                let bins = (e["bins"] as? [Any])?.compactMap { num($0) }
+                list.append(TripRecord(start: d, end: d.addingTimeInterval(dur), km: km,
+                                       socStart: num(e["soc0"]) ?? 0, socEnd: num(e["socEst"]) ?? 0,
+                                       avgKmh: num(e["avg"]) ?? 0, maxKmh: num(e["max"]) ?? 0,
+                                       bins: (bins?.count == 5) ? bins : nil, fuelL: num(e["fuelL"])))
+            }
+            out.trips = list.sorted { $0.start < $1.start }
+        }
         return out
     }
 }

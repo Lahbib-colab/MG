@@ -60,11 +60,30 @@ struct TripsView: View {
                                     .font(.subheadline.weight(.semibold))
                                 Spacer()
                                 Text(f1(t.km) + " km").font(.subheadline.weight(.semibold)).monospacedDigit()
+                                if let sc = DriveAnalysis.tripScore(t) {
+                                    Text("\(sc)")
+                                        .font(.caption.weight(.bold)).monospacedDigit()
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 8).padding(.vertical, 2)
+                                        .background(DriveAnalysis.grade(sc).color, in: Capsule())
+                                }
+                            }
+                            if let b = t.bins, b.reduce(0, +) > 0 {
+                                SpeedBar(bins: b)
                             }
                             Text("moy. \(f0(t.avgKmh)) km/h · max \(f0(t.maxKmh)) km/h · batterie \(f0(t.socStart)) → \(f0(t.socEnd)) %")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                        .contentShape(Rectangle())
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                store.data.trips.removeAll { $0.id == t.id }
+                            } label: { Label("Supprimer ce trajet", systemImage: "trash") }
+                        }
                         Divider()
+                    }
+                    if !trips.isEmpty {
+                        Text("Appui long sur un trajet pour le supprimer.").font(.caption).foregroundStyle(.tertiary)
                     }
                 }
             }
@@ -131,5 +150,27 @@ struct ChargeLogView: View {
         .background(AppBackground())
         .navigationTitle("Recharges")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Barre des tranches de vitesse d'un trajet.
+struct SpeedBar: View {
+    let bins: [Double]
+
+    var body: some View {
+        let tot = max(0.0001, bins.reduce(0, +))
+        GeometryReader { geo in
+            HStack(spacing: 1) {
+                ForEach(0..<5, id: \.self) { i in
+                    if bins[i] > 0 {
+                        Rectangle()
+                            .fill(DriveAnalysis.colors[i])
+                            .frame(width: max(2, geo.size.width * bins[i] / tot))
+                    }
+                }
+            }
+            .clipShape(Capsule())
+        }
+        .frame(height: 5)
     }
 }
