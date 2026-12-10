@@ -7,7 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = "MG_EHS_Tracker"
 NAME = "MG_EHS_Tracker"
 BUNDLE_ID = "com.lahbib.mgehstracker"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+BUILD = "2"
 
 def uid(s):
     return hashlib.sha1(s.encode()).hexdigest()[:24].upper()
@@ -62,7 +63,7 @@ common = '''\t\t\t\tALWAYS_SEARCH_USER_PATHS = NO;
 '''
 tgt_set = f'''\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
-\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tCURRENT_PROJECT_VERSION = {BUILD};
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
 \t\t\t\tINFOPLIST_FILE = {SRC}/Info.plist;
 \t\t\t\tLD_RUNPATH_SEARCH_PATHS = (

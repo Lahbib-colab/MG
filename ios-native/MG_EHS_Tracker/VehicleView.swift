@@ -11,7 +11,9 @@ struct VehicleView: View {
     @State private var notifStatus: UNAuthorizationStatus = .notDetermined
 
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return v + " (build " + b + ")"
     }
 
     var body: some View {
