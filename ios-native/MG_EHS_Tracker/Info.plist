@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>La caméra sert à scanner tes factures d’entretien et de carburant. L’image est lue sur ton iPhone et n’est jamais envoyée.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MG EHS utilise ta position pour mesurer la vitesse et la distance de tes trajets, estimer l’autonomie restante et mémoriser où la voiture est garée.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
