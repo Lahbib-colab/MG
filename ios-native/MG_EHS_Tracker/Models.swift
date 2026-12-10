@@ -200,6 +200,10 @@ struct TripRecord: Codable, Identifiable, Equatable {
     var socEnd: Double
     var avgKmh: Double
     var maxKmh: Double
+    /// Km parcourus par tranche de vitesse : < 30, 30–60, 60–90, 90–110, > 110 km/h.
+    var bins: [Double]? = nil
+    /// Carburant estimé consommé pendant le trajet (L).
+    var fuelL: Double? = nil
 }
 
 struct ParkingSpot: Codable, Equatable {
@@ -299,6 +303,7 @@ struct TripState: Equatable {
     var emaFactor: Double = 1.0
     var litersUsed: Double = 0
     var maxKmh: Double = 0
+    var bins: [Double] = [0, 0, 0, 0, 0]
 }
 
 // MARK: - Formats

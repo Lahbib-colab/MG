@@ -22,7 +22,9 @@ struct VehicleView: View {
                     group("Ma voiture") {
                         MoreRow(icon: "mappin.and.ellipse", tint: .red, title: "Stationnement et trajet",
                                 subtitle: store.data.parking != nil ? "Voiture garée · position enregistrée" : (store.trip != nil ? "Trajet GPS en cours" : "Où est ma voiture ?")) { ParkingTripScreen() }
-                        MoreRow(icon: "road.lanes", tint: .indigo, title: "Trajets et conduite",
+                        MoreRow(icon: "speedometer", tint: .teal, title: "Analyse de conduite",
+                                subtitle: driveSummary) { DriveView() }
+                        MoreRow(icon: "road.lanes", tint: .indigo, title: "Trajets suivis",
                                 subtitle: "\(store.data.trips.count) trajet\(store.data.trips.count > 1 ? "s" : "")") { TripsView() }
                         MoreRow(icon: "bolt.batteryblock.fill", tint: .green, title: "Historique des recharges",
                                 subtitle: "\(store.data.chargeLog.count) recharge\(store.data.chargeLog.count > 1 ? "s" : "")") { ChargeLogView() }
@@ -73,6 +75,12 @@ struct VehicleView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 26)
+    }
+
+    private var driveSummary: String {
+        let a = DriveAnalysis.aggregate(store.data.trips)
+        if a.count == 0 { return "Score éco, vitesses, conseils" }
+        return "Score éco \(a.score) · \(DriveAnalysis.grade(a.score).text)"
     }
 
     private var notifSummary: String {

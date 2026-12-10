@@ -282,6 +282,7 @@ final class AppStore: ObservableObject {
         t.maxKmh = max(t.maxKmh, kmh)
         if deltaKm > 0 {
             t.km += deltaKm
+            t.bins[DriveAnalysis.binIndex(kmh)] += deltaKm
             if t.socEst > 0.5 {
                 let per100 = data.settings.evKm100 * data.calib.kRange
                 let pct = deltaKm * t.emaFactor / per100 * 100.0
@@ -301,7 +302,7 @@ final class AppStore: ObservableObject {
         let end = Date()
         let hours = max(1.0 / 3600.0, end.timeIntervalSince(t.start) / 3600.0)
         data.trips.append(TripRecord(start: t.start, end: end, km: t.km, socStart: t.socStart, socEnd: t.socEst,
-                                     avgKmh: t.km / hours, maxKmh: t.maxKmh))
+                                     avgKmh: t.km / hours, maxKmh: t.maxKmh, bins: t.bins, fuelL: t.litersUsed))
         if t.km > 0.05 {
             data.settings.odo += (t.km * 10).rounded() / 10
             data.readings.append(SocReading(date: end, soc: (t.socEst * 10).rounded() / 10, mode: "Trajet",
