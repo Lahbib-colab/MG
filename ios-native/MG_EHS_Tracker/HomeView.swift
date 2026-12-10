@@ -42,6 +42,8 @@ struct HomeView: View {
                 emptyCard
             }
 
+            if hasData { WeekForecastCard() }
+
             actions(charging: charging)
 
             if let t = store.trip { tripCard(t, now: now) }
@@ -107,7 +109,7 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(total.map { f0($0) } ?? "–")
-                    .font(.system(size: 78, weight: .thin, design: .rounded))
+                    .font(.system(size: 80, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
