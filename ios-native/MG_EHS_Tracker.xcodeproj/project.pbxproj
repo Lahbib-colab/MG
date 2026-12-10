@@ -8,8 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		4E7343173B63E5D61AA88276 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */; };
+		2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DA71DDB8A24208219DD4AF /* Backup.swift */; };
 		C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */; };
 		97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD4F72C141449F28263EE6E /* BatteryView.swift */; };
+		121BA165117BD704ADB85A76 /* Chargers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D05F3DE662F522E285482C8 /* Chargers.swift */; };
 		3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420E9C591BFEF84E788D051E /* Components.swift */; };
 		5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444BD1FC699C2D2805F07B0F /* ConsoView.swift */; };
 		CC78E4205C810DEF545273C6 /* DriveAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */; };
@@ -41,8 +43,10 @@
 
 /* Begin PBXFileReference section */
 		BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		A4DA71DDB8A24208219DD4AF /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryEstimator.swift; sourceTree = "<group>"; };
 		EBD4F72C141449F28263EE6E /* BatteryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryView.swift; sourceTree = "<group>"; };
+		9D05F3DE662F522E285482C8 /* Chargers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chargers.swift; sourceTree = "<group>"; };
 		420E9C591BFEF84E788D051E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		444BD1FC699C2D2805F07B0F /* ConsoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoView.swift; sourceTree = "<group>"; };
 		BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveAnalysis.swift; sourceTree = "<group>"; };
@@ -97,8 +101,10 @@
 			isa = PBXGroup;
 			children = (
 				BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */,
+				A4DA71DDB8A24208219DD4AF /* Backup.swift */,
 				8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */,
 				EBD4F72C141449F28263EE6E /* BatteryView.swift */,
+				9D05F3DE662F522E285482C8 /* Chargers.swift */,
 				420E9C591BFEF84E788D051E /* Components.swift */,
 				444BD1FC699C2D2805F07B0F /* ConsoView.swift */,
 				BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */,
@@ -204,8 +210,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				4E7343173B63E5D61AA88276 /* AppStore.swift in Sources */,
+				2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */,
 				C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */,
 				97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */,
+				121BA165117BD704ADB85A76 /* Chargers.swift in Sources */,
 				3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */,
 				5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */,
 				CC78E4205C810DEF545273C6 /* DriveAnalysis.swift in Sources */,

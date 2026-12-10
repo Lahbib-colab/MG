@@ -16,6 +16,7 @@ struct MGEHSApp: App {
                         store.refreshFuelPrices()
                         store.checkAlerts()
                     }
+                    if newPhase == .background { BackupService.shared.flush() }
                 }
         }
     }
@@ -23,11 +24,12 @@ struct MGEHSApp: App {
 
 struct RootTabView: View {
     @EnvironmentObject var store: AppStore
+    @ObservedObject private var backup = BackupService.shared
 
     var body: some View {
         TabView {
             HomeView()
-                .tabItem { Label("Accueil", systemImage: "gauge.with.dots.needle.67percent") }
+                .tabItem { Label("Accueil", image: "MGLogo") }
             ConsoView()
                 .tabItem { Label("Conso", systemImage: "fuelpump.fill") }
             MaintenanceView()
@@ -39,5 +41,15 @@ struct RootTabView: View {
         }
         .sensoryFeedback(.success, trigger: store.hapticOK)
         .sensoryFeedback(.warning, trigger: store.hapticWarn)
+        .onAppear { backup.checkRestoreOffer() }
+        .alert("Sauvegarde trouvée", isPresented: Binding(get: { backup.restoreOffer != nil }, set: { if !$0 { backup.restoreOffer = nil } })) {
+            Button("Restaurer") {
+                backup.restore()
+                backup.restoreOffer = nil
+            }
+            Button("Ignorer", role: .cancel) { backup.restoreOffer = nil }
+        } message: {
+            Text("Une sauvegarde du \((backup.restoreOffer ?? Date()).formatted(date: .abbreviated, time: .shortened)) existe dans ton dossier cloud, et l’app est vide. La restaurer ?")
+        }
     }
 }
