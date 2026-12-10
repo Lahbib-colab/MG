@@ -25,39 +25,43 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     // Affiche aussi la bannière quand l'app est au premier plan.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async {
+            let s = AppStore.shared.data.settings
+            if s.notifVibrate { s.hapticPattern.play() }
+        }
         completionHandler([.banner, .sound, .list])
     }
 
     // MARK: Envoi
 
-    func schedule(id: String, title: String, body: String, at date: Date) {
+    func schedule(id: String, title: String, body: String, at date: Date, sound: NotifSound = .system) {
         let interval = date.timeIntervalSinceNow
         guard interval > 1 else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = sound.unSound
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
-    func scheduleCalendar(id: String, title: String, body: String, at date: Date) {
+    func scheduleCalendar(id: String, title: String, body: String, at date: Date, sound: NotifSound = .system) {
         guard date > Date() else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = sound.unSound
         let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
-    func notifyNow(id: String, title: String, body: String) {
+    func notifyNow(id: String, title: String, body: String, sound: NotifSound = .system, delay: TimeInterval = 1) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        content.sound = sound.unSound
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, delay), repeats: false)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
