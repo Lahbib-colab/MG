@@ -1,19 +1,26 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import MapKit
+import CoreLocation
+import UserNotifications
 
 struct VehicleView: View {
     @EnvironmentObject var store: AppStore
     @State private var showImport = false
     @State private var message: String? = nil
     @State private var confirmReset = false
+    @State private var notifStatus: UNAuthorizationStatus = .notDetermined
 
     var body: some View {
         NavigationStack {
             Form {
                 parkingSection
                 tripSection
+                historySection
                 vehicleSection
                 energySection
+                fuelSection
+                notificationSection
                 appearanceSection
                 dataSection
                 Section {
@@ -46,6 +53,13 @@ struct VehicleView: View {
     private var parkingSection: some View {
         Section("Voiture garée") {
             if let p = store.data.parking {
+                let c = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
+                Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 500, longitudinalMeters: 500))) {
+                    Marker("MG EHS", systemImage: "car.fill", coordinate: c)
+                }
+                .frame(height: 160)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
                 Text("Garée le \(p.date.formatted(date: .abbreviated, time: .shortened))")
                 Button("Ouvrir dans Plans") {
                     if let url = URL(string: "http://maps.apple.com/?ll=\(p.lat),\(p.lon)&q=MG%20EHS") {
@@ -88,6 +102,59 @@ struct VehicleView: View {
                 }
             }
         }
+    }
+
+    // MARK: Historiques
+
+    private var historySection: some View {
+        Section("Historiques") {
+            NavigationLink { TripsView() } label: { Label("Trajets et conduite", systemImage: "road.lanes") }
+            NavigationLink { ChargeLogView() } label: { Label("Historique des recharges", systemImage: "bolt.batteryblock.fill") }
+        }
+    }
+
+    // MARK: Prix du carburant
+
+    private var fuelSection: some View {
+        Section("Prix du carburant") {
+            Picker("Carburant", selection: Binding(get: { store.settings.fuelKind }, set: { store.setFuelKind($0) })) {
+                ForEach(FuelKind.allCases) { Text($0.label).tag($0) }
+            }
+            Toggle("Zone par code postal", isOn: bind(\.fuelByPostcode))
+            if store.settings.fuelByPostcode {
+                TextField("Code postal", text: bind(\.fuelPostcode))
+                    .keyboardType(.numberPad)
+            } else {
+                Stepper("Rayon : \(store.settings.fuelRadiusKm) km", value: bind(\.fuelRadiusKm), in: 5...30, step: 5)
+            }
+        }
+    }
+
+    // MARK: Notifications
+
+    private var notificationSection: some View {
+        Section {
+            Toggle("Fin de charge", isOn: bind(\.notifCharge))
+            Toggle("Batterie basse", isOn: bind(\.notifLowSoc))
+            Toggle("Réserve de carburant", isOn: bind(\.notifFuel))
+            Toggle("Rappels d’entretien", isOn: bind(\.notifMaint))
+            if notifStatus == .denied {
+                Text("Les notifications sont refusées : active-les dans Réglages > Notifications > MG EHS.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if notifStatus == .notDetermined {
+                Button("Autoriser les notifications") {
+                    NotificationService.shared.requestAuthorization { _ in
+                        NotificationService.shared.status { notifStatus = $0 }
+                    }
+                }
+            }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            Text("Notifications locales, sans serveur : la fin de charge est calculée d’après l’estimation et recalée à chaque relevé.")
+        }
+        .onAppear { NotificationService.shared.status { notifStatus = $0 } }
+        .onChange(of: store.settings.notifMaint) { _, _ in store.refreshNotifications() }
     }
 
     // MARK: Véhicule
@@ -150,8 +217,9 @@ struct VehicleView: View {
     private var dataSection: some View {
         Section("Sauvegarde et données") {
             if let url = store.exportURL() {
-                ShareLink(item: url) { Label("Exporter les données", systemImage: "square.and.arrow.up") }
+                ShareLink(item: url) { Label("Exporter les données (JSON)", systemImage: "square.and.arrow.up") }
             }
+            ShareLink(items: store.exportCSVFiles()) { Label("Exporter en CSV (Excel)", systemImage: "tablecells") }
             Button { showImport = true } label: { Label("Importer une sauvegarde de la web app", systemImage: "square.and.arrow.down") }
             Button("Tout effacer", role: .destructive) { confirmReset = true }
         }

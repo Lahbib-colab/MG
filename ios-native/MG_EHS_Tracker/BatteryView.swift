@@ -17,6 +17,17 @@ struct BatteryView: View {
                         curveCard(now: ctx.date)
                         adjustCard
                         readingsCard
+                        NavigationLink { ChargeLogView() } label: {
+                            HStack {
+                                Label("Historique des recharges", systemImage: "chart.bar.fill")
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                            }
+                            .font(.subheadline.weight(.semibold))
+                            .padding(18)
+                            .glass(radius: 24)
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 24)
@@ -80,6 +91,18 @@ struct BatteryView: View {
         let s = store.settings
         let kw = store.plugKW
         return GlassCard(title: "Lieu de charge", subtitle: "\(f2(kw)) kW") {
+            HStack(spacing: 8) {
+                ForEach(PlaceKind.allCases) { p in
+                    Button { store.selectPlace(p) } label: {
+                        Label(p.label, systemImage: p.icon)
+                            .font(.footnote.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .glassCapsule(tint: s.place == p ? .cyan : nil, interactive: true)
+                }
+            }
+            .disabled(store.isCharging)
             Picker("Source de charge", selection: binding(\.plug)) {
                 ForEach(PlugType.allCases) { Text($0.label).tag($0) }
             }
@@ -112,7 +135,7 @@ struct BatteryView: View {
     }
 
     private func binding<T>(_ kp: WritableKeyPath<VehicleSettings, T>) -> Binding<T> {
-        Binding(get: { store.data.settings[keyPath: kp] }, set: { store.data.settings[keyPath: kp] = $0 })
+        Binding(get: { store.data.settings[keyPath: kp] }, set: { store.data.settings[keyPath: kp] = $0; store.syncPreset() })
     }
 
     // MARK: Courbe

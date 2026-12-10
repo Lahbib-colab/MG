@@ -3,6 +3,8 @@ import Combine
 import CoreLocation
 
 final class AppStore: ObservableObject {
+    static let shared = AppStore()
+
     @Published var data: AppData { didSet { persist() } }
     @Published var trip: TripState? = nil
     /// Compteurs servant de déclencheurs aux retours haptiques.
@@ -22,7 +24,15 @@ final class AppStore: ObservableObject {
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
+        NotificationService.shared.setup()
+        NotificationService.shared.status { st in
+            if st == .notDetermined { NotificationService.shared.requestAuthorization() }
+        }
+        scheduleRefresh()
     }
+    private var refreshWork: DispatchWorkItem?
+    private var fuelBusy = false
+    private var fuelRetried = false
 
     // MARK: Persistance
 
@@ -44,6 +54,15 @@ final class AppStore: ObservableObject {
         if let raw = try? enc.encode(data) {
             try? raw.write(to: fileURL, options: .atomic)
         }
+        scheduleRefresh()
+    }
+
+    /// Reprogramme les notifications d'entretien (regroupé : au plus une fois toutes les 2 s).
+    private func scheduleRefresh() {
+        refreshWork?.cancel()
+        let w = DispatchWorkItem { [weak self] in self?.refreshNotifications() }
+        refreshWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
     }
 
     func exportURL() -> URL? {
@@ -117,7 +136,14 @@ final class AppStore: ObservableObject {
         let kw = plugKW
         data.charge = ChargeSession(start: Date(), soc0: soc0, powerKW: kw,
                                     efficiency: BatteryEstimator.efficiency(forKW: kw), kCharge: data.calib.kCharge,
-                                    place: data.settings.plug.label)
+                                    place: data.settings.place.label)
+        if data.settings.notifCharge, soc0 < 99.5 {
+            let p = chargeParams(kw: kw)
+            let left = BatteryEstimator.minutes(from: soc0, to: 100, p)
+            NotificationService.shared.schedule(id: "charge-done", title: "Recharge terminée",
+                                                body: "La batterie de ta MG est pleine (100 %).",
+                                                at: Date().addingTimeInterval(left * 60))
+        }
         hapticOK += 1
     }
 
@@ -125,9 +151,17 @@ final class AppStore: ObservableObject {
         guard let c = data.charge else { return }
         let end = socNow() ?? c.soc0
         data.charge = nil
+        NotificationService.shared.cancel(ids: ["charge-done"])
+        if end - c.soc0 >= 1 {
+            let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
+            let kwh = BatteryEstimator.gridKWh(from: c.soc0, to: end, p)
+            data.chargeLog.append(ChargeLogEntry(start: c.start, end: Date(), soc0: c.soc0, soc1: end, kWh: kwh,
+                                                 cost: kwh * data.settings.elecPrice, kw: c.powerKW, place: c.place))
+        }
         data.readings.append(SocReading(date: Date(), soc: (end * 10).rounded() / 10, mode: "Recharge",
                                         estimated: true, fromSoc: c.soc0))
         hapticOK += 1
+        checkAlerts()
     }
 
     private func tick() {
@@ -173,8 +207,12 @@ final class AppStore: ObservableObject {
         data.calib = cal
         data.readings.append(SocReading(date: Date(), soc: soc, mode: mode, rangeKm: rangeKm, fuelKm: fuelKm))
         if fuelKm != nil { data.fuelBurned = 0 }
-        if data.charge != nil { data.charge = nil }
+        if data.charge != nil {
+            data.charge = nil
+            NotificationService.shared.cancel(ids: ["charge-done"])
+        }
         hapticOK += 1
+        checkAlerts()
     }
 
     func deleteReading(_ id: UUID) { data.readings.removeAll { $0.id == id } }
@@ -251,6 +289,7 @@ final class AppStore: ObservableObject {
             }
         }
         trip = t
+        if deltaKm > 0 { checkAlerts() }
     }
 
     func stopTrip() {
@@ -268,6 +307,7 @@ final class AppStore: ObservableObject {
         }
         data.fuelBurned += t.litersUsed
         hapticOK += 1
+        checkAlerts()
     }
 
     // MARK: Stationnement
@@ -302,6 +342,188 @@ final class AppStore: ObservableObject {
 
     func addMaint(_ m: MaintItem) { data.maint.append(m); hapticOK += 1 }
     func deleteMaint(_ id: String) { data.maint.removeAll { $0.id == id } }
+
+    // MARK: Lieux de charge
+
+    func selectPlace(_ p: PlaceKind) {
+        data.settings.place = p
+        let preset: PlugPreset?
+        switch p {
+        case .home: preset = data.settings.homePreset
+        case .work: preset = data.settings.workPreset
+        case .other: preset = nil
+        }
+        if let pr = preset {
+            data.settings.plug = pr.plug
+            data.settings.domesticAmps = pr.domesticAmps
+            data.settings.cableGreenUp = pr.cableGreenUp
+            data.settings.stationKW = pr.stationKW
+        }
+        hapticOK += 1
+    }
+
+    /// Mémorise la source de charge choisie pour le lieu courant (Domicile / Travail).
+    func syncPreset() {
+        let s = data.settings
+        let pr = PlugPreset(plug: s.plug, domesticAmps: s.domesticAmps, cableGreenUp: s.cableGreenUp, stationKW: s.stationKW)
+        if s.place == .home { data.settings.homePreset = pr }
+        if s.place == .work { data.settings.workPreset = pr }
+    }
+
+    // MARK: Prix des carburants
+
+    func setFuelKind(_ k: FuelKind) {
+        guard data.settings.fuelKind != k else { return }
+        data.settings.fuelKind = k
+        data.fuelPrices.stations = []
+        data.fuelPrices.median = nil
+        data.fuelPrices.cheapest = nil
+        data.fuelPrices.error = nil
+        refreshFuelPrices(force: true)
+    }
+
+    func refreshFuelPrices(force: Bool = false, completion: (() -> Void)? = nil) {
+        let s = data.settings
+        if !force, let t = data.fuelPrices.updatedAt, Date().timeIntervalSince(t) < 600, !data.fuelPrices.stations.isEmpty {
+            completion?()
+            return
+        }
+        guard !fuelBusy else { completion?(); return }
+        let coord = location.lastLocation?.coordinate
+        let cp = s.fuelByPostcode ? s.fuelPostcode.trimmingCharacters(in: .whitespaces) : nil
+        if cp == nil || cp?.isEmpty == true, coord == nil {
+            location.requestOnce()
+            if !fuelRetried {
+                fuelRetried = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                    self?.fuelRetried = false
+                    self?.refreshFuelPrices(force: force, completion: completion)
+                }
+            } else {
+                data.fuelPrices.error = FuelPriceService.FuelError.noLocation.errorDescription
+                completion?()
+            }
+            return
+        }
+        fuelBusy = true
+        let kind = s.fuelKind
+        FuelPriceService.fetch(fuel: kind, coordinate: coord, postcode: cp, radiusKm: s.fuelRadiusKm) { [weak self] result in
+            guard let self = self else { return }
+            self.fuelBusy = false
+            guard self.data.settings.fuelKind == kind else { completion?(); return }
+            switch result {
+            case .failure(let e):
+                self.data.fuelPrices.error = e.errorDescription
+            case .success(let list):
+                var st = self.data.fuelPrices
+                let sorted = list.sorted { ($0.distKm ?? 1e9, $0.price) < ($1.distKm ?? 1e9, $1.price) }
+                let cheapest = list.min(by: { $0.price < $1.price })
+                var keep = Array(sorted.prefix(30))
+                if let c = cheapest, !keep.contains(where: { $0.id == c.id }) { keep.append(c) }
+                st.stations = keep
+                st.median = FuelPriceService.median(list.map { $0.price })
+                st.cheapest = cheapest?.price
+                st.updatedAt = Date()
+                st.error = nil
+                if let m = st.median {
+                    let cal = Calendar.current
+                    st.history.removeAll { cal.isDateInToday($0.date) && $0.fuel == kind }
+                    st.history.append(PricePoint(date: Date(), price: m, fuel: kind))
+                    if st.history.count > 400 { st.history.removeFirst(st.history.count - 400) }
+                    if kind == .e10 { self.data.settings.fuelPrice = (m * 1000).rounded() / 1000 }
+                }
+                self.data.fuelPrices = st
+            }
+            completion?()
+        }
+    }
+
+    // MARK: Notifications
+
+    /// Envoie (une seule fois) les alertes de batterie basse, de réserve et d'entretien kilométrique.
+    func checkAlerts() {
+        let s = data.settings
+        if s.notifLowSoc, data.charge == nil, let soc = socNow() {
+            if soc < Double(s.lowSocAlert) {
+                if !data.notified.contains("lowsoc") {
+                    data.notified.append("lowsoc")
+                    NotificationService.shared.notifyNow(id: "lowsoc", title: "Batterie faible",
+                                                         body: "Il reste environ \(f0(soc)) % de batterie.")
+                }
+            } else if soc > Double(s.lowSocAlert) + 5 {
+                data.notified.removeAll { $0 == "lowsoc" }
+            }
+        }
+        if s.notifFuel, let k = fuelKm {
+            if k < 80 {
+                if !data.notified.contains("fuel") {
+                    data.notified.append("fuel")
+                    NotificationService.shared.notifyNow(id: "fuel", title: "Réserve de carburant",
+                                                         body: "Autonomie carburant d'environ \(f0(k)) km.")
+                }
+            } else if k > 120 {
+                data.notified.removeAll { $0 == "fuel" }
+            }
+        }
+        if s.notifMaint {
+            for m in data.maint {
+                let st = Maintenance.status(m, odo: s.odo, reg: s.regDate)
+                if let rem = st.remKm, rem >= 0, rem < 500, let nk = st.nextKm {
+                    let key = "maintkm-" + m.id + "-" + f0(nk)
+                    if !data.notified.contains(key) {
+                        data.notified.append(key)
+                        NotificationService.shared.notifyNow(id: key, title: "Entretien à prévoir",
+                                                             body: m.name + " dans " + f0(rem) + " km.")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Reprogramme les rappels d'entretien datés (7 jours avant et le jour J, à 9 h).
+    func refreshNotifications() {
+        let svc = NotificationService.shared
+        svc.cancel(prefix: "maint-")
+        guard data.settings.notifMaint else { return }
+        let s = data.settings
+        let cal = Calendar.current
+        for m in data.maint {
+            let st = Maintenance.status(m, odo: s.odo, reg: s.regDate)
+            guard let due = st.dueDate else { continue }
+            func at9(_ d: Date) -> Date { cal.date(bySettingHour: 9, minute: 0, second: 0, of: d) ?? d }
+            if let week = cal.date(byAdding: .day, value: -7, to: due) {
+                svc.scheduleCalendar(id: "maint-w-" + m.id, title: "Entretien dans 7 jours", body: m.name, at: at9(week))
+            }
+            svc.scheduleCalendar(id: "maint-d-" + m.id, title: "Entretien à faire aujourd'hui", body: m.name, at: at9(due))
+        }
+    }
+
+    // MARK: Export CSV
+
+    func exportCSVFiles() -> [URL] {
+        let dir = FileManager.default.temporaryDirectory
+        let df = ISO8601DateFormatter()
+        func num(_ v: Double) -> String { String(format: "%.2f", v) }
+        var out: [URL] = []
+        func write(_ name: String, _ header: String, _ rows: [String]) {
+            let url = dir.appendingPathComponent(name)
+            let text = ([header] + rows).joined(separator: "\n") + "\n"
+            if (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil { out.append(url) }
+        }
+        write("mg_releves.csv", "date,batterie_pct,mode,autonomie_km,carburant_km",
+              data.readings.sorted { $0.date < $1.date }.map {
+                  [df.string(from: $0.date), num($0.soc), $0.mode, $0.rangeKm.map(num) ?? "", $0.fuelKm.map(num) ?? ""].joined(separator: ",") })
+        write("mg_pleins.csv", "date,km,litres,prix_litre,plein_complet",
+              data.fills.sorted { $0.date < $1.date }.map {
+                  [df.string(from: $0.date), num($0.odo), num($0.liters), String(format: "%.3f", $0.price), $0.full ? "oui" : "non"].joined(separator: ",") })
+        write("mg_trajets.csv", "debut,fin,km,batterie_debut,batterie_fin,vitesse_moy,vitesse_max",
+              data.trips.sorted { $0.start < $1.start }.map {
+                  [df.string(from: $0.start), df.string(from: $0.end), num($0.km), num($0.socStart), num($0.socEnd), num($0.avgKmh), num($0.maxKmh)].joined(separator: ",") })
+        write("mg_recharges.csv", "debut,fin,lieu,batterie_debut,batterie_fin,kwh,cout_eur,puissance_kw",
+              data.chargeLog.sorted { $0.start < $1.start }.map {
+                  [df.string(from: $0.start), df.string(from: $0.end), $0.place, num($0.soc0), num($0.soc1), num($0.kWh), num($0.cost), num($0.kw)].joined(separator: ",") })
+        return out
+    }
 
     // MARK: Alertes
 

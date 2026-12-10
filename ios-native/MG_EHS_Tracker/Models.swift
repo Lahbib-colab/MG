@@ -26,6 +26,45 @@ enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum PlaceKind: String, Codable, CaseIterable, Identifiable {
+    case home, work, other
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .home: return "Domicile"
+        case .work: return "Travail"
+        case .other: return "Autre"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .home: return "house.fill"
+        case .work: return "building.2.fill"
+        case .other: return "mappin"
+        }
+    }
+}
+
+struct PlugPreset: Codable, Equatable {
+    var plug: PlugType
+    var domesticAmps: Int
+    var cableGreenUp: Bool
+    var stationKW: Double
+}
+
+enum FuelKind: String, Codable, CaseIterable, Identifiable {
+    case e10, sp98, gazole, e85
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .e10: return "SP95-E10"
+        case .sp98: return "SP98"
+        case .gazole: return "Gazole"
+        case .e85: return "E85"
+        }
+    }
+}
+
 struct VehicleSettings: Codable, Equatable {
     var name: String = "MG EHS"
     var plate: String = ""
@@ -47,6 +86,52 @@ struct VehicleSettings: Codable, Equatable {
     var stationKW: Double = 3.7
     var appearance: AppearanceMode = .dark
     var lowSocAlert: Int = 20
+    var place: PlaceKind = .home
+    var homePreset = PlugPreset(plug: .domestic, domesticAmps: 10, cableGreenUp: true, stationKW: 3.7)
+    var workPreset = PlugPreset(plug: .reinforced, domesticAmps: 10, cableGreenUp: true, stationKW: 3.7)
+    var notifCharge = true
+    var notifLowSoc = true
+    var notifMaint = true
+    var notifFuel = true
+    var fuelKind: FuelKind = .e10
+    var fuelByPostcode = false
+    var fuelPostcode = ""
+    var fuelRadiusKm = 10
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? name
+        plate = (try? c.decodeIfPresent(String.self, forKey: .plate)) ?? plate
+        regDate = (try? c.decodeIfPresent(Date.self, forKey: .regDate)) ?? regDate
+        odo = (try? c.decodeIfPresent(Double.self, forKey: .odo)) ?? odo
+        fuelPrice = (try? c.decodeIfPresent(Double.self, forKey: .fuelPrice)) ?? fuelPrice
+        elecPrice = (try? c.decodeIfPresent(Double.self, forKey: .elecPrice)) ?? elecPrice
+        tankL = (try? c.decodeIfPresent(Double.self, forKey: .tankL)) ?? tankL
+        evKm100 = (try? c.decodeIfPresent(Double.self, forKey: .evKm100)) ?? evKm100
+        fuelConsL100 = (try? c.decodeIfPresent(Double.self, forKey: .fuelConsL100)) ?? fuelConsL100
+        usableKWh = (try? c.decodeIfPresent(Double.self, forKey: .usableKWh)) ?? usableKWh
+        vehicleAcMaxKW = (try? c.decodeIfPresent(Double.self, forKey: .vehicleAcMaxKW)) ?? vehicleAcMaxKW
+        plug = (try? c.decodeIfPresent(PlugType.self, forKey: .plug)) ?? plug
+        domesticAmps = (try? c.decodeIfPresent(Int.self, forKey: .domesticAmps)) ?? domesticAmps
+        cableGreenUp = (try? c.decodeIfPresent(Bool.self, forKey: .cableGreenUp)) ?? cableGreenUp
+        stationKW = (try? c.decodeIfPresent(Double.self, forKey: .stationKW)) ?? stationKW
+        appearance = (try? c.decodeIfPresent(AppearanceMode.self, forKey: .appearance)) ?? appearance
+        lowSocAlert = (try? c.decodeIfPresent(Int.self, forKey: .lowSocAlert)) ?? lowSocAlert
+        place = (try? c.decodeIfPresent(PlaceKind.self, forKey: .place)) ?? place
+        homePreset = (try? c.decodeIfPresent(PlugPreset.self, forKey: .homePreset)) ?? homePreset
+        workPreset = (try? c.decodeIfPresent(PlugPreset.self, forKey: .workPreset)) ?? workPreset
+        notifCharge = (try? c.decodeIfPresent(Bool.self, forKey: .notifCharge)) ?? notifCharge
+        notifLowSoc = (try? c.decodeIfPresent(Bool.self, forKey: .notifLowSoc)) ?? notifLowSoc
+        notifMaint = (try? c.decodeIfPresent(Bool.self, forKey: .notifMaint)) ?? notifMaint
+        notifFuel = (try? c.decodeIfPresent(Bool.self, forKey: .notifFuel)) ?? notifFuel
+        fuelKind = (try? c.decodeIfPresent(FuelKind.self, forKey: .fuelKind)) ?? fuelKind
+        fuelByPostcode = (try? c.decodeIfPresent(Bool.self, forKey: .fuelByPostcode)) ?? fuelByPostcode
+        fuelPostcode = (try? c.decodeIfPresent(String.self, forKey: .fuelPostcode)) ?? fuelPostcode
+        fuelRadiusKm = (try? c.decodeIfPresent(Int.self, forKey: .fuelRadiusKm)) ?? fuelRadiusKm
+    }
 }
 
 // MARK: - Données
@@ -117,6 +202,45 @@ struct Calibration: Codable, Equatable {
     var samples: Int = 0
 }
 
+struct ChargeLogEntry: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var start: Date
+    var end: Date
+    var soc0: Double
+    var soc1: Double
+    var kWh: Double
+    var cost: Double
+    var kw: Double
+    var place: String
+}
+
+struct FuelStation: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var price: Double
+    var address: String
+    var city: String
+    var lat: Double?
+    var lon: Double?
+    var distKm: Double?
+    var updated: Date?
+}
+
+struct PricePoint: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date: Date
+    var price: Double
+    var fuel: FuelKind
+}
+
+struct FuelPriceState: Codable, Equatable {
+    var stations: [FuelStation] = []
+    var median: Double? = nil
+    var cheapest: Double? = nil
+    var updatedAt: Date? = nil
+    var history: [PricePoint] = []
+    var error: String? = nil
+}
+
 struct AppData: Codable, Equatable {
     var settings = VehicleSettings()
     var readings: [SocReading] = []
@@ -128,6 +252,29 @@ struct AppData: Codable, Equatable {
     var parking: ParkingSpot? = nil
     /// Litres brûlés en mode hybride depuis le dernier plein / relevé carburant.
     var fuelBurned: Double = 0
+    var chargeLog: [ChargeLogEntry] = []
+    var fuelPrices = FuelPriceState()
+    /// Clés des notifications déjà envoyées (évite les doublons).
+    var notified: [String] = []
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        settings = (try? c.decodeIfPresent(VehicleSettings.self, forKey: .settings)) ?? settings
+        readings = (try? c.decodeIfPresent([SocReading].self, forKey: .readings)) ?? readings
+        fills = (try? c.decodeIfPresent([FuelFill].self, forKey: .fills)) ?? fills
+        maint = (try? c.decodeIfPresent([MaintItem].self, forKey: .maint)) ?? maint
+        trips = (try? c.decodeIfPresent([TripRecord].self, forKey: .trips)) ?? trips
+        charge = (try? c.decodeIfPresent(ChargeSession.self, forKey: .charge)) ?? charge
+        calib = (try? c.decodeIfPresent(Calibration.self, forKey: .calib)) ?? calib
+        parking = (try? c.decodeIfPresent(ParkingSpot.self, forKey: .parking)) ?? parking
+        fuelBurned = (try? c.decodeIfPresent(Double.self, forKey: .fuelBurned)) ?? fuelBurned
+        chargeLog = (try? c.decodeIfPresent([ChargeLogEntry].self, forKey: .chargeLog)) ?? chargeLog
+        fuelPrices = (try? c.decodeIfPresent(FuelPriceState.self, forKey: .fuelPrices)) ?? fuelPrices
+        notified = (try? c.decodeIfPresent([String].self, forKey: .notified)) ?? notified
+    }
 }
 
 // MARK: - Trajet en cours (non persistant)
