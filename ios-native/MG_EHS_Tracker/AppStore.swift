@@ -13,6 +13,7 @@ final class AppStore: ObservableObject {
 
     let location = LocationService()
     private let fileURL: URL
+    var storeFileURL: URL { fileURL }
     private var timer: Timer?
     private var bag = Set<AnyCancellable>()
 
@@ -56,6 +57,7 @@ final class AppStore: ObservableObject {
             try? raw.write(to: fileURL, options: .atomic)
         }
         scheduleRefresh()
+        BackupService.shared.dataChanged()
     }
 
     /// Reprogramme les notifications d'entretien (regroupé : au plus une fois toutes les 2 s).

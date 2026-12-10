@@ -118,7 +118,7 @@ struct HomeView: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
-                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 90, endRadius: 230))
+                .shadow(color: .black.opacity(0.4), radius: 14, y: 10)
                 .padding(.top, -6)
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,

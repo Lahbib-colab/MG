@@ -26,6 +26,8 @@ struct VehicleView: View {
                                 subtitle: driveSummary) { DriveView() }
                         MoreRow(icon: "point.topleft.down.curvedto.point.bottomright.up", tint: .mint, title: "Itinéraires",
                                 subtitle: routesSummary) { RoutesView() }
+                        MoreRow(icon: "ev.charger.fill", tint: .green, title: "Bornes de recharge",
+                                subtitle: "Puissance, prises, tarifs à proximité") { ChargersView() }
                         MoreRow(icon: "circle.circle", tint: .purple, title: "Pneus",
                                 subtitle: store.tyreSummary) { TyresView() }
                         MoreRow(icon: "doc.viewfinder", tint: .brown, title: "Scanner une facture",
@@ -46,6 +48,8 @@ struct VehicleView: View {
                                 subtitle: store.settings.appearance.label) { AppearanceScreen() }
                     }
                     group("Données") {
+                        MoreRow(icon: "icloud.fill", tint: .cyan, title: "Sauvegarde cloud",
+                                subtitle: BackupService.shared.folderName.map { "iCloud Drive · " + $0 } ?? "Dossier iCloud Drive, restauration") { BackupView() }
                         MoreRow(icon: "externaldrive.fill", tint: .gray, title: "Sauvegarde et données",
                                 subtitle: "Export, import de la web app, effacement") { DataScreen() }
                     }
