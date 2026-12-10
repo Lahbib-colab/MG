@@ -101,28 +101,23 @@ struct HomeView: View {
     // MARK: Héros
 
     private func hero(total: Double?, ev: Double, fk: Double) -> some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottom) {
-                Image("CarHero")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .shadow(color: .black.opacity(0.35), radius: 18, y: 14)
-                    .mask(LinearGradient(colors: [.black, .black, .black.opacity(0.0)], startPoint: .top, endPoint: .bottom))
-                VStack(spacing: -2) {
-                    Text("AUTONOMIE TOTALE")
-                        .font(.caption2.weight(.semibold)).tracking(2)
-                        .foregroundStyle(.secondary)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(total.map { f0($0) } ?? "–")
-                            .font(.system(size: 78, weight: .thin, design: .rounded))
-                            .monospacedDigit()
-                            .contentTransition(.numericText())
-                        Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
-                    }
-                }
-                .offset(y: 8)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("AUTONOMIE TOTALE")
+                .font(.caption2.weight(.semibold)).tracking(2)
+                .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(total.map { f0($0) } ?? "–")
+                    .font(.system(size: 78, weight: .thin, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
             }
+            Image("CarHero")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 90, endRadius: 230))
+                .padding(.top, -6)
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
                            fraction: ev / max(1, store.settings.evKm100), tint: .cyan)
@@ -161,7 +156,7 @@ struct HomeView: View {
             let p = ChargeParams(usableKWh: store.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
             let left = BatteryEstimator.minutes(from: soc, to: 100, p)
             line = "Pleine vers " + now.addingTimeInterval(left * 60).formatted(date: .omitted, time: .shortened) + " · " + hoursMinutes(left)
-        } else if let r = store.latestReading {
+        } else if let r = store.data.readings.filter({ $0.mode != "Relevé carburant" }).max(by: { $0.date < $1.date }) {
             line = r.mode + " · " + r.date.formatted(.relative(presentation: .named))
         }
         return HStack(spacing: 22) {
