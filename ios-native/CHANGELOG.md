@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.9.1 (build 12)
+- Carte batterie de l'accueil : pendant la charge, temps restant et heure de fin calculés avec l'algorithme intelligent à jour (plus le réglage figé au branchement), durée de branchement et gain en %. Hors charge : temps de charge complète estimé.
+- Bouton « Corriger » pendant la charge : saisis le niveau lu dans la voiture, l'app recalcule et apprend de la durée écoulée.
+
 ## 1.9.0 (build 11)
 - Temps de charge : même algorithme intelligent que la web app. Modèle en deux phases (courant constant jusqu'à 97 %, puis fin plus lente) et vitesse apprise sur des charges de référence (charges mesurées importées de la web app ou chronométrées, temps annoncé par la voiture), par classe de puissance.
 - Nouvelle carte « Algorithme intelligent » (onglet Batterie) : estimation, vitesse apprise, bouton « Caler sur la voiture », liste des références.

@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @State private var showReading = false
+    @State private var showCorrect = false
 
     var body: some View {
         NavigationStack {
@@ -20,6 +21,7 @@ struct HomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showReading) { ReadingForm() }
+            .sheet(isPresented: $showCorrect) { ChargeCorrectForm() }
         }
     }
 
@@ -154,12 +156,26 @@ struct HomeView: View {
     private func batteryCard(now: Date, soc: Double, charging: Bool) -> some View {
         let tint = socTint(soc, charging: charging, low: store.settings.lowSocAlert)
         var line = "Dernier relevé"
+        var detail = ""
         if let c = store.data.charge {
-            let p = ChargeParams(usableKWh: store.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
+            // Algorithme intelligent à jour (vitesse apprise), et non le réglage figé au branchement.
+            let p = store.chargeParams(kw: c.powerKW)
             let left = BatteryEstimator.minutes(from: soc, to: 100, p)
-            line = "Pleine vers " + now.addingTimeInterval(left * 60).formatted(date: .omitted, time: .shortened) + " · " + hoursMinutes(left)
-        } else if let r = store.data.readings.filter({ $0.mode != "Relevé carburant" }).max(by: { $0.date < $1.date }) {
-            line = r.mode + " · " + r.date.formatted(.relative(presentation: .named))
+            let elapsed = now.timeIntervalSince(c.start) / 60
+            if soc >= 99.5 {
+                line = "Pleine"
+            } else {
+                line = "Reste " + hoursMinutes(left) + " · pleine vers " + now.addingTimeInterval(left * 60).formatted(date: .omitted, time: .shortened)
+            }
+            detail = "Branchée depuis " + hoursMinutes(elapsed) + " · +" + f0(max(0, soc - c.soc0)) + " %"
+        } else {
+            if let r = store.data.readings.filter({ $0.mode != "Relevé carburant" }).max(by: { $0.date < $1.date }) {
+                line = r.mode + " · " + r.date.formatted(.relative(presentation: .named))
+            }
+            if soc < 99.5 {
+                let kw = store.plugKW
+                detail = "Charge complète en ≈ " + hoursMinutes(store.chargeMinutes(from: soc, to: 100, kw: kw)) + " à " + f1(kw) + " kW"
+            }
         }
         return HStack(spacing: 22) {
             ZStack {
@@ -176,10 +192,20 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(charging ? "Recharge en cours" : "Batterie")
                     .font(.headline)
-                Text(line).font(.subheadline).foregroundStyle(.secondary)
+                Text(line).font(.subheadline.weight(charging ? .semibold : .regular)).foregroundStyle(charging ? .primary : .secondary)
+                if !detail.isEmpty {
+                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                }
                 if charging, let c = store.data.charge {
-                    Label(f1(c.powerKW) + " kW", systemImage: "bolt.fill")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                    HStack(spacing: 10) {
+                        Label(f1(c.powerKW) + " kW", systemImage: "bolt.fill")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                        Button { showCorrect = true } label: {
+                            Label("Corriger", systemImage: "slider.horizontal.3").font(.footnote.weight(.semibold))
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                    }
                 }
             }
             Spacer(minLength: 0)
