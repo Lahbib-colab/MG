@@ -84,7 +84,7 @@ struct FuelPriceCard: View {
                     Text("min " + f3(lo) + " · max " + f3(hi)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 Chart(pts) { p in
-                    AreaMark(x: .value("Date", p.date), y: .value("Prix", p.price))
+                    AreaMark(x: .value("Date", p.date), yStart: .value("Base", lo - 0.02), yEnd: .value("Prix", p.price))
                         .foregroundStyle(LinearGradient(colors: [Color.orange.opacity(0.35), Color.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("Date", p.date), y: .value("Prix", p.price))
@@ -96,6 +96,7 @@ struct FuelPriceCard: View {
                         .symbolSize(28)
                 }
                 .chartYScale(domain: (lo - 0.02)...(hi + 0.02))
+                .chartPlotStyle { $0.clipped() }
                 .chartXAxis {
                     AxisMarks(values: .automatic(desiredCount: 4)) { _ in
                         AxisGridLine()
@@ -109,6 +110,7 @@ struct FuelPriceCard: View {
                     }
                 }
                 .frame(height: 150)
+                .clipped()
             }
         } else {
             let prices = store.data.fuelPrices.stations.map { $0.price }.sorted()
@@ -120,13 +122,15 @@ struct FuelPriceCard: View {
                             .foregroundStyle(Color.orange)
                             .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                             .interpolationMethod(.catmullRom)
-                        AreaMark(x: .value("Rang", item.offset), y: .value("Prix", item.element))
+                        AreaMark(x: .value("Rang", item.offset), yStart: .value("Base", (prices.first ?? 0) - 0.01), yEnd: .value("Prix", item.element))
                             .foregroundStyle(LinearGradient(colors: [Color.orange.opacity(0.3), Color.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                             .interpolationMethod(.catmullRom)
                     }
-                    .chartYScale(domain: .automatic(includesZero: false))
+                    .chartYScale(domain: ((prices.first ?? 0) - 0.01)...((prices.last ?? 0) + 0.01))
+                    .chartPlotStyle { $0.clipped() }
                     .chartXAxis(.hidden)
                     .frame(height: 110)
+                    .clipped()
                     Text("La courbe d’évolution dans le temps se construit à chaque jour d’ouverture de l’app.")
                         .font(.caption2).foregroundStyle(.tertiary)
                 }

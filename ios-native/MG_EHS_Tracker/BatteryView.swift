@@ -15,6 +15,7 @@ struct BatteryView: View {
                         chargeCard(now: ctx.date)
                         sourceCard
                         curveCard(now: ctx.date)
+                        SavingsCard()
                         adjustCard
                         readingsCard
                         NavigationLink { ChargeLogView() } label: {

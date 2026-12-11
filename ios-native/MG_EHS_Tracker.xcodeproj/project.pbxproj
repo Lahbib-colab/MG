@@ -31,6 +31,7 @@
 		FDAACEC3D923E35726FD85A3 /* ReadingForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD930757D37A7DA6DB7727BF /* ReadingForm.swift */; };
 		B649E35DF0DD3564E8B76405 /* Reliability.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3CDF9D38080C40936EEA72D /* Reliability.swift */; };
 		2EBBD5E5856C35CDBF12A9A4 /* Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DFFECCD49301AEB6049DCA5 /* Routes.swift */; };
+		6BE3F45530423A69FE81A1A7 /* Savings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44B6898F70EFB467C3ED6028 /* Savings.swift */; };
 		85AA8D60C9569F0C7B3253F0 /* SettingsScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92AE6BCDF47A9F212835EE68 /* SettingsScreens.swift */; };
 		27A5005DE54BC19FC14B03CA /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26FB6487CCABF28EC1EA70B5 /* Sounds.swift */; };
 		C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09876E29A9124DB54031FA0 /* TripsView.swift */; };
@@ -66,6 +67,7 @@
 		BD930757D37A7DA6DB7727BF /* ReadingForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingForm.swift; sourceTree = "<group>"; };
 		E3CDF9D38080C40936EEA72D /* Reliability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reliability.swift; sourceTree = "<group>"; };
 		2DFFECCD49301AEB6049DCA5 /* Routes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Routes.swift; sourceTree = "<group>"; };
+		44B6898F70EFB467C3ED6028 /* Savings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Savings.swift; sourceTree = "<group>"; };
 		92AE6BCDF47A9F212835EE68 /* SettingsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreens.swift; sourceTree = "<group>"; };
 		26FB6487CCABF28EC1EA70B5 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
 		A09876E29A9124DB54031FA0 /* TripsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripsView.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 				BD930757D37A7DA6DB7727BF /* ReadingForm.swift */,
 				E3CDF9D38080C40936EEA72D /* Reliability.swift */,
 				2DFFECCD49301AEB6049DCA5 /* Routes.swift */,
+				44B6898F70EFB467C3ED6028 /* Savings.swift */,
 				92AE6BCDF47A9F212835EE68 /* SettingsScreens.swift */,
 				26FB6487CCABF28EC1EA70B5 /* Sounds.swift */,
 				A09876E29A9124DB54031FA0 /* TripsView.swift */,
@@ -233,6 +236,7 @@
 				FDAACEC3D923E35726FD85A3 /* ReadingForm.swift in Sources */,
 				B649E35DF0DD3564E8B76405 /* Reliability.swift in Sources */,
 				2EBBD5E5856C35CDBF12A9A4 /* Routes.swift in Sources */,
+				6BE3F45530423A69FE81A1A7 /* Savings.swift in Sources */,
 				85AA8D60C9569F0C7B3253F0 /* SettingsScreens.swift in Sources */,
 				27A5005DE54BC19FC14B03CA /* Sounds.swift in Sources */,
 				C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */,
@@ -283,14 +287,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -303,14 +307,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
