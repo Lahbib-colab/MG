@@ -112,6 +112,140 @@ enum WebImport {
             }
             out.tyres = set
         }
+        importExtras(s, into: &out)
         return out
+    }
+
+    /// Résumé du dernier import (affiché dans Sauvegarde et données).
+    static var summary = ""
+
+    private static func ms(_ any: Any?) -> Date? {
+        if let n = num(any), n > 1e11 { return Date(timeIntervalSince1970: n / 1000) }
+        return parseDate(any)
+    }
+
+    /// Données de la web app au-delà des relevés / pleins / entretien / trajets / pneus.
+    private static func importExtras(_ s: [String: Any], into out: inout AppData) {
+        var parts: [String] = []
+        let st = out.settings
+
+        // Réglages véhicule et préférences
+        if let v = s["v"] as? [String: Any] {
+            if let e = num(v["elecPrice"]), e > 0 { out.settings.elecPrice = e }
+            if let t = num(v["tank"]), t > 0, t <= 80 { out.settings.tankL = t }
+            if let p = v["plug"] as? [String: Any] {
+                switch p["type"] as? String {
+                case "standard": out.settings.plug = .domestic
+                case "greenup": out.settings.plug = .reinforced
+                case "custom": out.settings.plug = .station
+                default: break
+                }
+                if let c = p["cableGreenUp"] as? Bool { out.settings.cableGreenUp = c }
+            }
+            if let kw = num(v["chgKw"]), kw > 0 { out.settings.stationKW = min(kw, 22) }
+        }
+        if let pr = s["prefs"] as? [String: Any] {
+            if let x = num(pr["socLow"]), x > 0, x <= 90 { out.settings.lowSocAlert = Int(x) }
+            if let x = num(pr["tyreDays"]), x > 0 { out.settings.tyreDays = Int(x) }
+        }
+
+        // Recharges réelles mesurées
+        if let arr = s["chgReal"] as? [[String: Any]] {
+            var n = 0
+            for e in arr {
+                guard let t0 = parseDate(e["t0"]), let s0 = num(e["s0"]), let s1 = num(e["s1"]), s1 > s0 else { continue }
+                let t1 = parseDate(e["t1"]) ?? t0
+                if out.chargeLog.contains(where: { abs($0.start.timeIntervalSince(t0)) < 60 }) { continue }
+                let kw = num(e["kw"]) ?? out.settings.stationKW
+                let kwh = (s1 - s0) / 100.0 * out.settings.usableKWh / 0.85
+                out.chargeLog.append(ChargeLogEntry(start: t0, end: t1, soc0: s0, soc1: s1, kWh: kwh,
+                                                    cost: kwh * out.settings.elecPrice, kw: kw, place: ""))
+                n += 1
+            }
+            out.chargeLog.sort { $0.start < $1.start }
+            if n > 0 { parts.append("\(n) recharge" + (n > 1 ? "s" : "")) }
+        }
+
+        // Historique du prix du carburant
+        if let arr = s["priceHist"] as? [[String: Any]] {
+            var n = 0
+            let cal = Calendar.current
+            for e in arr {
+                guard let d = ms(e["t"]), let v = num(e["v"]), v > 0 else { continue }
+                let kind = FuelKind(rawValue: (e["f"] as? String) ?? "e10") ?? .e10
+                if out.fuelPrices.history.contains(where: { $0.fuel == kind && cal.isDate($0.date, inSameDayAs: d) }) { continue }
+                out.fuelPrices.history.append(PricePoint(date: d, price: v, fuel: kind))
+                n += 1
+            }
+            out.fuelPrices.history.sort { $0.date < $1.date }
+            if n > 0 { parts.append("\(n) prix") }
+        }
+
+        // Position de la voiture
+        if let p = s["park"] as? [String: Any], let la = num(p["lat"]), let lo = num(p["lon"]) {
+            let d = ms(p["ts"]) ?? Date()
+            if out.parking == nil || d > (out.parking?.date ?? .distantPast) {
+                out.parking = ParkingSpot(lat: la, lon: lo, date: d)
+                parts.append("position de la voiture")
+            }
+        }
+
+        // Calibration de l'estimation
+        if let c = s["cal"] as? [String: Any] {
+            if let ev = num(c["ev"]), ev >= 0.5, ev <= 1.5 { out.calib.kRange = ev }
+            if let n = num(c["n"]) { out.calib.samples = max(out.calib.samples, Int(n)) }
+            if let res = c["res"] as? [[String: Any]] {
+                let r = res.compactMap { num($0["e"]) }
+                if !r.isEmpty { out.calib.residuals = Array(r.suffix(12)) }
+            }
+            parts.append("calibration")
+        }
+
+        // Factures
+        if let arr = s["invoices"] as? [[String: Any]] {
+            var n = 0
+            for e in arr {
+                guard let d = parseDate(e["date"]) else { continue }
+                let km = num(e["km"]); let total = num(e["total"])
+                if out.invoices.contains(where: { abs($0.date.timeIntervalSince(d)) < 86400 && $0.total == total && $0.km == km }) { continue }
+                let lines = (e["lines"] as? [[String: Any]]) ?? []
+                let ids = lines.compactMap { $0["item"] as? String }
+                let text = lines.map { l -> String in
+                    let lab = (l["label"] as? String) ?? ""
+                    if let a = num(l["amount"]) { return lab + " : " + f2(a) + " €" }
+                    return lab
+                }.joined(separator: "\n")
+                let garage = (e["garage"] as? String) ?? ""
+                out.invoices.append(InvoiceRecord(date: d, km: km, total: total, liters: nil,
+                                                  title: garage.isEmpty ? ((lines.first?["label"] as? String) ?? "Facture") : garage,
+                                                  itemIds: Array(Set(ids)), text: text))
+                n += 1
+            }
+            out.invoices.sort { $0.date > $1.date }
+            if n > 0 { parts.append("\(n) facture" + (n > 1 ? "s" : "")) }
+        }
+
+        // Itinéraires récurrents (les trajets ponctuels datés ne sont pas repris)
+        if let arr = s["routes"] as? [[String: Any]] {
+            var n = 0
+            for e in arr {
+                if (e["kind"] as? String) == "date" { continue }
+                guard let name = e["name"] as? String else { continue }
+                let legs = ((e["legs"] as? [Any]) ?? []).compactMap { num($0) }
+                let go = legs.reduce(0, +)
+                if go <= 0 { continue }
+                let back = num(e["backKm"]) ?? go
+                let days = ((e["days"] as? [Any]) ?? []).compactMap { num($0) }.map { $0 == 0 ? 7 : Int($0) }
+                let pts = (e["pts"] as? [[String: Any]]) ?? []
+                if out.routes.contains(where: { $0.name == name && abs($0.goKm - go) < 0.05 }) { continue }
+                out.routes.append(SavedRoute(name: name, from: (pts.first?["label"] as? String) ?? "",
+                                             to: (pts.last?["label"] as? String) ?? "",
+                                             goKm: go, backKm: back > 0 ? back : go, days: days))
+                n += 1
+            }
+            if n > 0 { parts.append("\(n) itinéraire" + (n > 1 ? "s" : "")) }
+        }
+        _ = st
+        summary = parts.isEmpty ? "" : " Aussi importés : " + parts.joined(separator: ", ") + "."
     }
 }

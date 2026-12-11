@@ -230,7 +230,7 @@ struct DataScreen: View {
             do {
                 let raw = try Data(contentsOf: url)
                 store.data = try WebImport.importBackup(raw, into: store.data)
-                message = "Sauvegarde importée : \(store.data.readings.count) relevés, \(store.data.fills.count) pleins."
+                message = "Sauvegarde importée : \(store.data.readings.count) relevés, \(store.data.fills.count) pleins, \(store.data.trips.count) trajets." + WebImport.summary
             } catch {
                 message = error.localizedDescription
             }

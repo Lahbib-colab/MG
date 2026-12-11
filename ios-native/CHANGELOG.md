@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.4.0 (build 5)
+- Import de la sauvegarde de la web app complété : recharges réelles, historique du prix du carburant, position de la voiture, calibration, factures, itinéraires récurrents, prix du kWh, réservoir, prise, seuils d'alerte. L'écran indique ce qui a été importé.
+
 ## 1.3.0 (build 4)
 - Économies en € réalisées grâce à la recharge : par mois (valeur sur chaque barre, totaux 12 mois / année) et par année (total, moyenne par mois). Carte dans l'onglet Batterie.
 - Correction : la courbe du prix du litre (et les graphiques Conso) ne débordent plus de leur carte.
