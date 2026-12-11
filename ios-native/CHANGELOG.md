@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.8.0 (build 9)
+- Courbes de l'onglet Conso refaites : vraies courbes lissées avec dégradé, ligne de moyenne en pointillé, valeurs sur les points, axes lisibles, lecture au toucher (date, km, valeur), résumé (dernier plein avec tendance, moyenne, meilleur, plus élevé) et explication sous chaque graphique.
+- Dépenses : barres par mois avec montant, moyenne mensuelle, total, mois le plus cher.
+
 ## 1.7.0 (build 8)
 - Sonneries premium : nouvelle synthèse stéréo 44,1 kHz avec réverbération de salle, cloches et verre plus réalistes, sons de départ retravaillés (Carillon, Cristal, Pulsation, Radar, Fanfare, Alerte, Double bip).
 - 5 nouvelles sonneries : Aurore, Zénith, Recharge, Marimba, Gong.
