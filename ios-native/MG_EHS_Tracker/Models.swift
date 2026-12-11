@@ -229,6 +229,20 @@ struct Calibration: Codable, Equatable {
     var residuals: [Double]? = nil
     /// Coefficient personnel de consommation thermique (appris des relevés carburant).
     var kFuel: Double? = nil
+    /// Charges de référence (mesurées ou annoncées par la voiture) pour l'algorithme intelligent du temps de charge.
+    var refs: [ChargeRef]? = nil
+}
+
+/// Une charge de référence : de s0 % à s1 % en `minutes`, à la puissance `kw`.
+struct ChargeRef: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date: Date
+    var kw: Double
+    var s0: Double
+    var s1: Double
+    var minutes: Double
+    /// "mesure" (charge réelle chronométrée) ou "voiture" (temps annoncé par la voiture, pondéré à moitié).
+    var source: String
 }
 
 struct ChargeLogEntry: Codable, Identifiable, Equatable {

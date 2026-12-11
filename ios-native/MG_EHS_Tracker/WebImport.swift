@@ -160,6 +160,15 @@ enum WebImport {
                 let t1 = parseDate(e["t1"]) ?? t0
                 if out.chargeLog.contains(where: { abs($0.start.timeIntervalSince(t0)) < 60 }) { continue }
                 let kw = num(e["kw"]) ?? out.settings.stationKW
+                // Référence pour l'algorithme intelligent du temps de charge
+                let mins = t1.timeIntervalSince(t0) / 60
+                if mins >= 10 && mins <= 1440 && s1 - s0 >= 8 {
+                    var refs = out.calib.refs ?? []
+                    if !refs.contains(where: { abs($0.date.timeIntervalSince(t0)) < 120 && $0.source == "mesure" }) {
+                        refs.append(ChargeRef(date: t0, kw: kw, s0: s0, s1: s1, minutes: mins, source: "mesure"))
+                        out.calib.refs = Array(refs.sorted { $0.date < $1.date }.suffix(16))
+                    }
+                }
                 let kwh = (s1 - s0) / 100.0 * out.settings.usableKWh / 0.85
                 out.chargeLog.append(ChargeLogEntry(start: t0, end: t1, soc0: s0, soc1: s1, kWh: kwh,
                                                     cost: kwh * out.settings.elecPrice, kw: kw, place: ""))

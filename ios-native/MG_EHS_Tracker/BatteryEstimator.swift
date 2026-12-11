@@ -22,16 +22,20 @@ enum BatteryEstimator {
     // MARK: Puissance et rendement
 
     static func plugPowerKW(_ s: VehicleSettings) -> Double {
+        plugPowerKW(plug: s.plug, amps: s.domesticAmps, greenUp: s.cableGreenUp, stationKW: s.stationKW, vehicleMax: s.vehicleAcMaxKW)
+    }
+
+    static func plugPowerKW(plug: PlugType, amps: Int, greenUp: Bool, stationKW: Double, vehicleMax: Double) -> Double {
         var kw: Double
-        switch s.plug {
+        switch plug {
         case .domestic:
-            kw = Double(s.domesticAmps) * 230.0 / 1000.0
+            kw = Double(amps) * 230.0 / 1000.0
         case .reinforced:
-            kw = s.cableGreenUp ? 3.7 : 2.3
+            kw = greenUp ? 3.7 : 2.3
         case .station:
-            kw = s.stationKW
+            kw = stationKW
         }
-        kw = min(kw, s.vehicleAcMaxKW)
+        kw = min(kw, vehicleMax)
         return (kw * 100).rounded() / 100
     }
 
@@ -48,40 +52,43 @@ enum BatteryEstimator {
         return 1.0 - t * (1.0 - taperFloor)
     }
 
-    private static func ratePctPerMinute(at soc: Double, _ p: ChargeParams) -> Double {
-        let pKW = p.powerKW * p.efficiency * p.kCharge * taper(at: soc)
-        return max(0.0001, pKW / p.usableKWh * 100.0 / 60.0)
-    }
+    // MARK: Modèle de charge en deux phases (comme la web app)
+    // Courant constant jusqu'à 97 %, puis phase de fin à 75 % de la vitesse. Rendement fixe de 85 % :
+    // la vitesse réelle est calibrée par le coefficient `kCharge` appris sur des charges de référence.
 
-    // MARK: Charge
+    static let modelEff = 0.85
+    static let ccTo = 97.0
+    static let cvFactor = 0.75
+
+    /// Perte fixe (électronique, pompe, refroidissement) pour convertir une charge d'une puissance à une autre.
+    static func lossFactor(_ kw: Double) -> Double { max(0.5, (kw - 0.25) / kw) }
 
     static func minutes(from a: Double, to b: Double, _ p: ChargeParams) -> Double {
-        var s = max(0, a)
-        let end = min(100, b)
-        var total = 0.0
-        while s < end - 1e-9 {
-            let d = min(step, end - s)
-            total += d / ratePctPerMinute(at: s + d / 2, p)
-            s += d
+        let from = max(0, a), to = min(100, b)
+        if from >= to { return 0 }
+        let pw = max(0.05, p.powerKW * p.efficiency * p.kCharge)
+        var m = 0.0
+        let cc = min(to, ccTo)
+        if from < cc { m += (cc - from) / 100.0 * p.usableKWh / pw * 60.0 }
+        if to > ccTo && from < 100 {
+            let s = max(from, ccTo)
+            m += (to - s) / 100.0 * p.usableKWh / (pw * cvFactor) * 60.0
         }
-        return total
+        return m
     }
 
     static func soc(after minutes: Double, from s0: Double, _ p: ChargeParams) -> Double {
         var s = min(100, max(0, s0))
-        var remaining = max(0, minutes)
-        while remaining > 0 && s < 100 {
-            let d = min(step, 100 - s)
-            let t = d / ratePctPerMinute(at: s + d / 2, p)
-            if t <= remaining {
-                remaining -= t
-                s += d
-            } else {
-                s += d * remaining / t
-                remaining = 0
-            }
+        var t = max(0, minutes)
+        let pw = max(0.05, p.powerKW * p.efficiency * p.kCharge)
+        let r1 = pw / p.usableKWh * 100.0 / 60.0
+        if s < ccTo {
+            let t1 = (ccTo - s) / r1
+            if t <= t1 { return min(100, s + r1 * t) }
+            s = ccTo
+            t -= t1
         }
-        return min(100, s)
+        return min(100, s + r1 * cvFactor * t)
     }
 
     /// Énergie tirée du réseau (kWh), pertes comprises.
