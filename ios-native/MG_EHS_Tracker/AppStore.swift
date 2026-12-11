@@ -225,14 +225,33 @@ final class AppStore: ObservableObject {
         data.charge = ChargeSession(start: Date(), soc0: soc0, powerKW: kw,
                                     efficiency: cp.efficiency, kCharge: cp.kCharge,
                                     place: data.settings.place.label)
-        if data.settings.notifCharge, soc0 < 99.5 {
-            let p = chargeParams(kw: kw)
-            let left = BatteryEstimator.minutes(from: soc0, to: 100, p)
-            NotificationService.shared.schedule(id: "charge-done", title: "Recharge terminée",
-                                                body: "La batterie de ta MG est pleine (100 %).",
-                                                at: Date().addingTimeInterval(left * 60),
-                                                sound: data.settings.soundCharge)
+        scheduleChargeDone(from: soc0, kw: kw)
+        hapticOK += 1
+    }
+
+    private func scheduleChargeDone(from soc: Double, kw: Double) {
+        NotificationService.shared.cancel(ids: ["charge-done"])
+        guard data.settings.notifCharge, soc < 99.5 else { return }
+        let left = BatteryEstimator.minutes(from: soc, to: 100, chargeParams(kw: kw))
+        NotificationService.shared.schedule(id: "charge-done", title: "Recharge terminée",
+                                            body: "La batterie de ta MG est pleine (100 %).",
+                                            at: Date().addingTimeInterval(left * 60),
+                                            sound: data.settings.soundCharge)
+    }
+
+    /// Corrige le niveau pendant une charge : la charge continue depuis le niveau réel, et la durée écoulée
+    /// devient une référence pour l'algorithme intelligent (temps restant et heure de fin recalculés).
+    func correctCharge(soc: Double) {
+        guard let c = data.charge else { return }
+        let now = Date()
+        let mins = now.timeIntervalSince(c.start) / 60
+        if mins >= 10 && mins <= 1440 && soc - c.soc0 >= 8 {
+            addChargeRef(ChargeRef(date: c.start, kw: c.powerKW, s0: c.soc0, s1: soc, minutes: mins, source: "mesure"))
         }
+        let cp = chargeParams(kw: c.powerKW)
+        data.charge = ChargeSession(start: now, soc0: soc, powerKW: c.powerKW, efficiency: cp.efficiency,
+                                    kCharge: cp.kCharge, place: c.place)
+        scheduleChargeDone(from: soc, kw: c.powerKW)
         hapticOK += 1
     }
 

@@ -62,3 +62,42 @@ struct SmartChargeCard: View {
         .sensoryFeedback(.success, trigger: confirm)
     }
 }
+
+/// Correction du niveau pendant une charge : le niveau lu dans la voiture remplace l'estimation, et l'app recalcule le temps restant.
+struct ChargeCorrectForm: View {
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var soc: Double = 50
+
+    var body: some View {
+        NavigationStack {
+            let est = store.socNow() ?? 0
+            let kw = store.data.charge?.powerKW ?? store.plugKW
+            Form {
+                Section("Niveau lu dans la voiture") {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(f0(soc)).font(.system(size: 54, weight: .bold, design: .rounded)).monospacedDigit()
+                        Text("%").font(.title2).foregroundStyle(.secondary)
+                    }
+                    Slider(value: $soc, in: 0...100, step: 1)
+                    Stepper("Ajuster", value: $soc, in: 0...100, step: 1)
+                }
+                Section("Résultat") {
+                    LabeledContent("Estimation de l’app", value: f0(est) + " %")
+                    LabeledContent("Temps restant", value: soc >= 99.5 ? "Pleine" : hoursMinutes(store.chargeMinutes(from: soc, to: 100, kw: kw)))
+                    Text("La charge continue depuis ce niveau. Le temps déjà passé sert à affiner l’algorithme intelligent.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("Corriger la charge")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Valider") { store.correctCharge(soc: soc); dismiss() }
+                }
+            }
+            .onAppear { soc = (store.socNow() ?? 50).rounded() }
+        }
+    }
+}
