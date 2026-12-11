@@ -6,6 +6,7 @@ struct ConsoView: View {
     @State private var showFill = false
     @State private var showFuelLevel = false
     @State private var chart = 0
+    @State private var selDate: Date? = nil
 
     var body: some View {
         NavigationStack {
@@ -24,7 +25,7 @@ struct ConsoView: View {
                     }
                     fuelStateCard
                     FuelPriceCard()
-                    if !store.data.fills.isEmpty { chartCard(c.rows) }
+                    if !store.data.fills.isEmpty { chartCard(c) }
                     historyCard(c.rows)
                 }
                 .padding(.horizontal, 16)
@@ -61,34 +62,244 @@ struct ConsoView: View {
         }
     }
 
-    private func chartCard(_ rows: [AppStore.ConsRow]) -> some View {
-        let fills = store.data.fills.sorted { $0.date < $1.date }
-        return GlassCard(title: "Courbes") {
+    typealias ConsData = (rows: [AppStore.ConsRow], avg: Double?, cost100: Double?)
+
+    private func chartCard(_ c: ConsData) -> some View {
+        let months = monthly(store.data.fills.sorted { $0.date < $1.date })
+        return GlassCard(title: "Courbes", subtitle: chartSubtitle) {
             Picker("Graphique", selection: $chart) {
                 Text("Consommation").tag(0)
                 Text("Coût/100 km").tag(1)
                 Text("Dépenses").tag(2)
             }
             .pickerStyle(.segmented)
-            Chart {
-                if chart == 2 {
-                    ForEach(monthly(fills)) { m in
-                        BarMark(x: .value("Mois", m.month, unit: .month), y: .value("€", m.total))
-                            .foregroundStyle(Color.orange.gradient)
-                            .cornerRadius(5)
-                    }
-                } else {
+            .onChange(of: chart) { _, _ in selDate = nil }
+            summaryGrid(c, months)
+            readout(c, months)
+            if chart == 2 {
+                spendChart(months)
+            } else {
+                lineChart(c)
+            }
+            Text(helpText)
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var chartSubtitle: String {
+        switch chart {
+        case 0: return "Litres consommés pour 100 km, entre deux pleins"
+        case 1: return "Coût du carburant pour 100 km"
+        default: return "Total dépensé en carburant par mois"
+        }
+    }
+
+    private var helpText: String {
+        switch chart {
+        case 0: return "Chaque point est un plein complet. Plus la courbe est basse, plus tu consommes peu. Le trait en pointillé est ta moyenne. Une conduite surtout électrique fait baisser cette valeur."
+        case 1: return "Consommation × prix du litre au moment du plein. Elle monte si tu consommes plus ou si le carburant devient plus cher."
+        default: return "Somme des pleins de chaque mois (litres × prix). Le trait en pointillé est ta dépense moyenne par mois."
+        }
+    }
+
+    private func tile(_ title: String, _ value: String, _ sub: String? = nil, _ tint: Color = .primary) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+            Text(value).font(.title3.weight(.heavy)).foregroundStyle(tint).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            if let sub = sub { Text(sub).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7) }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.06)))
+    }
+
+    private func trend(_ cur: Double, _ prev: Double?, unit: String) -> (String, Color)? {
+        guard let p = prev, p > 0 else { return nil }
+        let d = cur - p
+        if abs(d) < 0.05 { return ("stable", .secondary) }
+        return ((d > 0 ? "▲ +" : "▼ −") + f1(abs(d)) + " " + unit, d > 0 ? .red : .green)
+    }
+
+    @ViewBuilder
+    private func summaryGrid(_ c: ConsData, _ months: [MonthSum]) -> some View {
+        let cols = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+        if chart == 2 {
+            let tot = months.reduce(0) { $0 + $1.total }
+            let avgM = months.isEmpty ? 0 : tot / Double(months.count)
+            let cur = months.last
+            let mx = months.max(by: { $0.total < $1.total })
+            LazyVGrid(columns: cols, spacing: 10) {
+                tile("Total", f0(tot) + " €", "\(store.data.fills.count) plein\(store.data.fills.count > 1 ? "s" : "")")
+                tile("Moyenne / mois", f0(avgM) + " €", "sur \(months.count) mois")
+                tile("Dernier mois", cur.map { f0($0.total) + " €" } ?? "–", cur.map { monthLabel($0.month) })
+                tile("Mois le plus cher", mx.map { f0($0.total) + " €" } ?? "–", mx.map { monthLabel($0.month) }, .orange)
+            }
+        } else if !c.rows.isEmpty {
+            let vals = c.rows.map { chart == 0 ? $0.cons : $0.cost100 }
+            let unit = chart == 0 ? "L/100" : "€/100"
+            let last = vals.last ?? 0
+            let prev = vals.count > 1 ? vals[vals.count - 2] : nil
+            let avg = chart == 0 ? c.avg : c.cost100
+            let tr = trend(last, prev, unit: unit)
+            LazyVGrid(columns: cols, spacing: 10) {
+                tile("Dernier plein", f1(last), tr?.0 ?? unit, tr?.1 ?? .primary)
+                tile("Moyenne", avg.map { f1($0) } ?? "–", unit)
+                tile("Meilleur", f1(vals.min() ?? 0), "le plus bas", .green)
+                tile("Plus élevé", f1(vals.max() ?? 0), "le plus haut", .orange)
+            }
+        } else {
+            Text("Il faut au moins deux pleins complets pour calculer une consommation.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func monthLabel(_ d: Date) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "LLLL yyyy"
+        return f.string(from: d)
+    }
+
+    private func nearest(_ rows: [AppStore.ConsRow]) -> AppStore.ConsRow? {
+        guard let d = selDate else { return nil }
+        return rows.min(by: { abs($0.date.timeIntervalSince(d)) < abs($1.date.timeIntervalSince(d)) })
+    }
+
+    @ViewBuilder
+    private func readout(_ c: ConsData, _ months: [MonthSum]) -> some View {
+        if chart == 2 {
+            if let d = selDate, let m = months.min(by: { abs($0.month.timeIntervalSince(d)) < abs($1.month.timeIntervalSince(d)) }) {
+                Text(monthLabel(m.month).capitalized + " : " + f2(m.total) + " €")
+                    .font(.subheadline.weight(.semibold))
+            } else if !months.isEmpty {
+                Text("Touche une barre pour lire le montant du mois.").font(.caption).foregroundStyle(.tertiary)
+            }
+        } else if let r = nearest(c.rows) {
+            let day: String = r.date.formatted(date: .abbreviated, time: .omitted)
+            let kmTxt: String = f0(r.km) + " km parcourus"
+            let valTxt: String = chart == 0 ? (f1(r.cons) + " L/100 km") : (f1(r.cost100) + " €/100 km")
+            let line: String = [day, kmTxt, valTxt].joined(separator: " · ")
+            Text(line).font(.subheadline.weight(.semibold))
+        } else if !c.rows.isEmpty {
+            Text("Touche la courbe pour lire chaque plein.").font(.caption).foregroundStyle(.tertiary)
+        }
+    }
+
+    @ViewBuilder
+    private func lineChart(_ c: ConsData) -> some View {
+        let rows = c.rows
+        let color: Color = chart == 0 ? .orange : .pink
+        let unit = chart == 0 ? "L/100 km" : "€/100 km"
+        let vals = rows.map { chart == 0 ? $0.cons : $0.cost100 }
+        let avg = chart == 0 ? c.avg : c.cost100
+        let lo = max(0, ((vals.min() ?? 0) * 0.85 * 2).rounded(.down) / 2)
+        let hi = max(lo + 1, ((vals.max() ?? 1) * 1.15 * 2).rounded(.up) / 2)
+        let sel = nearest(rows)
+        if rows.isEmpty {
+            EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(unit).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Chart {
                     ForEach(rows) { r in
-                        BarMark(x: .value("Date", r.date, unit: .day),
-                                y: .value(chart == 0 ? "L/100" : "€/100", chart == 0 ? r.cons : r.cost100))
-                            .foregroundStyle(chart == 0 ? Color.orange.gradient : Color.pink.gradient)
+                        let v = chart == 0 ? r.cons : r.cost100
+                        AreaMark(x: .value("Date", r.date), yStart: .value("Base", lo), yEnd: .value(unit, v))
+                            .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                            .interpolationMethod(.catmullRom)
+                        LineMark(x: .value("Date", r.date), y: .value(unit, v))
+                            .foregroundStyle(color)
+                            .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                            .interpolationMethod(.catmullRom)
+                        PointMark(x: .value("Date", r.date), y: .value(unit, v))
+                            .foregroundStyle(color)
+                            .symbolSize(rows.count > 14 ? 24 : 60)
+                            .annotation(position: .top, spacing: 3) {
+                                if rows.count <= 8 { Text(f1(v)).font(.system(size: 10, weight: .bold)).foregroundStyle(.primary) }
+                            }
+                    }
+                    if let a = avg {
+                        RuleMark(y: .value("Moyenne", a))
+                            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                            .foregroundStyle(.secondary)
+                            .annotation(position: .top, alignment: .leading, spacing: 2) {
+                                Text("Moyenne " + f1(a)).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                            }
+                    }
+                    if let r = sel {
+                        RuleMark(x: .value("Sélection", r.date)).foregroundStyle(.secondary.opacity(0.4))
+                        PointMark(x: .value("Date", r.date), y: .value(unit, chart == 0 ? r.cons : r.cost100))
+                            .symbolSize(140).foregroundStyle(.white)
                     }
                 }
+                .chartYScale(domain: lo...hi)
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.4, dash: [2, 3]))
+                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.4))
+                        AxisValueLabel()
+                    }
+                }
+                .chartXSelection(value: $selDate)
+                .chartPlotStyle { $0.clipped() }
+                .frame(height: 210)
+                .clipped()
             }
-            .chartYScale(domain: .automatic(includesZero: true))
-            .chartPlotStyle { $0.clipped() }
-            .frame(height: 190)
-            .clipped()
+        }
+    }
+
+    @ViewBuilder
+    private func spendChart(_ months: [MonthSum]) -> some View {
+        let tot = months.reduce(0) { $0 + $1.total }
+        let avg = months.isEmpty ? 0 : tot / Double(months.count)
+        let selMonth = selDate.flatMap { d in months.min(by: { abs($0.month.timeIntervalSince(d)) < abs($1.month.timeIntervalSince(d)) })?.month }
+        if months.isEmpty {
+            EmptyView()
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("€ par mois").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Chart {
+                    ForEach(months) { m in
+                        BarMark(x: .value("Mois", m.month, unit: .month), y: .value("€", m.total))
+                            .foregroundStyle(m.month == selMonth ? Color.orange.gradient : Color.orange.opacity(0.6).gradient)
+                            .cornerRadius(6)
+                            .annotation(position: .top, spacing: 2) {
+                                if months.count <= 8 { Text(f0(m.total) + " €").font(.system(size: 10, weight: .bold)) }
+                            }
+                    }
+                    RuleMark(y: .value("Moyenne", avg))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .foregroundStyle(.secondary)
+                        .annotation(position: .top, alignment: .leading, spacing: 2) {
+                            Text("Moyenne " + f0(avg) + " €").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        }
+                }
+                .chartYScale(domain: 0...(max(10, (months.map { $0.total }.max() ?? 10)) * 1.3))
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .month)) { v in
+                        AxisValueLabel {
+                            if let d = v.as(Date.self) {
+                                let f = DateFormatter()
+                                let _ = f.locale = Locale(identifier: "fr_FR")
+                                let _ = f.dateFormat = months.count > 6 ? "LLLLL" : "LLL"
+                                Text(f.string(from: d)).font(.caption2)
+                            }
+                        }
+                    }
+                }
+                .chartYAxis {
+                    AxisMarks(position: .leading) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.4))
+                        AxisValueLabel()
+                    }
+                }
+                .chartXSelection(value: $selDate)
+                .chartPlotStyle { $0.clipped() }
+                .frame(height: 210)
+                .clipped()
+            }
         }
     }
 
