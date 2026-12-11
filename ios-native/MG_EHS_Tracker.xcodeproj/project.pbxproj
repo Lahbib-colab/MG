@@ -11,6 +11,8 @@
 		2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DA71DDB8A24208219DD4AF /* Backup.swift */; };
 		C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */; };
 		97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD4F72C141449F28263EE6E /* BatteryView.swift */; };
+		D553727673C847F5D845DE52 /* ChargeActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */; };
+		448F19A7474D63A2F2498AD6 /* ChargeLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32FE3FD4CD7B6582D1DAE08 /* ChargeLive.swift */; };
 		121BA165117BD704ADB85A76 /* Chargers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D05F3DE662F522E285482C8 /* Chargers.swift */; };
 		3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420E9C591BFEF84E788D051E /* Components.swift */; };
 		5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444BD1FC699C2D2805F07B0F /* ConsoView.swift */; };
@@ -42,13 +44,42 @@
 		6B9F707FAB4C9A680BE87461 /* WebImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C70AA9000B1AC11A21A0A4 /* WebImport.swift */; };
 		B797E561F56F47B0741ED4EA /* WeekForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7C411138A68638E0F0D15D /* WeekForecast.swift */; };
 		8EFD5743999F168D176AB696 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */; };
+		A3E7F360E63FA97442C45079 /* ChargeLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 121B8014F923427476D54521 /* ChargeLiveActivity.swift */; };
+		40A966DFE8E7BEB994E1686A /* ChargeActivity.swift in Sources (widgets) */ = {isa = PBXBuildFile; fileRef = D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */; };
+		53E5AD58597AD3A37BD24E0B /* MG_EHS_Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6DC10C41C88511B8ABC8641A /* MG_EHS_Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D799BAE6088A90139B415FCC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E2547E470A7D3A594ECBF928;
+			remoteInfo = MG_EHS_Widgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		06F301C690638F9DB8C91F59 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				53E5AD58597AD3A37BD24E0B /* MG_EHS_Widgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
 		A4DA71DDB8A24208219DD4AF /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryEstimator.swift; sourceTree = "<group>"; };
 		EBD4F72C141449F28263EE6E /* BatteryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryView.swift; sourceTree = "<group>"; };
+		D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeActivity.swift; sourceTree = "<group>"; };
+		D32FE3FD4CD7B6582D1DAE08 /* ChargeLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeLive.swift; sourceTree = "<group>"; };
 		9D05F3DE662F522E285482C8 /* Chargers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chargers.swift; sourceTree = "<group>"; };
 		420E9C591BFEF84E788D051E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		444BD1FC699C2D2805F07B0F /* ConsoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoView.swift; sourceTree = "<group>"; };
@@ -79,13 +110,23 @@
 		FF0559A2C8848C5C1C729E1B /* Wallet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wallet.swift; sourceTree = "<group>"; };
 		53C70AA9000B1AC11A21A0A4 /* WebImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebImport.swift; sourceTree = "<group>"; };
 		8A7C411138A68638E0F0D15D /* WeekForecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekForecast.swift; sourceTree = "<group>"; };
+		121B8014F923427476D54521 /* ChargeLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeLiveActivity.swift; sourceTree = "<group>"; };
 		8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5A20EF178AE36CDD1620F4DB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		4D01C63810C4D9D1C3C47522 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7BEBF42C2948E5CA65081B4C /* MG_EHS_Tracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MG_EHS_Tracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6DC10C41C88511B8ABC8641A /* MG_EHS_Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MG_EHS_Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		0A489DC6C5C2EFC10E442565 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		70F2E51C00A2D5CCE7C09376 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -99,6 +140,7 @@
 			isa = PBXGroup;
 			children = (
 				716E78BF73B272C03F37597E /* MG_EHS_Tracker */,
+				22029B440B747EC4B6417CC0 /* MG_EHS_Widgets */,
 				822581E4D06EE8AEACB47B84 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -110,6 +152,8 @@
 				A4DA71DDB8A24208219DD4AF /* Backup.swift */,
 				8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */,
 				EBD4F72C141449F28263EE6E /* BatteryView.swift */,
+				D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */,
+				D32FE3FD4CD7B6582D1DAE08 /* ChargeLive.swift */,
 				9D05F3DE662F522E285482C8 /* Chargers.swift */,
 				420E9C591BFEF84E788D051E /* Components.swift */,
 				444BD1FC699C2D2805F07B0F /* ConsoView.swift */,
@@ -146,10 +190,20 @@
 			path = MG_EHS_Tracker;
 			sourceTree = "<group>";
 		};
+		22029B440B747EC4B6417CC0 /* MG_EHS_Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				121B8014F923427476D54521 /* ChargeLiveActivity.swift */,
+				4D01C63810C4D9D1C3C47522 /* Info.plist */,
+			);
+			path = MG_EHS_Widgets;
+			sourceTree = "<group>";
+		};
 		822581E4D06EE8AEACB47B84 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				7BEBF42C2948E5CA65081B4C /* MG_EHS_Tracker.app */,
+				6DC10C41C88511B8ABC8641A /* MG_EHS_Widgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,15 +218,34 @@
 				022F2255C58947B85A640D36 /* Sources */,
 				0A489DC6C5C2EFC10E442565 /* Frameworks */,
 				A0A9D3F8E5CC26D7889184E6 /* Resources */,
+				06F301C690638F9DB8C91F59 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				E9FAD0C6CD43534327C0AF90 /* PBXTargetDependency */,
 			);
 			name = MG_EHS_Tracker;
 			productName = MG_EHS_Tracker;
 			productReference = 7BEBF42C2948E5CA65081B4C /* MG_EHS_Tracker.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E2547E470A7D3A594ECBF928 /* MG_EHS_Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 431C0A9BED05EE91681FB45A /* Build configuration list for PBXNativeTarget "MG_EHS_Widgets" */;
+			buildPhases = (
+				EA50739F555D72F905325B3A /* Sources */,
+				70F2E51C00A2D5CCE7C09376 /* Frameworks */,
+				4EC4A131863208826A0FBAE5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MG_EHS_Widgets;
+			productName = MG_EHS_Widgets;
+			productReference = 6DC10C41C88511B8ABC8641A /* MG_EHS_Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -198,6 +271,7 @@
 			projectRoot = "";
 			targets = (
 				0E8A3AD980EC179856012B7E /* MG_EHS_Tracker */,
+				E2547E470A7D3A594ECBF928 /* MG_EHS_Widgets */,
 			);
 		};
 /* End PBXProject section */
@@ -208,6 +282,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				8EFD5743999F168D176AB696 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4EC4A131863208826A0FBAE5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -222,6 +303,8 @@
 				2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */,
 				C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */,
 				97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */,
+				D553727673C847F5D845DE52 /* ChargeActivity.swift in Sources */,
+				448F19A7474D63A2F2498AD6 /* ChargeLive.swift in Sources */,
 				121BA165117BD704ADB85A76 /* Chargers.swift in Sources */,
 				3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */,
 				5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */,
@@ -255,7 +338,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EA50739F555D72F905325B3A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A3E7F360E63FA97442C45079 /* ChargeLiveActivity.swift in Sources */,
+				40A966DFE8E7BEB994E1686A /* ChargeActivity.swift in Sources (widgets) */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E9FAD0C6CD43534327C0AF90 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E2547E470A7D3A594ECBF928 /* MG_EHS_Widgets */;
+			targetProxy = D799BAE6088A90139B415FCC /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		E9EFE2AEA5AD46614D39E809 /* Debug */ = {
@@ -295,14 +395,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -315,16 +415,60 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.9.1;
+				MARKETING_VERSION = 1.10.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		FB811BE3E0CEDFB60695C09F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		3A00CAC14C0FDC8F06FA07C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.10.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -351,7 +495,17 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		431C0A9BED05EE91681FB45A /* Build configuration list for PBXNativeTarget "MG_EHS_Widgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FB811BE3E0CEDFB60695C09F /* Debug */,
+				3A00CAC14C0FDC8F06FA07C1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
+
 	};
 	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
 }

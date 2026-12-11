@@ -24,6 +24,7 @@ final class AppStore: ObservableObject {
         fileURL = dir.appendingPathComponent("mg_ehs_tracker.json")
         data = AppStore.load(from: fileURL)
         seedChargeRefsIfNeeded()
+        DispatchQueue.main.async { [weak self] in self?.syncLiveActivity() }
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
@@ -226,7 +227,16 @@ final class AppStore: ObservableObject {
                                     efficiency: cp.efficiency, kCharge: cp.kCharge,
                                     place: data.settings.place.label)
         scheduleChargeDone(from: soc0, kw: kw)
+        syncLiveActivity()
         hapticOK += 1
+    }
+
+    /// Met à jour l'activité en direct (écran verrouillé, Dynamic Island, tableau de bord CarPlay).
+    func syncLiveActivity() {
+        guard let c = data.charge else { ChargeLive.sync(session: nil, end: nil); return }
+        let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
+        let left = BatteryEstimator.minutes(from: c.soc0, to: 100, p)
+        ChargeLive.sync(session: c, end: c.start.addingTimeInterval(left * 60))
     }
 
     private func scheduleChargeDone(from soc: Double, kw: Double) {
@@ -252,6 +262,7 @@ final class AppStore: ObservableObject {
         data.charge = ChargeSession(start: now, soc0: soc, powerKW: c.powerKW, efficiency: cp.efficiency,
                                     kCharge: cp.kCharge, place: c.place)
         scheduleChargeDone(from: soc, kw: c.powerKW)
+        syncLiveActivity()
         hapticOK += 1
     }
 
@@ -260,6 +271,7 @@ final class AppStore: ObservableObject {
         let end = socNow() ?? c.soc0
         data.charge = nil
         NotificationService.shared.cancel(ids: ["charge-done"])
+        syncLiveActivity()
         if end - c.soc0 >= 1 {
             let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
             let kwh = BatteryEstimator.gridKWh(from: c.soc0, to: end, p)
@@ -340,6 +352,7 @@ final class AppStore: ObservableObject {
         if data.charge != nil {
             data.charge = nil
             NotificationService.shared.cancel(ids: ["charge-done"])
+            syncLiveActivity()
         }
         hapticOK += 1
         checkAlerts()
