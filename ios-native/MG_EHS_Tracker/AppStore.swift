@@ -24,6 +24,7 @@ final class AppStore: ObservableObject {
         fileURL = dir.appendingPathComponent("mg_ehs_tracker.json")
         data = AppStore.load(from: fileURL)
         seedChargeRefsIfNeeded()
+        migrateRange50()
         DispatchQueue.main.async { [weak self] in self?.syncLiveActivity() }
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
@@ -231,6 +232,23 @@ final class AppStore: ObservableObject {
         hapticOK += 1
     }
 
+    /// Correction unique : 100 % de batterie = 50 km d'autonomie électrique (réglage et coefficient remis à neuf).
+    private func migrateRange50() {
+        let key = "mg_migr_range50"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        data.settings.evKm100 = 50
+        data.calib.kRange = 1.0
+        persist()
+    }
+
+    /// Rafraîchit tout à l'ouverture de l'app : fin de charge passée, activités en direct, affichages.
+    func refreshNow() {
+        tick()
+        syncLiveActivity()
+        syncDriveActivity(force: true)
+    }
+
     /// Met à jour l'activité en direct (écran verrouillé, Dynamic Island, tableau de bord CarPlay).
     func syncLiveActivity() {
         guard let c = data.charge else { ChargeLive.sync(session: nil, end: nil); return }
@@ -269,16 +287,20 @@ final class AppStore: ObservableObject {
     func stopCharge() {
         guard let c = data.charge else { return }
         let end = socNow() ?? c.soc0
+        // Si la charge s'est terminée app fermée, on date la fin à l'heure réelle de fin estimée (pas à l'ouverture).
+        let pp = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
+        let estEnd = c.start.addingTimeInterval(BatteryEstimator.minutes(from: c.soc0, to: 100, pp) * 60)
+        let endDate = end >= 99.95 ? min(Date(), max(c.start, estEnd)) : Date()
         data.charge = nil
         NotificationService.shared.cancel(ids: ["charge-done"])
         syncLiveActivity()
         if end - c.soc0 >= 1 {
             let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
             let kwh = BatteryEstimator.gridKWh(from: c.soc0, to: end, p)
-            data.chargeLog.append(ChargeLogEntry(start: c.start, end: Date(), soc0: c.soc0, soc1: end, kWh: kwh,
+            data.chargeLog.append(ChargeLogEntry(start: c.start, end: endDate, soc0: c.soc0, soc1: end, kWh: kwh,
                                                  cost: kwh * data.settings.elecPrice, kw: c.powerKW, place: c.place))
         }
-        data.readings.append(SocReading(date: Date(), soc: (end * 10).rounded() / 10, mode: "Recharge",
+        data.readings.append(SocReading(date: endDate, soc: (end * 10).rounded() / 10, mode: "Recharge",
                                         estimated: true, fromSoc: c.soc0))
         hapticOK += 1
         checkAlerts()
