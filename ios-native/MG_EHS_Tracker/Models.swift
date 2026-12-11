@@ -15,13 +15,14 @@ enum PlugType: String, Codable, CaseIterable, Identifiable {
 }
 
 enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
-    case dark, light, system
+    case dark, light, system, deepBlack
     var id: String { rawValue }
     var label: String {
         switch self {
         case .dark: return "MG Nuit"
         case .light: return "MG Jour"
         case .system: return "Système"
+        case .deepBlack: return "Noir profond"
         }
     }
 }

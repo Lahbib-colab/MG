@@ -1,5 +1,15 @@
 import SwiftUI
 
+// MARK: - Thème noir profond (OLED)
+
+private struct DeepBlackKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var deepBlack: Bool {
+        get { self[DeepBlackKey.self] }
+        set { self[DeepBlackKey.self] = newValue }
+    }
+}
+
 // MARK: - Surface « verre » (Liquid Glass sur iOS 26+, matériaux avant)
 
 struct GlassSurface: ViewModifier {
@@ -7,8 +17,22 @@ struct GlassSurface: ViewModifier {
     var tint: Color? = nil
     var capsule = false
     var interactive = false
+    @Environment(\.deepBlack) private var deepBlack
 
     func body(content: Content) -> some View {
+        surface(content)
+            .background {
+                // Noir profond : léger voile et liseré pour garder les cartes lisibles sur le noir pur.
+                if deepBlack {
+                    let shape = RoundedRectangle(cornerRadius: capsule ? 999 : radius, style: .continuous)
+                    shape.fill(Color.white.opacity(0.045))
+                        .overlay(shape.strokeBorder(Color.white.opacity(0.10), lineWidth: 0.6))
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func surface(_ content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             if capsule {
@@ -67,11 +91,15 @@ extension View {
 
 struct AppBackground: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.deepBlack) private var deepBlack
     var glow: Color = .cyan
 
     var body: some View {
         ZStack {
-            if scheme == .dark {
+            if deepBlack {
+                Color.black
+                RadialGradient(colors: [glow.opacity(0.06), .clear], center: .top, startRadius: 0, endRadius: 360)
+            } else if scheme == .dark {
                 LinearGradient(colors: [Color.black, Color(red: 0.012, green: 0.016, blue: 0.035), Color(red: 0.03, green: 0.04, blue: 0.095)],
                                startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [glow.opacity(0.17), .clear], center: .top, startRadius: 0, endRadius: 400)
@@ -274,7 +302,7 @@ struct SoftButtonStyle: ButtonStyle {
 extension AppearanceMode {
     var colorScheme: ColorScheme? {
         switch self {
-        case .dark: return .dark
+        case .dark, .deepBlack: return .dark
         case .light: return .light
         case .system: return nil
         }

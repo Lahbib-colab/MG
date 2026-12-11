@@ -12,6 +12,8 @@ struct MGEHSApp: App {
                 .environmentObject(store)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
                 .preferredColorScheme(store.data.settings.appearance.colorScheme)
+                .environment(\.deepBlack, store.data.settings.appearance == .deepBlack)
+                .animation(.easeInOut(duration: 0.35), value: store.data.settings.appearance)
                 .onChange(of: phase) { _, newPhase in
                     if newPhase == .active {
                         store.refreshNow()
