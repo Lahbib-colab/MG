@@ -13,6 +13,7 @@ struct BatteryView: View {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
                     VStack(spacing: 14) {
                         chargeCard(now: ctx.date)
+                        SmartChargeCard()
                         sourceCard
                         curveCard(now: ctx.date)
                         SavingsCard()
@@ -130,7 +131,7 @@ struct BatteryView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            Text("Rendement de charge ≈ \(f0(BatteryEstimator.efficiency(forKW: kw) * 100)) % · puissance réduite au-delà de 85 %.")
+            Text("Temps de charge calculé en deux phases (courant constant jusqu’à 97 %, puis fin plus lente) et calibré sur tes charges de référence.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }

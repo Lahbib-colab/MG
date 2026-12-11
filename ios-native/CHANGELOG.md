@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.9.0 (build 11)
+- Temps de charge : même algorithme intelligent que la web app. Modèle en deux phases (courant constant jusqu'à 97 %, puis fin plus lente) et vitesse apprise sur des charges de référence (charges mesurées importées de la web app ou chronométrées, temps annoncé par la voiture), par classe de puissance.
+- Nouvelle carte « Algorithme intelligent » (onglet Batterie) : estimation, vitesse apprise, bouton « Caler sur la voiture », liste des références.
+- Départ calé sur : 59 % → 100 % annoncé 2 h 45 par la voiture à la maison, et tes deux charges réelles du 2 et 5 décembre.
+
 ## 1.8.1 (build 10)
 - « Je me gare » relève maintenant une position GPS fraîche et précise (±15 m visé, 10 s max), met à jour l'emplacement dans Stationnement et trajet (carte recentrée, cercle de précision, adresse) et fonctionne aussi depuis le bouton « Je me gare » de l'accueil et le raccourci Siri.
 

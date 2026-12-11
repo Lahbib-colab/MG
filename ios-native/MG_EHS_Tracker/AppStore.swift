@@ -23,6 +23,7 @@ final class AppStore: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         fileURL = dir.appendingPathComponent("mg_ehs_tracker.json")
         data = AppStore.load(from: fileURL)
+        seedChargeRefsIfNeeded()
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
@@ -86,7 +87,71 @@ final class AppStore: ObservableObject {
     func chargeParams(kw: Double? = nil) -> ChargeParams {
         let p = kw ?? plugKW
         return ChargeParams(usableKWh: data.settings.usableKWh, powerKW: p,
-                            efficiency: BatteryEstimator.efficiency(forKW: p), kCharge: data.calib.kCharge)
+                            efficiency: BatteryEstimator.modelEff, kCharge: smartK(kw: p).k)
+    }
+
+    /// Algorithme intelligent : vitesse de charge apprise sur les charges de référence (mesurées, ou annoncées par la voiture).
+    /// Une référence sur la même prise (±0,35 kW) prime ; à défaut, les autres sont converties avec un modèle de pertes fixes.
+    func smartK(kw: Double) -> (k: Double, count: Int, exact: Int) {
+        let refs = (data.calib.refs ?? []).sorted { $0.date < $1.date }.suffix(10)
+        let usable = data.settings.usableKWh
+        var same: [(k: Double, w: Double, kw: Double)] = []
+        var other: [(k: Double, w: Double, kw: Double)] = []
+        for r in refs where r.minutes > 0 && r.s1 > r.s0 {
+            let p = ChargeParams(usableKWh: usable, powerKW: r.kw, efficiency: BatteryEstimator.modelEff, kCharge: 1)
+            let m = BatteryEstimator.minutes(from: r.s0, to: r.s1, p)
+            if m <= 0 { continue }
+            let q = (k: m / r.minutes, w: (r.s1 - r.s0) * (r.source == "voiture" ? 0.5 : 1.0), kw: r.kw)
+            if abs(r.kw - kw) <= 0.35 { same.append(q) } else { other.append(q) }
+        }
+        var pool = same
+        var conv = false
+        if pool.isEmpty { pool = other; conv = true }
+        if pool.isEmpty { return (data.calib.kCharge, 0, 0) }
+        var s = 0.0, w = 0.0
+        for q in pool {
+            let k = q.k * (conv ? BatteryEstimator.lossFactor(kw) / BatteryEstimator.lossFactor(q.kw) : 1)
+            s += k * q.w
+            w += q.w
+        }
+        return (w > 0 ? min(3, max(0.4, s / w)) : 1, refs.count, same.count)
+    }
+
+    /// Temps de charge de `a` à `b` % pour une puissance donnée (modèle calibré).
+    func chargeMinutes(from a: Double, to b: Double, kw: Double? = nil) -> Double {
+        BatteryEstimator.minutes(from: a, to: b, chargeParams(kw: kw))
+    }
+
+    /// Ajoute une charge de référence (l'algorithme intelligent l'utilise aussitôt).
+    func addChargeRef(_ r: ChargeRef) {
+        var refs = data.calib.refs ?? []
+        if refs.contains(where: { abs($0.date.timeIntervalSince(r.date)) < 120 && abs($0.kw - r.kw) < 0.05 && r.source == $0.source }) { return }
+        refs.append(r)
+        data.calib.refs = Array(refs.sorted { $0.date < $1.date }.suffix(16))
+    }
+
+    func deleteChargeRef(_ id: UUID) {
+        data.calib.refs?.removeAll { $0.id == id }
+    }
+
+    /// Premier lancement de l'algorithme intelligent : charges réelles déjà mesurées sur ta MG + temps annoncé par la voiture.
+    private func seedChargeRefsIfNeeded() {
+        guard data.calib.refs == nil else { return }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd'T'HH:mm"
+        var refs: [ChargeRef] = []
+        func add(_ a: String, _ b: String, _ s0: Double, _ s1: Double, _ kw: Double) {
+            guard let d0 = f.date(from: a), let d1 = f.date(from: b) else { return }
+            refs.append(ChargeRef(date: d0, kw: kw, s0: s0, s1: s1, minutes: d1.timeIntervalSince(d0) / 60, source: "mesure"))
+        }
+        add("2026-12-02T13:05", "2026-12-02T15:24", 49, 100, 3.7)
+        add("2026-12-05T17:44", "2026-12-05T19:32", 67, 100, 2.3)
+        // Temps annoncé par la voiture à la maison : 59 % → 100 % en 2 h 45 (prise domestique 10 A).
+        let s = data.settings
+        let home = s.homePreset
+        let homeKW = BatteryEstimator.plugPowerKW(plug: home.plug, amps: home.domesticAmps, greenUp: home.cableGreenUp,
+                                                  stationKW: home.stationKW, vehicleMax: s.vehicleAcMaxKW)
+        refs.append(ChargeRef(date: Date(), kw: homeKW, s0: 59, s1: 100, minutes: 165, source: "voiture"))
+        data.calib.refs = refs
     }
 
     var latestReading: SocReading? { data.readings.max(by: { $0.date < $1.date }) }
@@ -156,8 +221,9 @@ final class AppStore: ObservableObject {
         guard data.charge == nil else { return }
         let soc0 = socNow() ?? 0
         let kw = plugKW
+        let cp = chargeParams(kw: kw)
         data.charge = ChargeSession(start: Date(), soc0: soc0, powerKW: kw,
-                                    efficiency: BatteryEstimator.efficiency(forKW: kw), kCharge: data.calib.kCharge,
+                                    efficiency: cp.efficiency, kCharge: cp.kCharge,
                                     place: data.settings.place.label)
         if data.settings.notifCharge, soc0 < 99.5 {
             let p = chargeParams(kw: kw)
@@ -199,6 +265,7 @@ final class AppStore: ObservableObject {
     /// Enregistre un relevé manuel et ajuste doucement les coefficients personnels.
     func addReading(soc: Double, rangeKm: Double?, fuelKm: Double?, mode: String) {
         var cal = data.calib
+        var pendingRef: ChargeRef? = nil
         var learned = false
         // 1. Autonomie constatée au tableau de bord vs estimation (relevés de batterie uniquement).
         if mode != "Relevé" {
@@ -224,8 +291,14 @@ final class AppStore: ObservableObject {
                 let obsGain = soc - from
                 if estGain >= 10 && obsGain > 1 && soc < 99.5 {
                     cal.addResidual(abs(obsGain / estGain - 1))
-                    cal.kCharge = BatteryEstimator.adjust(cal.kCharge, ratio: obsGain / estGain, lower: 0.8, upper: 1.25)
                     learned = true
+                    // Charge réelle : durée chronométrée + niveau constaté → référence pour l'algorithme intelligent.
+                    if let e = data.chargeLog.last(where: { abs($0.soc0 - from) < 0.6 }), obsGain >= 8 {
+                        let mins = e.end.timeIntervalSince(e.start) / 60
+                        if mins >= 10 && mins <= 1440 {
+                            pendingRef = ChargeRef(date: e.start, kw: e.kw, s0: from, s1: soc, minutes: mins, source: "mesure")
+                        }
+                    }
                 }
             }
         }
@@ -242,6 +315,7 @@ final class AppStore: ObservableObject {
         }
         if learned { cal.samples += 1 }
         data.calib = cal
+        if let r = pendingRef { addChargeRef(r); pendingRef = nil }
         data.readings.append(SocReading(date: Date(), soc: soc, mode: mode, rangeKm: rangeKm, fuelKm: fuelKm))
         if fuelKm != nil { data.fuelBurned = 0 }
         if data.charge != nil {

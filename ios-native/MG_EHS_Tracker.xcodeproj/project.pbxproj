@@ -33,6 +33,7 @@
 		2EBBD5E5856C35CDBF12A9A4 /* Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DFFECCD49301AEB6049DCA5 /* Routes.swift */; };
 		6BE3F45530423A69FE81A1A7 /* Savings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44B6898F70EFB467C3ED6028 /* Savings.swift */; };
 		85AA8D60C9569F0C7B3253F0 /* SettingsScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92AE6BCDF47A9F212835EE68 /* SettingsScreens.swift */; };
+		5B9AB2F050BBACF86094B68A /* SmartCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 559DDCC1B51789D60C953A98 /* SmartCharge.swift */; };
 		27A5005DE54BC19FC14B03CA /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26FB6487CCABF28EC1EA70B5 /* Sounds.swift */; };
 		C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09876E29A9124DB54031FA0 /* TripsView.swift */; };
 		76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */; };
@@ -70,6 +71,7 @@
 		2DFFECCD49301AEB6049DCA5 /* Routes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Routes.swift; sourceTree = "<group>"; };
 		44B6898F70EFB467C3ED6028 /* Savings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Savings.swift; sourceTree = "<group>"; };
 		92AE6BCDF47A9F212835EE68 /* SettingsScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreens.swift; sourceTree = "<group>"; };
+		559DDCC1B51789D60C953A98 /* SmartCharge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartCharge.swift; sourceTree = "<group>"; };
 		26FB6487CCABF28EC1EA70B5 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
 		A09876E29A9124DB54031FA0 /* TripsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripsView.swift; sourceTree = "<group>"; };
 		50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tyres.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 				2DFFECCD49301AEB6049DCA5 /* Routes.swift */,
 				44B6898F70EFB467C3ED6028 /* Savings.swift */,
 				92AE6BCDF47A9F212835EE68 /* SettingsScreens.swift */,
+				559DDCC1B51789D60C953A98 /* SmartCharge.swift */,
 				26FB6487CCABF28EC1EA70B5 /* Sounds.swift */,
 				A09876E29A9124DB54031FA0 /* TripsView.swift */,
 				50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */,
@@ -241,6 +244,7 @@
 				2EBBD5E5856C35CDBF12A9A4 /* Routes.swift in Sources */,
 				6BE3F45530423A69FE81A1A7 /* Savings.swift in Sources */,
 				85AA8D60C9569F0C7B3253F0 /* SettingsScreens.swift in Sources */,
+				5B9AB2F050BBACF86094B68A /* SmartCharge.swift in Sources */,
 				27A5005DE54BC19FC14B03CA /* Sounds.swift in Sources */,
 				C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */,
 				76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */,
@@ -291,14 +295,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8.1;
+				MARKETING_VERSION = 1.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -311,14 +315,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8.1;
+				MARKETING_VERSION = 1.9.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
