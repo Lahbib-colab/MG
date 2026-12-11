@@ -17,6 +17,7 @@
 		3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420E9C591BFEF84E788D051E /* Components.swift */; };
 		5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444BD1FC699C2D2805F07B0F /* ConsoView.swift */; };
 		CC78E4205C810DEF545273C6 /* DriveAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */; };
+		7D5F10B2566F53054BF21F0A /* DriveLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E82EE7599DA1A55F393B2EC /* DriveLive.swift */; };
 		3C3E18618632E6EBFDCC6CD3 /* FuelPriceCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */; };
 		948EF38AC85ECD946AAB9E4B /* FuelPriceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */; };
 		1FCBB97E1EEDEA208DAB3C61 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790FB8D9E62CD6B072E1143D /* HomeView.swift */; };
@@ -84,6 +85,7 @@
 		420E9C591BFEF84E788D051E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		444BD1FC699C2D2805F07B0F /* ConsoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoView.swift; sourceTree = "<group>"; };
 		BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveAnalysis.swift; sourceTree = "<group>"; };
+		5E82EE7599DA1A55F393B2EC /* DriveLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveLive.swift; sourceTree = "<group>"; };
 		ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelPriceCard.swift; sourceTree = "<group>"; };
 		15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelPriceService.swift; sourceTree = "<group>"; };
 		790FB8D9E62CD6B072E1143D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				420E9C591BFEF84E788D051E /* Components.swift */,
 				444BD1FC699C2D2805F07B0F /* ConsoView.swift */,
 				BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */,
+				5E82EE7599DA1A55F393B2EC /* DriveLive.swift */,
 				ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */,
 				15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */,
 				790FB8D9E62CD6B072E1143D /* HomeView.swift */,
@@ -309,6 +312,7 @@
 				3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */,
 				5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */,
 				CC78E4205C810DEF545273C6 /* DriveAnalysis.swift in Sources */,
+				7D5F10B2566F53054BF21F0A /* DriveLive.swift in Sources */,
 				3C3E18618632E6EBFDCC6CD3 /* FuelPriceCard.swift in Sources */,
 				948EF38AC85ECD946AAB9E4B /* FuelPriceService.swift in Sources */,
 				1FCBB97E1EEDEA208DAB3C61 /* HomeView.swift in Sources */,
@@ -395,14 +399,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10.0;
+				MARKETING_VERSION = 1.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -415,14 +419,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10.0;
+				MARKETING_VERSION = 1.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -434,7 +438,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -443,7 +447,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.10.0;
+				MARKETING_VERSION = 1.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -456,7 +460,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -465,7 +469,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.10.0;
+				MARKETING_VERSION = 1.11.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

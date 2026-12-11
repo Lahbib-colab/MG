@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.11.0 (build 14)
+- Activité en direct « Trajet » : « Démarrer » affiche l'autonomie électrique calculée selon ta vitesse (instantanée et lissée), la vitesse et la batterie sur l'écran verrouillé, la Dynamic Island et le tableau de bord CarPlay. Elle s'arrête avec « Je me gare ».
+
 ## 1.10.0 (build 13)
 - Activité en direct « Recharge » : temps restant et heure de fin sur l'écran verrouillé, dans la Dynamic Island et sur le tableau de bord CarPlay (iOS 26, format compact). Démarre au branchement, se recale avec « Corriger », se termine à la fin de charge. Nouvelle extension MG_EHS_Widgets.
 
