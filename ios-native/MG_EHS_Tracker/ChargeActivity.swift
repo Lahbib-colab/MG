@@ -12,3 +12,16 @@ struct ChargeAttributes: ActivityAttributes {
     }
     var name: String
 }
+
+/// Données de l'activité en direct « Trajet » : autonomie calculée selon la vitesse (écran verrouillé, Dynamic Island, CarPlay).
+struct DriveAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var kmh: Double        // vitesse actuelle
+        var soc: Double        // batterie estimée (%)
+        var rangeKm: Double    // autonomie électrique avec la conso lissée
+        var rangeNowKm: Double // autonomie si tu gardes la vitesse actuelle
+        var factor: Double     // facteur de consommation lissé
+        var km: Double         // distance du trajet
+    }
+    var name: String
+}

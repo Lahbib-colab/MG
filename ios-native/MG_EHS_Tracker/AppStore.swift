@@ -412,6 +412,21 @@ final class AppStore: ObservableObject {
         trip = TripState(start: Date(), socStart: s, socEst: s)
         location.start()
         hapticOK += 1
+        syncDriveActivity(force: true)
+    }
+
+    /// Activité en direct du trajet : autonomie selon la vitesse (verrouillage, Dynamic Island, CarPlay).
+    func syncDriveActivity(force: Bool = false) {
+        guard let t = trip else { DriveLive.sync(nil); return }
+        let per100 = max(0.5, data.settings.evKm100 * data.calib.kRange)
+        let kmh = location.speedKmh
+        let nowFactor = kmh >= 3 ? BatteryEstimator.speedFactor(kmh) : t.emaFactor
+        let st = DriveAttributes.ContentState(
+            kmh: kmh, soc: t.socEst,
+            rangeKm: max(0, t.socEst / 100.0 * per100 / max(0.5, t.emaFactor)),
+            rangeNowKm: max(0, t.socEst / 100.0 * per100 / max(0.5, nowFactor)),
+            factor: t.emaFactor, km: t.km)
+        DriveLive.sync(st, force: force)
     }
 
     private func handle(_ loc: CLLocation, deltaKm: Double) {
@@ -433,6 +448,7 @@ final class AppStore: ObservableObject {
             }
         }
         trip = t
+        syncDriveActivity()
         if deltaKm > 0 { checkAlerts() }
     }
 
@@ -440,6 +456,7 @@ final class AppStore: ObservableObject {
         guard let t = trip else { return }
         location.stop()
         trip = nil
+        DriveLive.sync(nil)
         let end = Date()
         let hours = max(1.0 / 3600.0, end.timeIntervalSince(t.start) / 3600.0)
         data.trips.append(TripRecord(start: t.start, end: end, km: t.km, socStart: t.socStart, socEnd: t.socEst,

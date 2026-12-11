@@ -6,6 +6,7 @@ import ActivityKit
 struct MGWidgetsBundle: WidgetBundle {
     var body: some Widget {
         ChargeLiveActivity()
+        DriveLiveActivity()
     }
 }
 
@@ -94,6 +95,79 @@ struct ChargeActivityView: View {
                 ProgressView(timerInterval: progressRange(state), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                     .tint(.green)
                 Text("Départ \(Int(state.soc0)) %").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(16)
+        }
+    }
+}
+
+struct DriveLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: DriveAttributes.self) { context in
+            DriveActivityView(state: context.state)
+                .activityBackgroundTint(Color.black.opacity(0.55))
+                .activitySystemActionForegroundColor(.cyan)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label(String(format: "%.0f km/h", context.state.kmh), systemImage: "speedometer")
+                        .foregroundStyle(.cyan)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(String(format: "%.0f %%", context.state.soc)).font(.caption.weight(.semibold))
+                }
+                DynamicIslandExpandedRegion(.center) {
+                    Text(String(format: "%.0f km", context.state.rangeNowKm))
+                        .font(.title2.weight(.bold)).monospacedDigit()
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text(String(format: "Autonomie à cette vitesse · moyenne %.0f km", context.state.rangeKm))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } compactLeading: {
+                Image(systemName: "car.fill").foregroundStyle(.cyan)
+            } compactTrailing: {
+                Text(String(format: "%.0f km", context.state.rangeNowKm)).monospacedDigit()
+            } minimal: {
+                Image(systemName: "car.fill").foregroundStyle(.cyan)
+            }
+        }
+        .supplementalActivityFamilies([.small])
+    }
+}
+
+struct DriveActivityView: View {
+    let state: DriveAttributes.ContentState
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        if family == .small {
+            HStack(spacing: 10) {
+                Image(systemName: "car.fill").font(.title2).foregroundStyle(.cyan)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: "%.0f km", state.rangeNowKm)).font(.title3.weight(.bold)).monospacedDigit()
+                    Text(String(format: "%.0f km/h · %.0f %%", state.kmh, state.soc)).font(.caption)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 6)
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("Trajet MG EHS", systemImage: "car.fill").font(.headline).foregroundStyle(.cyan)
+                    Spacer()
+                    Text(String(format: "%.1f km", state.km)).font(.subheadline).foregroundStyle(.secondary)
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Text(String(format: "%.0f km", state.rangeNowKm))
+                        .font(.system(size: 38, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("d'autonomie").font(.subheadline).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(String(format: "%.0f km/h", state.kmh)).font(.title3.weight(.semibold)).monospacedDigit()
+                }
+                ProgressView(value: min(1, max(0, state.soc / 100.0))).tint(.cyan)
+                Text(String(format: "Batterie %.0f %% · moyenne lissée %.0f km · conso ×%.2f", state.soc, state.rangeKm, state.factor))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }
