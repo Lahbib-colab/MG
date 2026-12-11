@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.12.0 (build 18)
+- Animations premium et épurées : entrée fluide de chaque onglet (fondu, montée, flou qui se dissipe), apparition des cartes en douceur, fondu/échelle discret des cartes au défilement, chiffres qui défilent (accueil, tuiles). Désactivées si « Réduire les animations » est activé.
+- Correction d'affichage : couture visible en haut de l'anneau de batterie quand il est plein.
+
 ## 1.11.3 (build 17)
 - Correction : 100 % de batterie = 50 km d'autonomie électrique (réglage remis à 50 km et coefficient d'autonomie remis à ×1,00, une seule fois).
 - Correction de mise à jour : à l'ouverture de l'app, une charge terminée entre-temps est clôturée à son heure de fin réelle (journal et relevé datés correctement), et les activités en direct sont resynchronisées.
