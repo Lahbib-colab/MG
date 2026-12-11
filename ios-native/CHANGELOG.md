@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.6.0 (build 7)
+- Wallet : permis, carte grise et autres documents (cartes façon Apple Wallet, scans recto/verso protégés par Face ID, alerte de validité). Plus → Wallet.
+- Import web : même autonomie électrique à 100 % que la web app, coefficient appris converti dans le bon sens (kRange = 1 / cal.ev), consommation thermique et coefficient carburant repris, cartes Wallet et leurs scans importés (sauvegarde web 6.45+).
+
 ## 1.5.0 (build 6)
 - Carburant plus précis : saisie au km près (champ, boutons ±1/±10, ¼ ½ ¾), écart avec l'estimation affiché, litres et % du réservoir.
 - L'estimation après un plein n'utilise plus la consommation théorique sur tous les km (électriques compris) : elle s'appuie sur la consommation thermique mesurée sur tes trajets, sans double comptage.
