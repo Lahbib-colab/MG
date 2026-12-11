@@ -214,7 +214,7 @@ struct HomeView: View {
             .buttonStyle(PrimaryButtonStyle(tint: charging ? .red : .green))
 
             Button {
-                if store.trip != nil { store.stopTrip() } else { store.startTrip() }
+                if store.trip != nil { store.park() } else { store.startTrip() }
             } label: {
                 Label(store.trip != nil ? "Je me gare" : "Démarrer", systemImage: store.trip != nil ? "parkingsign" : "location.fill")
             }

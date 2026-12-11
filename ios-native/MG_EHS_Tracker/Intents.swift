@@ -40,8 +40,7 @@ struct ParkIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         await MainActor.run {
             let store = AppStore.shared
-            if store.trip != nil { store.stopTrip() }
-            store.parkHere()
+            store.park()
         }
         return .result()
     }

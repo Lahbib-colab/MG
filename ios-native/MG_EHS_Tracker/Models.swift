@@ -216,6 +216,9 @@ struct ParkingSpot: Codable, Equatable {
     var lat: Double
     var lon: Double
     var date: Date
+    /// Précision horizontale du GPS au moment de l'enregistrement (m).
+    var accuracy: Double? = nil
+    var address: String? = nil
 }
 
 struct Calibration: Codable, Equatable {

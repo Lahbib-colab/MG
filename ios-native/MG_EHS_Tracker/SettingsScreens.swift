@@ -30,13 +30,17 @@ struct ParkingTripScreen: View {
         Section("Voiture garée") {
             if let p = store.data.parking {
                 let c = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
-                Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 500, longitudinalMeters: 500))) {
+                Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 300, longitudinalMeters: 300))) {
                     Marker("MG EHS", systemImage: "car.fill", coordinate: c)
+                    if let a = p.accuracy, a > 3 { MapCircle(center: c, radius: a).foregroundStyle(.blue.opacity(0.15)).stroke(.blue.opacity(0.5), lineWidth: 1) }
                 }
-                .frame(height: 160)
+                .id(p.date)
+                .frame(height: 180)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
                 Text("Garée le \(p.date.formatted(date: .abbreviated, time: .shortened))")
+                if let a = p.address { Text(a).foregroundStyle(.secondary) }
+                if let acc = p.accuracy { Text("Précision GPS ± \(f0(acc)) m").font(.caption).foregroundStyle(.secondary) }
                 Button("Ouvrir dans Plans") {
                     if let url = URL(string: "http://maps.apple.com/?ll=\(p.lat),\(p.lon)&q=MG%20EHS") {
                         UIApplication.shared.open(url)
@@ -47,10 +51,15 @@ struct ParkingTripScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Button {
-                store.parkHere()
+                store.park()
             } label: {
-                Label("Je me gare ici", systemImage: "mappin.and.ellipse")
+                if store.parkingInProgress {
+                    HStack { ProgressView(); Text("  Localisation précise en cours…") }
+                } else {
+                    Label(store.data.parking == nil ? "Je me gare ici" : "Je me gare ici (mettre à jour)", systemImage: "mappin.and.ellipse")
+                }
             }
+            .disabled(store.parkingInProgress)
             if !store.location.isAuthorized {
                 Button("Autoriser la localisation") { store.location.requestAuthorization() }
             }
@@ -63,7 +72,7 @@ struct ParkingTripScreen: View {
                 LabeledContent("Distance", value: f1(t.km) + " km")
                 LabeledContent("Vitesse", value: f0(store.location.speedKmh) + " km/h")
                 LabeledContent("Facteur de consommation", value: "×" + f2(t.emaFactor))
-                Button("Je me gare (terminer le trajet)", role: .destructive) { store.stopTrip() }
+                Button("Je me gare (terminer le trajet)", role: .destructive) { store.park() }
             } else {
                 Button { store.startTrip() } label: { Label("Démarrer un trajet", systemImage: "location.fill") }
             }

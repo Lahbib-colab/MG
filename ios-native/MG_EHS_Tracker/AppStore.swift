@@ -10,6 +10,7 @@ final class AppStore: ObservableObject {
     /// Compteurs servant de déclencheurs aux retours haptiques.
     @Published var hapticOK = 0
     @Published var hapticWarn = 0
+    @Published var parkingInProgress = false
 
     let location = LocationService()
     private let fileURL: URL
@@ -349,14 +350,34 @@ final class AppStore: ObservableObject {
 
     // MARK: Stationnement
 
-    func parkHere() {
-        guard let l = location.lastLocation else {
-            location.requestOnce()
-            hapticWarn += 1
-            return
+    func parkHere() { park() }
+
+    /// Termine le trajet en cours, relève une position GPS fraîche et précise, puis met à jour l'emplacement de la voiture.
+    func park() {
+        if trip != nil { stopTrip() }
+        if parkingInProgress { return }
+        parkingInProgress = true
+        location.freshFix { [weak self] loc in
+            guard let self = self else { return }
+            self.parkingInProgress = false
+            guard let l = loc else {
+                if !self.location.isAuthorized { self.location.requestAuthorization() }
+                self.hapticWarn += 1
+                return
+            }
+            let spot = ParkingSpot(lat: l.coordinate.latitude, lon: l.coordinate.longitude, date: Date(),
+                                   accuracy: l.horizontalAccuracy >= 0 ? l.horizontalAccuracy : nil, address: nil)
+            self.data.parking = spot
+            self.hapticOK += 1
+            CLGeocoder().reverseGeocodeLocation(l) { marks, _ in
+                guard let p = marks?.first else { return }
+                let parts = [p.subThoroughfare, p.thoroughfare, p.locality].compactMap { $0 }
+                let addr = parts.joined(separator: " ")
+                DispatchQueue.main.async {
+                    if !addr.isEmpty, self.data.parking?.date == spot.date { self.data.parking?.address = addr }
+                }
+            }
         }
-        data.parking = ParkingSpot(lat: l.coordinate.latitude, lon: l.coordinate.longitude, date: Date())
-        hapticOK += 1
     }
 
     // MARK: Entretien
