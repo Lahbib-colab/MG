@@ -224,6 +224,8 @@ struct Calibration: Codable, Equatable {
     var samples: Int = 0
     /// Écarts relatifs des derniers calages (fiabilité de l'estimation).
     var residuals: [Double]? = nil
+    /// Coefficient personnel de consommation thermique (appris des relevés carburant).
+    var kFuel: Double? = nil
 }
 
 struct ChargeLogEntry: Codable, Identifiable, Equatable {

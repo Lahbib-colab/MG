@@ -109,19 +109,37 @@ final class AppStore: ObservableObject {
 
     /// Litres restants : dernier relevé carburant ou dernier plein, comme dans la web app.
     var fuelLiters: Double? {
+        guard let l = fuelStartLiters else { return nil }
+        return max(0, l - data.fuelBurned - (trip?.litersUsed ?? 0))
+    }
+
+    /// Consommation thermique mesurée (L/km) sur les trajets suivis ; à défaut, la valeur théorique.
+    var fuelRatePerKm: Double {
+        let cons = data.settings.fuelConsL100 / 100.0
+        let km = data.trips.reduce(0) { $0 + $1.km }
+        let l = data.trips.reduce(0) { $0 + ($1.fuelL ?? 0) }
+        guard km >= 30 else { return cons }
+        return max(0, l / km)
+    }
+
+    /// Litres au point de départ (dernier relevé carburant, ou plein moins les km non suivis), avant les trajets suivis.
+    var fuelStartLiters: Double? {
         let s = data.settings
         let cons = s.fuelConsL100
         let manual = data.readings.filter { $0.fuelKm != nil }.max(by: { $0.date < $1.date })
         let fill = data.fills.filter { $0.full }.max(by: { $0.odo < $1.odo })
-        var liters: Double? = nil
         if let m = manual, fill == nil || m.date >= (fill?.date ?? .distantPast) {
             let km = min(m.fuelKm ?? 0, s.tankL / cons * 100)
-            liters = min(s.tankL, km * cons / 100)
-        } else if let f = fill {
-            liters = min(s.tankL, max(0, s.tankL - (s.odo - f.odo) * cons / 100))
+            return min(s.tankL, km * cons / 100)
         }
-        guard let l = liters else { return nil }
-        return max(0, l - data.fuelBurned - (trip?.litersUsed ?? 0))
+        if let f = fill {
+            // km faits depuis le plein : ceux des trajets suivis sont déjà comptés dans fuelBurned,
+            // les autres sont estimés avec la consommation réellement mesurée.
+            let tracked = data.trips.filter { $0.start >= f.date }.reduce(0) { $0 + $1.km }
+            let untracked = max(0, (s.odo - f.odo) - tracked)
+            return min(s.tankL, max(0, s.tankL - untracked * fuelRatePerKm))
+        }
+        return nil
     }
 
     var fuelKm: Double? {
@@ -210,6 +228,17 @@ final class AppStore: ObservableObject {
                 }
             }
         }
+        // 2. Relevé carburant : compare les litres brûlés estimés et constatés depuis le dernier repère.
+        if let fk = fuelKm, let start = fuelStartLiters, let est = fuelLiters {
+            let cons = data.settings.fuelConsL100
+            let obsL = min(data.settings.tankL, fk * cons / 100)
+            let estBurn = start - est
+            let obsBurn = start - obsL
+            if estBurn >= 3 && obsBurn > 0.3 {
+                cal.kFuel = BatteryEstimator.adjust(cal.kFuel ?? 1.0, ratio: obsBurn / estBurn, lower: 0.6, upper: 1.6)
+                cal.samples += 1
+            }
+        }
         if learned { cal.samples += 1 }
         data.calib = cal
         data.readings.append(SocReading(date: Date(), soc: soc, mode: mode, rangeKm: rangeKm, fuelKm: fuelKm))
@@ -293,7 +322,7 @@ final class AppStore: ObservableObject {
                 let pct = deltaKm * t.emaFactor / per100 * 100.0
                 t.socEst = max(0, t.socEst - pct)
             } else {
-                t.litersUsed += deltaKm * data.settings.fuelConsL100 / 100.0
+                t.litersUsed += deltaKm * data.settings.fuelConsL100 / 100.0 * (data.calib.kFuel ?? 1.0)
             }
         }
         trip = t
