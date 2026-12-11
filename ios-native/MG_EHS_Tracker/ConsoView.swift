@@ -173,9 +173,11 @@ struct ConsoView: View {
                 Text("Touche une barre pour lire le montant du mois.").font(.caption).foregroundStyle(.tertiary)
             }
         } else if let r = nearest(c.rows) {
-            Text(r.date.formatted(date: .abbreviated, time: .omitted) + " · " + f0(r.km) + " km parcourus · "
-                 + (chart == 0 ? f1(r.cons) + " L/100 km" : f1(r.cost100) + " €/100 km"))
-                .font(.subheadline.weight(.semibold))
+            let day: String = r.date.formatted(date: .abbreviated, time: .omitted)
+            let kmTxt: String = f0(r.km) + " km parcourus"
+            let valTxt: String = chart == 0 ? (f1(r.cons) + " L/100 km") : (f1(r.cost100) + " €/100 km")
+            let line: String = [day, kmTxt, valTxt].joined(separator: " · ")
+            Text(line).font(.subheadline.weight(.semibold))
         } else if !c.rows.isEmpty {
             Text("Touche la courbe pour lire chaque plein.").font(.caption).foregroundStyle(.tertiary)
         }
