@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.11.1 (build 15)
+- Dynamic Island plus lisible : la zone « Pleine à HH:mm » ne se coupe plus, kW sous l'icône, temps restant centré avec libellé, barre de progression avec départ/100 %. Même mise en page pour l'activité Trajet (vitesse, autonomie, batterie).
+
 ## 1.11.0 (build 14)
 - Activité en direct « Trajet » : « Démarrer » affiche l'autonomie électrique calculée selon ta vitesse (instantanée et lissée), la vitesse et la batterie sur l'écran verrouillé, la Dynamic Island et le tableau de bord CarPlay. Elle s'arrête avec « Je me gare ».
 

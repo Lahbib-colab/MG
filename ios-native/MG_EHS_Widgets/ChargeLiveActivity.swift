@@ -35,25 +35,48 @@ struct ChargeLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(String(format: "%.1f kW", context.state.kw), systemImage: "bolt.fill")
-                        .foregroundStyle(.green)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Image(systemName: "bolt.car.fill").font(.title3).foregroundStyle(.green)
+                        Text(String(format: "%.1f kW", context.state.kw))
+                            .font(.caption.weight(.semibold)).lineLimit(1).fixedSize()
+                    }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text("pleine \(fullAt(context.state.end))").font(.caption.weight(.semibold))
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("Pleine à").font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                        Text(fullAt(context.state.end))
+                            .font(.title3.weight(.bold)).monospacedDigit().lineLimit(1).fixedSize()
+                    }
+                    .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(timerInterval: timerRange(context.state.end), countsDown: true)
-                        .font(.title2.weight(.bold)).monospacedDigit()
+                    VStack(spacing: 0) {
+                        Text(timerInterval: timerRange(context.state.end), countsDown: true)
+                            .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+                            .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(width: 130)
+                        Text("restant").font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    ProgressView(timerInterval: progressRange(context.state), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
-                        .tint(.green)
+                    VStack(spacing: 6) {
+                        ProgressView(timerInterval: progressRange(context.state), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                            .tint(.green)
+                        HStack {
+                            Text("Départ \(Int(context.state.soc0)) %")
+                            Spacer()
+                            Text("100 %")
+                        }
+                        .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
                 Image(systemName: "bolt.fill").foregroundStyle(.green)
             } compactTrailing: {
                 Text(timerInterval: timerRange(context.state.end), countsDown: true)
-                    .monospacedDigit().frame(width: 52)
+                    .font(.caption2.weight(.semibold)).monospacedDigit().multilineTextAlignment(.trailing).frame(width: 48)
             } minimal: {
                 Image(systemName: "bolt.fill").foregroundStyle(.green)
             }
@@ -110,19 +133,40 @@ struct DriveLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label(String(format: "%.0f km/h", context.state.kmh), systemImage: "speedometer")
-                        .foregroundStyle(.cyan)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(String(format: "%.0f", context.state.kmh))
+                            .font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).fixedSize()
+                        Text("km/h").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(String(format: "%.0f %%", context.state.soc)).font(.caption.weight(.semibold))
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(String(format: "%.0f %%", context.state.soc))
+                            .font(.title3.weight(.bold)).monospacedDigit().lineLimit(1).fixedSize()
+                        Text("batterie").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(String(format: "%.0f km", context.state.rangeNowKm))
-                        .font(.title2.weight(.bold)).monospacedDigit()
+                    VStack(spacing: 0) {
+                        Text(String(format: "%.0f km", context.state.rangeNowKm))
+                            .font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.7).frame(width: 130)
+                        Text("autonomie").font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(String(format: "Autonomie à cette vitesse · moyenne %.0f km", context.state.rangeKm))
-                        .font(.caption).foregroundStyle(.secondary)
+                    VStack(spacing: 6) {
+                        ProgressView(value: min(1, max(0, context.state.soc / 100.0))).tint(.cyan)
+                        HStack {
+                            Text(String(format: "Moyenne %.0f km", context.state.rangeKm))
+                            Spacer()
+                            Text(String(format: "Trajet %.1f km", context.state.km))
+                        }
+                        .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
                 Image(systemName: "car.fill").foregroundStyle(.cyan)
