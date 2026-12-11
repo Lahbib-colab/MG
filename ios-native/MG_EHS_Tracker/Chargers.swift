@@ -1,101 +1,64 @@
 import SwiftUI
+import MapKit
 import CoreLocation
 
-// MARK: - Modèle et service (données OpenStreetMap, comme la web app)
+// MARK: - Modèle et service (Apple Plans / MapKit)
 
 struct Charger: Identifiable, Equatable {
     var id: String
     var name: String
-    var op: String
-    var kw: Double?
-    var sockets: [String]
-    var points: Int?
-    var fee: String
-    var charge: String
-    var hours: String
+    var address: String
+    var phone: String
     var lat: Double
     var lon: Double
     var distM: Double
+    var item: MKMapItem
+
+    static func == (a: Charger, b: Charger) -> Bool { a.id == b.id && a.distM == b.distM }
 }
 
 enum ChargerService {
-    private static let endpoints = [
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter"
-    ]
+    private static func address(_ p: MKPlacemark) -> String {
+        [p.subThoroughfare, p.thoroughfare, p.locality].compactMap { $0 }.joined(separator: " ")
+    }
 
     static func fetch(lat: Double, lon: Double, radius: Int) async -> [Charger]? {
-        let q = "[out:json][timeout:25];nwr[\"amenity\"=\"charging_station\"](around:\(radius),\(lat),\(lon));out center tags 120;"
-        for ep in endpoints {
-            guard var comps = URLComponents(string: ep) else { continue }
-            comps.queryItems = [URLQueryItem(name: "data", value: q)]
-            guard let url = comps.url else { continue }
-            var req = URLRequest(url: url)
-            req.timeoutInterval = 20
-            if let (data, resp) = try? await URLSession.shared.data(for: req),
-               (resp as? HTTPURLResponse)?.statusCode == 200,
-               let list = parse(data, lat: lat, lon: lon) {
-                return list
-            }
-        }
-        return nil
-    }
+        let center = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        var items: [MKMapItem] = []
+        var okAny = false
 
-    private static func power(_ tags: [String: String]) -> Double? {
-        var best: Double? = nil
-        for (k, v) in tags where k == "charging_station:output" || (k.hasPrefix("socket:") && k.hasSuffix(":output")) {
-            let cleaned = v.lowercased()
-            guard let re = try? NSRegularExpression(pattern: #"([\d.,]+)\s*(kw|w)?"#),
-                  let m = re.firstMatch(in: cleaned, range: NSRange(location: 0, length: (cleaned as NSString).length)) else { continue }
-            let ns = cleaned as NSString
-            guard var x = Double(ns.substring(with: m.range(at: 1)).replacingOccurrences(of: ",", with: ".")) else { continue }
-            if m.range(at: 2).location != NSNotFound, ns.substring(with: m.range(at: 2)) == "w" { x /= 1000 }
-            if x > 0, x <= 1000, best == nil || x > (best ?? 0) { best = x }
+        // 1. Points d'intérêt « borne de recharge » d'Apple Plans.
+        let poi = MKLocalPointsOfInterestRequest(center: center, radius: CLLocationDistance(radius))
+        poi.pointOfInterestFilter = MKPointOfInterestFilter(including: [.evCharger])
+        if let r = try? await MKLocalSearch(request: poi).start() {
+            okAny = true
+            items.append(contentsOf: r.mapItems)
         }
-        return best
-    }
 
-    private static func sockets(_ tags: [String: String]) -> [String] {
-        let map: [(String, String)] = [("type2", "Type 2"), ("type2_combo", "CCS"), ("ccs", "CCS"), ("chademo", "CHAdeMO"),
-                                       ("type1", "Type 1"), ("tesla_supercharger", "Tesla"), ("schuko", "Prise domestique")]
-        var out: [String] = []
-        for (k, label) in map {
-            if let c = tags["socket:" + k], c != "no", !out.contains(label) { out.append(label) }
+        // 2. Recherche par texte dans la zone, pour compléter.
+        let q = MKLocalSearch.Request()
+        q.naturalLanguageQuery = "borne de recharge véhicule électrique"
+        q.region = MKCoordinateRegion(center: center, latitudinalMeters: Double(radius) * 2, longitudinalMeters: Double(radius) * 2)
+        if let r = try? await MKLocalSearch(request: q).start() {
+            okAny = true
+            items.append(contentsOf: r.mapItems)
         }
-        return out
-    }
+        if !okAny { return nil }
 
-    private static func parse(_ data: Data, lat: Double, lon: Double) -> [Charger]? {
-        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let els = root["elements"] as? [[String: Any]] else { return nil }
         let me = CLLocation(latitude: lat, longitude: lon)
-        var seen = Set<String>()
         var out: [Charger] = []
-        for e in els {
-            var la = e["lat"] as? Double
-            var lo = e["lon"] as? Double
-            if la == nil, let c = e["center"] as? [String: Any] {
-                la = c["lat"] as? Double
-                lo = c["lon"] as? Double
-            }
-            guard let a = la, let b = lo else { continue }
-            let key = String(format: "%.5f,%.5f", a, b)
-            if seen.contains(key) { continue }
-            seen.insert(key)
-            let t = (e["tags"] as? [String: String]) ?? [:]
-            let idNum = (e["id"] as? Int).map { String($0) } ?? key
+        for it in items {
+            let c = it.placemark.coordinate
+            let d = me.distance(from: CLLocation(latitude: c.latitude, longitude: c.longitude))
+            if d > Double(radius) * 1.15 { continue }
+            // doublons : même endroit à 25 m près
+            if out.contains(where: { abs($0.lat - c.latitude) < 0.00025 && abs($0.lon - c.longitude) < 0.00025 }) { continue }
             out.append(Charger(
-                id: idNum,
-                name: t["name"] ?? t["brand"] ?? t["operator"] ?? "Borne de recharge",
-                op: t["operator"] ?? t["network"] ?? t["brand"] ?? "",
-                kw: power(t),
-                sockets: sockets(t),
-                points: Int(t["capacity"] ?? ""),
-                fee: t["fee"] ?? "",
-                charge: t["charge"] ?? "",
-                hours: t["opening_hours"] ?? "",
-                lat: a, lon: b,
-                distM: me.distance(from: CLLocation(latitude: a, longitude: b))))
+                id: String(format: "%.5f,%.5f", c.latitude, c.longitude),
+                name: it.name ?? "Borne de recharge",
+                address: address(it.placemark),
+                phone: it.phoneNumber ?? "",
+                lat: c.latitude, lon: c.longitude, distM: d, item: it))
         }
         out.sort { $0.distM < $1.distM }
         return Array(out.prefix(40))
@@ -109,18 +72,9 @@ struct ChargersView: View {
     @State private var list: [Charger] = []
     @State private var loading = false
     @State private var failed = false
-    @State private var filter = 0
     @State private var radius = 3000
     @State private var origin: CLLocationCoordinate2D? = nil
     @State private var originLabel = ""
-
-    private var shown: [Charger] {
-        switch filter {
-        case 1: return list.filter { ($0.kw ?? 0) >= 40 }
-        case 2: return list.filter { ($0.kw ?? 0) > 0 && ($0.kw ?? 0) < 40 }
-        default: return list
-        }
-    }
 
     var body: some View {
         ScrollView {
@@ -141,23 +95,30 @@ struct ChargersView: View {
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: radius) { _, _ in load() }
-                    Picker("Filtre", selection: $filter) {
-                        Text("Toutes").tag(0)
-                        Text("Rapides ≥ 40 kW").tag(1)
-                        Text("Normales").tag(2)
+                }
+                if let o = origin, !list.isEmpty {
+                    Map(initialPosition: .region(MKCoordinateRegion(center: o, latitudinalMeters: Double(radius) * 2.2, longitudinalMeters: Double(radius) * 2.2))) {
+                        Marker(originLabel.isEmpty ? "Départ" : originLabel, systemImage: "car.fill", coordinate: o).tint(.blue)
+                        ForEach(list.prefix(25)) { c in
+                            Marker(c.name, systemImage: "bolt.fill", coordinate: CLLocationCoordinate2D(latitude: c.lat, longitude: c.lon)).tint(.green)
+                        }
                     }
-                    .pickerStyle(.segmented)
+                    .id(list.first?.id ?? "")
+                    .frame(height: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
                 if loading {
-                    HStack { ProgressView(); Text("  Recherche des bornes…").foregroundStyle(.secondary) }.padding()
+                    HStack { ProgressView(); Text("  Recherche des bornes dans Plans…").foregroundStyle(.secondary) }.padding()
                 } else if failed {
-                    GlassCard { Text("Bornes indisponibles pour le moment (réseau ou serveur). Réessaie dans un instant.").foregroundStyle(.secondary)
-                        Button("Réessayer") { load() } }
-                } else if origin != nil && shown.isEmpty {
+                    GlassCard {
+                        Text("Recherche indisponible pour le moment (réseau ou localisation). Réessaie dans un instant.").foregroundStyle(.secondary)
+                        Button("Réessayer") { load() }
+                    }
+                } else if origin != nil && list.isEmpty {
                     GlassCard { Text("Aucune borne trouvée dans ce rayon. Élargis la recherche.").foregroundStyle(.secondary) }
                 }
-                ForEach(shown) { c in card(c) }
-                Text("Données OpenStreetMap : les tarifs ne sont indiqués que lorsqu’ils sont renseignés. Vérifie le prix sur la borne ou l’appli de l’opérateur.")
+                ForEach(list) { c in card(c) }
+                Text("Source : Apple Plans. Plans ne fournit ni la puissance ni les tarifs : ouvre la borne dans Plans ou l’appli de l’opérateur pour les connaître.")
                     .font(.caption).foregroundStyle(.tertiary).padding(.horizontal, 4)
             }
             .padding(.horizontal, 16)
@@ -174,43 +135,31 @@ struct ChargersView: View {
     }
 
     private func card(_ c: Charger) -> some View {
-        let fast = (c.kw ?? 0) >= 40
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(c.name).font(.headline).lineLimit(2)
-                    if !c.op.isEmpty && c.op != c.name { Text(c.op).font(.caption).foregroundStyle(.secondary) }
+                    if !c.address.isEmpty { Text(c.address).font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer()
                 Text(c.distM < 1000 ? "\(Int(c.distM)) m" : f1(c.distM / 1000) + " km")
                     .font(.subheadline.weight(.semibold)).monospacedDigit()
             }
-            HStack(spacing: 6) {
-                if let kw = c.kw { chip(f0(kw) + " kW", fast ? .orange : .cyan) }
-                ForEach(c.sockets, id: \.self) { chip($0, .gray) }
-                if let n = c.points { chip("\(n) point\(n > 1 ? "s" : "")", .gray) }
+            HStack(spacing: 14) {
+                Button {
+                    c.item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDriving])
+                } label: { Label("Itinéraire dans Plans", systemImage: "arrow.triangle.turn.up.right.diamond.fill").font(.subheadline) }
+                if !c.phone.isEmpty {
+                    Button {
+                        let digits = c.phone.filter { $0.isNumber || $0 == "+" }
+                        if let u = URL(string: "tel:" + digits) { UIApplication.shared.open(u) }
+                    } label: { Label("Appeler", systemImage: "phone.fill").font(.subheadline) }
+                }
             }
-            HStack(spacing: 6) {
-                if c.fee == "no" { chip("Gratuit", .green) }
-                else if c.fee == "yes" { chip("Payant", .orange) }
-                if !c.charge.isEmpty { chip(c.charge, .orange) }
-                if !c.hours.isEmpty { Text(c.hours).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-            }
-            Button {
-                let q = c.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                if let u = URL(string: "http://maps.apple.com/?daddr=\(c.lat),\(c.lon)&q=\(q)&dirflg=d") { UIApplication.shared.open(u) }
-            } label: { Label("Itinéraire", systemImage: "arrow.triangle.turn.up.right.diamond.fill").font(.subheadline) }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 22)
-    }
-
-    private func chip(_ t: String, _ c: Color) -> some View {
-        Text(t).font(.caption2.weight(.semibold))
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(c.opacity(0.2), in: Capsule())
-            .foregroundStyle(c == .gray ? Color.secondary : c)
     }
 
     private func useCar() {
