@@ -204,15 +204,61 @@ struct FuelLevelForm: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     @State private var km: Double = 300
+    @State private var text = ""
+    @FocusState private var focus: Bool
+
+    private var cons: Double { store.settings.fuelConsL100 }
+    private var liters: Double { km * cons / 100 }
+
+    private func set(_ v: Double) {
+        km = min(store.maxFuelKm, max(0, v.rounded()))
+        text = f0(km)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Autonomie carburant affichée") {
-                    Text("\(f0(km)) km").font(.system(size: 40, weight: .bold, design: .rounded))
-                    Slider(value: $km, in: 0...store.maxFuelKm, step: 10)
-                    Text("≈ \(f1(km * store.settings.fuelConsL100 / 100)) L dans le réservoir")
-                        .foregroundStyle(.secondary)
+                Section("Autonomie carburant affichée au tableau de bord") {
+                    HStack(alignment: .firstTextBaseline) {
+                        TextField("0", text: $text)
+                            .keyboardType(.numberPad)
+                            .focused($focus)
+                            .font(.system(size: 44, weight: .bold, design: .rounded))
+                            .multilineTextAlignment(.leading)
+                            .onChange(of: text) { _, t in
+                                if let v = Double(t.filter { $0.isNumber }) { km = min(store.maxFuelKm, v) }
+                            }
+                        Text("km").font(.title3).foregroundStyle(.secondary)
+                    }
+                    Slider(value: Binding(get: { km }, set: { set($0) }), in: 0...store.maxFuelKm, step: 5)
+                    HStack(spacing: 8) {
+                        ForEach([-10.0, -1.0, 1.0, 10.0], id: \.self) { d in
+                            Button(d > 0 ? "+\(f0(d))" : "−\(f0(-d))") { set(km + d) }
+                                .buttonStyle(.bordered)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        ForEach([("Vide", 0.0), ("¼", 0.25), ("½", 0.5), ("¾", 0.75), ("Plein", 1.0)], id: \.0) { q in
+                            Button(q.0) { set(store.maxFuelKm * q.1) }
+                                .buttonStyle(.bordered)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+                Section("Équivalent") {
+                    LabeledContent("Dans le réservoir", value: f1(liters) + " L sur " + f0(store.settings.tankL) + " L")
+                    LabeledContent("Remplissage", value: f0(liters / store.settings.tankL * 100) + " %")
+                    if let est = store.fuelKm {
+                        LabeledContent("Estimation de l’app", value: "≈ " + f0(est) + " km")
+                        let d = km - est
+                        LabeledContent("Écart", value: (d >= 0 ? "+" : "−") + f0(abs(d)) + " km")
+                        Text("En enregistrant, l’app corrige son estimation et apprend ta consommation réelle pour être plus précise ensuite.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let k = store.data.calib.kFuel {
+                        LabeledContent("Coefficient appris", value: "× " + f2(k))
+                    }
                 }
             }
             .navigationTitle("Relevé carburant")
@@ -226,8 +272,9 @@ struct FuelLevelForm: View {
                         dismiss()
                     }
                 }
+                ToolbarItem(placement: .keyboard) { Button("OK") { focus = false } }
             }
-            .onAppear { if let f = store.fuelKm { km = (f / 10).rounded() * 10 } }
+            .onAppear { set(store.fuelKm ?? 300) }
         }
     }
 }
