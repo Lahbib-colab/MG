@@ -86,7 +86,9 @@ struct ConsoView: View {
                 }
             }
             .chartYScale(domain: .automatic(includesZero: true))
+            .chartPlotStyle { $0.clipped() }
             .frame(height: 190)
+            .clipped()
         }
     }
 
