@@ -37,6 +37,7 @@
 		C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09876E29A9124DB54031FA0 /* TripsView.swift */; };
 		76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */; };
 		CF0DDD7EA1ECBDC278E269E9 /* VehicleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5C95110FB57C3C7F981303 /* VehicleView.swift */; };
+		7BF85AB87636EA25CCAE1B54 /* Wallet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0559A2C8848C5C1C729E1B /* Wallet.swift */; };
 		6B9F707FAB4C9A680BE87461 /* WebImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C70AA9000B1AC11A21A0A4 /* WebImport.swift */; };
 		B797E561F56F47B0741ED4EA /* WeekForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7C411138A68638E0F0D15D /* WeekForecast.swift */; };
 		8EFD5743999F168D176AB696 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */; };
@@ -73,6 +74,7 @@
 		A09876E29A9124DB54031FA0 /* TripsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripsView.swift; sourceTree = "<group>"; };
 		50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tyres.swift; sourceTree = "<group>"; };
 		AA5C95110FB57C3C7F981303 /* VehicleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleView.swift; sourceTree = "<group>"; };
+		FF0559A2C8848C5C1C729E1B /* Wallet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wallet.swift; sourceTree = "<group>"; };
 		53C70AA9000B1AC11A21A0A4 /* WebImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebImport.swift; sourceTree = "<group>"; };
 		8A7C411138A68638E0F0D15D /* WeekForecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekForecast.swift; sourceTree = "<group>"; };
 		8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 				A09876E29A9124DB54031FA0 /* TripsView.swift */,
 				50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */,
 				AA5C95110FB57C3C7F981303 /* VehicleView.swift */,
+				FF0559A2C8848C5C1C729E1B /* Wallet.swift */,
 				53C70AA9000B1AC11A21A0A4 /* WebImport.swift */,
 				8A7C411138A68638E0F0D15D /* WeekForecast.swift */,
 				8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */,
@@ -242,6 +245,7 @@
 				C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */,
 				76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */,
 				CF0DDD7EA1ECBDC278E269E9 /* VehicleView.swift in Sources */,
+				7BF85AB87636EA25CCAE1B54 /* Wallet.swift in Sources */,
 				6B9F707FAB4C9A680BE87461 /* WebImport.swift in Sources */,
 				B797E561F56F47B0741ED4EA /* WeekForecast.swift in Sources */,
 			);
@@ -287,14 +291,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -307,14 +311,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

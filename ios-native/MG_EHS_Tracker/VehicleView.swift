@@ -16,6 +16,13 @@ struct VehicleView: View {
         return v + " (build " + b + ")"
     }
 
+    private var walletSummary: String {
+        let f = store.data.wallet.filter { $0.hasContent }
+        if f.isEmpty { return "Permis, carte grise, documents" }
+        if f.contains(where: { ($0.daysLeft ?? 999) <= 90 }) { return "À renouveler" }
+        return "\(f.count) carte" + (f.count > 1 ? "s" : "")
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -34,6 +41,8 @@ struct VehicleView: View {
                                 subtitle: store.tyreSummary) { TyresView() }
                         MoreRow(icon: "doc.viewfinder", tint: .brown, title: "Scanner une facture",
                                 subtitle: "\(store.data.invoices.count) facture\(store.data.invoices.count > 1 ? "s" : "") enregistrée\(store.data.invoices.count > 1 ? "s" : "")") { InvoicesView() }
+                        MoreRow(icon: "wallet.pass.fill", tint: .blue, title: "Wallet",
+                                subtitle: walletSummary) { WalletView() }
                         MoreRow(icon: "road.lanes", tint: .indigo, title: "Trajets suivis",
                                 subtitle: "\(store.data.trips.count) trajet\(store.data.trips.count > 1 ? "s" : "")") { TripsView() }
                         MoreRow(icon: "bolt.batteryblock.fill", tint: .green, title: "Historique des recharges",

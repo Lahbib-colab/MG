@@ -7,8 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = "MG_EHS_Tracker"
 NAME = "MG_EHS_Tracker"
 BUNDLE_ID = "com.lahbib.mgehstracker"
-VERSION = "1.5.0"
-BUILD = "6"
+VERSION = "1.6.0"
+BUILD = "7"
 
 def uid(s):
     return hashlib.sha1(s.encode()).hexdigest()[:24].upper()

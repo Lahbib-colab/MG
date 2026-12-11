@@ -112,7 +112,7 @@ enum WebImport {
             }
             out.tyres = set
         }
-        importExtras(s, into: &out)
+        importExtras(s, images: (root["images"] as? [String: String]) ?? [:], into: &out)
         return out
     }
 
@@ -125,13 +125,16 @@ enum WebImport {
     }
 
     /// Données de la web app au-delà des relevés / pleins / entretien / trajets / pneus.
-    private static func importExtras(_ s: [String: Any], into out: inout AppData) {
+    private static func importExtras(_ s: [String: Any], images: [String: String], into out: inout AppData) {
         var parts: [String] = []
         let st = out.settings
 
         // Réglages véhicule et préférences
         if let v = s["v"] as? [String: Any] {
             if let e = num(v["elecPrice"]), e > 0 { out.settings.elecPrice = e }
+            // Autonomie électrique à 100 % : même valeur que la web app (« réelle, batterie pleine »).
+            if let ev = num(v["ev100"]), ev >= 15, ev <= 150 { out.settings.evKm100 = ev }
+            if let fc = num(v["fuelCons"]), fc > 0.5, fc < 15 { out.settings.fuelConsL100 = fc }
             if let t = num(v["tank"]), t > 0, t <= 80 { out.settings.tankL = t }
             if let p = v["plug"] as? [String: Any] {
                 switch p["type"] as? String {
@@ -192,7 +195,9 @@ enum WebImport {
 
         // Calibration de l'estimation
         if let c = s["cal"] as? [String: Any] {
-            if let ev = num(c["ev"]), ev >= 0.5, ev <= 1.5 { out.calib.kRange = ev }
+            // Web : cal.ev multiplie la consommation (autonomie = valeur / cal.ev). Natif : kRange multiplie l'autonomie.
+            if let ev = num(c["ev"]), ev >= 0.5, ev <= 1.6 { out.calib.kRange = min(1.5, max(0.5, 1.0 / ev)) }
+            if let f = num(c["fuel"]), f >= 0.5, f <= 1.6 { out.calib.kFuel = f }
             if let n = num(c["n"]) { out.calib.samples = max(out.calib.samples, Int(n)) }
             if let res = c["res"] as? [[String: Any]] {
                 let r = res.compactMap { num($0["e"]) }
@@ -246,6 +251,41 @@ enum WebImport {
             if n > 0 { parts.append("\(n) itinéraire" + (n > 1 ? "s" : "")) }
         }
         _ = st
+
+        // Wallet : cartes et images (clés « mg-w-<id>-front|back » de la sauvegarde web 6.45+)
+        if let w = s["wallet"] as? [String: Any], let cards = w["cards"] as? [[String: Any]] {
+            var n = 0, nimg = 0
+            for e in cards {
+                guard let id = e["id"] as? String else { continue }
+                let type = WalletType(rawValue: (e["type"] as? String) ?? "autre") ?? .autre
+                var c = out.wallet.first(where: { $0.id == id }) ?? WalletCard()
+                let isNew = !out.wallet.contains(where: { $0.id == id })
+                c.id = id
+                c.type = type
+                c.title = (e["title"] as? String) ?? type.label
+                if let h = e["holder"] as? String, !h.isEmpty { c.holder = h }
+                if let nm = e["num"] as? String, !nm.isEmpty { c.num = nm }
+                if let ex = parseDate(e["exp"]) { c.exp = ex }
+                if let nt = e["note"] as? String, !nt.isEmpty { c.note = nt }
+                if let gd = e["gd"] as? [String: Any] {
+                    if c.num.isEmpty, let im = gd["immat"] as? String { c.num = im }
+                    if c.holder.isEmpty {
+                        let name = [(gd["d1"] as? String) ?? "", (gd["d3"] as? String) ?? ""].joined(separator: " ").trimmingCharacters(in: .whitespaces)
+                        if !name.isEmpty { c.holder = name }
+                    }
+                }
+                if isNew { out.wallet.append(c) } else if let k = out.wallet.firstIndex(where: { $0.id == id }) { out.wallet[k] = c }
+                for side in [WalletSide.front, .back] {
+                    if let url = images["mg-w-" + id + "-" + side.rawValue], let comma = url.firstIndex(of: ","),
+                       let d = Data(base64Encoded: String(url[url.index(after: comma)...])) {
+                        WalletImages.saveData(d, id, side)
+                        nimg += 1
+                    }
+                }
+                n += 1
+            }
+            if n > 0 { parts.append("\(n) carte" + (n > 1 ? "s" : "") + " Wallet" + (nimg > 0 ? " (\(nimg) scan" + (nimg > 1 ? "s" : "") + ")" : "")) }
+        }
         summary = parts.isEmpty ? "" : " Aussi importés : " + parts.joined(separator: ", ") + "."
     }
 }

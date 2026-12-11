@@ -285,6 +285,7 @@ struct AppData: Codable, Equatable {
     var tyres = TyreSet()
     var invoices: [InvoiceRecord] = []
     var routes: [SavedRoute] = []
+    var wallet: [WalletCard] = []
 
     init() {}
 
@@ -306,6 +307,7 @@ struct AppData: Codable, Equatable {
         tyres = (try? c.decodeIfPresent(TyreSet.self, forKey: .tyres)) ?? tyres
         invoices = (try? c.decodeIfPresent([InvoiceRecord].self, forKey: .invoices)) ?? invoices
         routes = (try? c.decodeIfPresent([SavedRoute].self, forKey: .routes)) ?? routes
+        wallet = (try? c.decodeIfPresent([WalletCard].self, forKey: .wallet)) ?? wallet
     }
 }
 

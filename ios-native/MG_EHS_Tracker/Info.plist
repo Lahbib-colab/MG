@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID protège l’affichage de tes documents (permis, carte grise).</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La caméra sert à scanner tes factures d’entretien et de carburant. L’image est lue sur ton iPhone et n’est jamais envoyée.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
