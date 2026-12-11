@@ -9,6 +9,8 @@ struct ChargeAttributes: ActivityAttributes {
         var start: Date
         var end: Date
         var kw: Double
+        var soc: Double = -1   // niveau estimé à `asOf` (%)
+        var asOf: Date = Date()
     }
     var name: String
 }
