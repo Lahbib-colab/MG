@@ -188,7 +188,11 @@ struct AppearanceScreen: View {
             Picker("Thème", selection: bind(\.appearance)) {
                 ForEach(AppearanceMode.allCases) { Text($0.label).tag($0) }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
+            if store.settings.appearance == .deepBlack {
+                Text("Fond noir pur : économise la batterie sur l'écran OLED de l'iPhone et accentue le contraste.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 

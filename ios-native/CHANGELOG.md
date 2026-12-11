@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.13.0 (build 19)
+- Nouveau thème « Noir profond » (Plus > Apparence) : fond noir pur pour l'écran OLED, cartes en verre avec liseré discret, halo d'ambiance très léger.
+
 ## 1.12.0 (build 18)
 - Animations premium et épurées : entrée fluide de chaque onglet (fondu, montée, flou qui se dissipe), apparition des cartes en douceur, fondu/échelle discret des cartes au défilement, chiffres qui défilent (accueil, tuiles). Désactivées si « Réduire les animations » est activé.
 - Correction d'affichage : couture visible en haut de l'anneau de batterie quand il est plein.
