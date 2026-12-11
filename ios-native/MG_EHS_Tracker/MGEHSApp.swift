@@ -31,14 +31,19 @@ struct RootTabView: View {
     var body: some View {
         TabView {
             HomeView()
+                .screenEntrance()
                 .tabItem { Label { Text("Accueil") } icon: { Image(uiImage: TabIcon.mg()) } }
             ConsoView()
+                .screenEntrance()
                 .tabItem { Label("Conso", systemImage: "fuelpump.fill") }
             MaintenanceView()
+                .screenEntrance()
                 .tabItem { Label("Entretien", systemImage: "wrench.and.screwdriver.fill") }
             BatteryView()
+                .screenEntrance()
                 .tabItem { Label("Batterie", systemImage: "bolt.batteryblock.fill") }
             VehicleView()
+                .screenEntrance()
                 .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
         }
         .sensoryFeedback(.success, trigger: store.hapticOK)

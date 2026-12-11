@@ -182,6 +182,8 @@ struct HomeView: View {
                 RingGauge(value: soc / 100, tint: tint, lineWidth: 14)
                 VStack(spacing: -2) {
                     Text(f0(soc))
+                        .contentTransition(.numericText())
+                        .animation(.snappy(duration: 0.4), value: f0(soc))
                         .font(.system(size: 46, weight: .light, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())

@@ -120,7 +120,64 @@ struct GlassCard<Content: View>: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 30)
+        .cardMotion()
     }
+}
+
+// MARK: - Animations premium
+
+/// Apparition douce d'une carte (fondu + légère montée) et effet de défilement discret (fondu/échelle sur les bords).
+private struct CardMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        if reduce {
+            content
+        } else {
+            content
+                .opacity(shown ? 1 : 0)
+                .offset(y: shown ? 0 : 16)
+                .scrollTransition(.animated(.smooth(duration: 0.35)).threshold(.visible(0.12))) { v, phase in
+                    v.opacity(phase.isIdentity ? 1 : 0.55)
+                     .scaleEffect(phase.isIdentity ? 1 : 0.965)
+                }
+                .onAppear {
+                    guard !shown else { return }
+                    withAnimation(.spring(response: 0.55, dampingFraction: 0.86).delay(0.04)) { shown = true }
+                }
+        }
+    }
+}
+
+/// Entrée d'un onglet : fondu, montée et léger flou qui se dissipe (rejoué à chaque changement d'onglet).
+private struct ScreenEntrance: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = true
+
+    func body(content: Content) -> some View {
+        if reduce {
+            content
+        } else {
+            content
+                .opacity(shown ? 1 : 0)
+                .offset(y: shown ? 0 : 12)
+                .scaleEffect(shown ? 1 : 0.985, anchor: .top)
+                .blur(radius: shown ? 0 : 4)
+                .onAppear {
+                    var t = Transaction(); t.disablesAnimations = true
+                    withTransaction(t) { shown = false }
+                    DispatchQueue.main.async {
+                        withAnimation(.spring(response: 0.5, dampingFraction: 0.88)) { shown = true }
+                    }
+                }
+        }
+    }
+}
+
+extension View {
+    func cardMotion() -> some View { modifier(CardMotion()) }
+    func screenEntrance() -> some View { modifier(ScreenEntrance()) }
 }
 
 // MARK: - Jauge circulaire
@@ -130,14 +187,20 @@ struct RingGauge: View {
     var tint: [Color]
     var lineWidth: CGFloat = 18
 
+    /// Anneau plein : couleur unie (pas de couture visible à 12 h) ; sinon dégradé qui suit l'arc.
+    private var ringStyle: AnyShapeStyle {
+        if value >= 0.97 { return AnyShapeStyle(tint.last ?? .cyan) }
+        return AnyShapeStyle(AngularGradient(colors: tint, center: .center, startAngle: .degrees(0),
+                                             endAngle: .degrees(360 * min(1, max(0.05, value)))))
+    }
+
     var body: some View {
         ZStack {
             Circle().stroke(Color.primary.opacity(0.09), lineWidth: lineWidth)
             if value > 0.004 {
                 Circle()
                     .trim(from: 0, to: CGFloat(min(1, value)))
-                    .stroke(AngularGradient(colors: tint, center: .center, startAngle: .degrees(0), endAngle: .degrees(360 * min(1, max(0.05, value)))),
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .stroke(ringStyle, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .shadow(color: (tint.last ?? .cyan).opacity(0.55), radius: 10)
                     .animation(.spring(response: 0.8, dampingFraction: 0.85), value: value)
@@ -173,6 +236,8 @@ struct StatTile: View {
             Text(label).font(.caption).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value).font(.system(.title2, design: .rounded).weight(.semibold)).monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(.snappy(duration: 0.4), value: value)
                 if !unit.isEmpty { Text(unit).font(.caption).foregroundStyle(.secondary) }
             }
         }
