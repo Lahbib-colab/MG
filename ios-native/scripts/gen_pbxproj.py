@@ -11,8 +11,8 @@ WSRC = "MG_EHS_Widgets"
 WNAME = "MG_EHS_Widgets"
 BUNDLE_ID = "com.lahbib.mgehstracker"
 W_BUNDLE_ID = BUNDLE_ID + ".widgets"
-VERSION = "1.11.1"
-BUILD = "15"
+VERSION = "1.11.2"
+BUILD = "16"
 SHARED = ["ChargeActivity.swift"]   # compilé aussi dans l'extension
 
 

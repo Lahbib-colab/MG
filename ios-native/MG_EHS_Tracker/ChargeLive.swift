@@ -3,7 +3,7 @@ import ActivityKit
 
 /// Démarre, met à jour et termine l'activité en direct de recharge.
 enum ChargeLive {
-    static func sync(session c: ChargeSession?, end: Date?) {
+    static func sync(session c: ChargeSession?, end: Date?, soc: Double = -1) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         Task {
             let acts = Activity<ChargeAttributes>.activities
@@ -12,7 +12,7 @@ enum ChargeLive {
                 return
             }
             let safeEnd = max(end, c.start.addingTimeInterval(60))
-            let state = ChargeAttributes.ContentState(soc0: c.soc0, start: c.start, end: safeEnd, kw: c.powerKW)
+            let state = ChargeAttributes.ContentState(soc0: c.soc0, start: c.start, end: safeEnd, kw: c.powerKW, soc: soc, asOf: Date())
             let content = ActivityContent(state: state, staleDate: safeEnd.addingTimeInterval(900))
             if let a = acts.first {
                 await a.update(content)

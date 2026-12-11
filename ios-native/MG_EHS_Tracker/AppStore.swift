@@ -236,7 +236,7 @@ final class AppStore: ObservableObject {
         guard let c = data.charge else { ChargeLive.sync(session: nil, end: nil); return }
         let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
         let left = BatteryEstimator.minutes(from: c.soc0, to: 100, p)
-        ChargeLive.sync(session: c, end: c.start.addingTimeInterval(left * 60))
+        ChargeLive.sync(session: c, end: c.start.addingTimeInterval(left * 60), soc: socNow() ?? c.soc0)
     }
 
     private func scheduleChargeDone(from soc: Double, kw: Double) {
@@ -288,8 +288,13 @@ final class AppStore: ObservableObject {
         if let s = socNow(), data.charge != nil, s >= 99.95 {
             stopCharge()
         }
+        if data.charge != nil, Date().timeIntervalSince(lastLiveSync) >= 60 {
+            lastLiveSync = Date()
+            syncLiveActivity()   // garde le % affiché sur l'écran verrouillé / Dynamic Island à jour
+        }
         objectWillChange.send()
     }
+    private var lastLiveSync = Date.distantPast
 
     // MARK: Relevés et calibrage
 

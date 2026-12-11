@@ -19,6 +19,11 @@ private func progressRange(_ s: ChargeAttributes.ContentState) -> ClosedRange<Da
     s.start...max(s.end, s.start.addingTimeInterval(60))
 }
 
+private func pctText(_ s: ChargeAttributes.ContentState) -> String {
+    let v = s.soc >= 0 ? s.soc : s.soc0
+    return "\(Int(v.rounded())) %"
+}
+
 private func fullAt(_ d: Date) -> String {
     let f = DateFormatter()
     f.locale = Locale(identifier: "fr_FR")
@@ -36,9 +41,11 @@ struct ChargeLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Image(systemName: "bolt.car.fill").font(.title3).foregroundStyle(.green)
+                        Text(pctText(context.state))
+                            .font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(.green)
+                            .lineLimit(1).fixedSize()
                         Text(String(format: "%.1f kW", context.state.kw))
-                            .font(.caption.weight(.semibold)).lineLimit(1).fixedSize()
+                            .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                     }
                     .padding(.leading, 4)
                 }
@@ -66,6 +73,8 @@ struct ChargeLiveActivity: Widget {
                         HStack {
                             Text("Départ \(Int(context.state.soc0)) %")
                             Spacer()
+                            Text("niveau à \(fullAt(context.state.asOf))")
+                            Spacer()
                             Text("100 %")
                         }
                         .font(.caption2).foregroundStyle(.secondary)
@@ -73,7 +82,10 @@ struct ChargeLiveActivity: Widget {
                     .padding(.horizontal, 4)
                 }
             } compactLeading: {
-                Image(systemName: "bolt.fill").foregroundStyle(.green)
+                HStack(spacing: 2) {
+                    Image(systemName: "bolt.fill").foregroundStyle(.green)
+                    Text(pctText(context.state)).font(.caption2.weight(.semibold)).monospacedDigit()
+                }
             } compactTrailing: {
                 Text(timerInterval: timerRange(context.state.end), countsDown: true)
                     .font(.caption2.weight(.semibold)).monospacedDigit().multilineTextAlignment(.trailing).frame(width: 48)
@@ -97,7 +109,7 @@ struct ChargeActivityView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(timerInterval: timerRange(state.end), countsDown: true)
                         .font(.title3.weight(.bold)).monospacedDigit()
-                    Text("pleine vers \(fullAt(state.end))").font(.caption)
+                    Text("\(pctText(state)) · pleine vers \(fullAt(state.end))").font(.caption)
                 }
                 Spacer(minLength: 0)
             }
@@ -107,7 +119,8 @@ struct ChargeActivityView: View {
                 HStack {
                     Label("Recharge MG EHS", systemImage: "bolt.car.fill").font(.headline).foregroundStyle(.green)
                     Spacer()
-                    Text(String(format: "%.1f kW", state.kw)).font(.subheadline).foregroundStyle(.secondary)
+                    Text(pctText(state)).font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(.green)
+                    Text(String(format: "· %.1f kW", state.kw)).font(.subheadline).foregroundStyle(.secondary)
                 }
                 HStack(alignment: .firstTextBaseline) {
                     Text(timerInterval: timerRange(state.end), countsDown: true)
@@ -117,7 +130,7 @@ struct ChargeActivityView: View {
                 }
                 ProgressView(timerInterval: progressRange(state), countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
                     .tint(.green)
-                Text("Départ \(Int(state.soc0)) %").font(.caption).foregroundStyle(.secondary)
+                Text("Départ \(Int(state.soc0)) % · niveau estimé à \(fullAt(state.asOf))").font(.caption).foregroundStyle(.secondary)
             }
             .padding(16)
         }

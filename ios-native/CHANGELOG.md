@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.11.2 (build 16)
+- Recharge : l'écran verrouillé, la Dynamic Island (compacte et étendue) et CarPlay affichent le % de batterie estimé (algorithme intelligent), recalé chaque minute quand l'app tourne, avec l'heure de dernière mise à jour. Le chrono et la barre restent exacts en continu.
+
 ## 1.11.1 (build 15)
 - Dynamic Island plus lisible : la zone « Pleine à HH:mm » ne se coupe plus, kW sous l'icône, temps restant centré avec libellé, barre de progression avec départ/100 %. Même mise en page pour l'activité Trajet (vitesse, autonomie, batterie).
 
