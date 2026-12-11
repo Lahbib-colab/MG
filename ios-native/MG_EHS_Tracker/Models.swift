@@ -73,8 +73,8 @@ struct VehicleSettings: Codable, Equatable {
     var fuelPrice: Double = 1.85
     var elecPrice: Double = 0.25
     var tankL: Double = 37
-    /// Autonomie électrique théorique à 100 % (WLTP 52 km × 0,75).
-    var evKm100: Double = 39
+    /// Autonomie électrique à 100 % : 50 km.
+    var evKm100: Double = 50
     /// Consommation thermique pratique : 37 L pour 520 km.
     var fuelConsL100: Double = 37.0 / 520.0 * 100.0
     /// Énergie utile de la batterie 16,6 kWh × 0,898.

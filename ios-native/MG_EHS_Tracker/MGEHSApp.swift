@@ -14,6 +14,7 @@ struct MGEHSApp: App {
                 .preferredColorScheme(store.data.settings.appearance.colorScheme)
                 .onChange(of: phase) { _, newPhase in
                     if newPhase == .active {
+                        store.refreshNow()
                         store.refreshFuelPrices()
                         store.checkAlerts()
                     }
