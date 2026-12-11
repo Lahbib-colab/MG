@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.10.0 (build 13)
+- Activité en direct « Recharge » : temps restant et heure de fin sur l'écran verrouillé, dans la Dynamic Island et sur le tableau de bord CarPlay (iOS 26, format compact). Démarre au branchement, se recale avec « Corriger », se termine à la fin de charge. Nouvelle extension MG_EHS_Widgets.
+
 ## 1.9.1 (build 12)
 - Carte batterie de l'accueil : pendant la charge, temps restant et heure de fin calculés avec l'algorithme intelligent à jour (plus le réglage figé au branchement), durée de branchement et gain en %. Hors charge : temps de charge complète estimé.
 - Bouton « Corriger » pendant la charge : saisis le niveau lu dans la voiture, l'app recalcule et apprend de la durée écoulée.
