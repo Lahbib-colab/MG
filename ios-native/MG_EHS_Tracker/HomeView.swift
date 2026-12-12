@@ -38,6 +38,8 @@ struct HomeView: View {
             header(soc: soc)
             hero(total: hasData ? ev + fk : nil, ev: ev, fk: fk)
 
+            modePicker
+
             if hasData {
                 batteryCard(now: now, soc: s, charging: charging)
             } else {
@@ -103,6 +105,37 @@ struct HomeView: View {
     }
 
     // MARK: Héros
+
+    /// Choix du mode de conduite : Électrique ou Hybride.
+    private var modePicker: some View {
+        let mode = store.settings.driveMode
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(DriveMode.allCases) { m in
+                    Button {
+                        withAnimation(.snappy(duration: 0.3)) { store.setDriveMode(m) }
+                    } label: {
+                        Label(m.label, systemImage: m.icon)
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .foregroundStyle(mode == m ? Color.white : Color.secondary)
+                            .background {
+                                if mode == m {
+                                    Capsule().fill(m == .ev ? Color.cyan.opacity(0.85) : Color.orange.opacity(0.85))
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(4)
+            .glassCapsule(interactive: false)
+            Text(mode == .ev
+                 ? "Électrique : la batterie est utilisée en premier, puis le carburant."
+                 : "Hybride : environ 30 % du trajet sur la batterie, le reste au carburant.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+    }
 
     private func hero(total: Double?, ev: Double, fk: Double) -> some View {
         VStack(alignment: .leading, spacing: 0) {
