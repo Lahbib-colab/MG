@@ -18,7 +18,16 @@ struct WidgetSnapshot: Codable, Equatable {
     var maintDetail: String? = nil     // « dans 850 km · 3 mois »
     var maintUrgent: Bool? = nil
 
-    static let group = "group.com.lahbib.mgehstracker"
+    static let defaultGroup = "group.com.lahbib.mgehstracker"
+    /// SideStore / AltStore re-signent l'app avec un identifiant de groupe réécrit (group.<équipe>.…) et le publient dans
+    /// la clé Info.plist « ALTAppGroups » : on lit donc cet identifiant en priorité.
+    static var group: String {
+        (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first ?? defaultGroup
+    }
+    /// Vrai si le groupe est réellement accessible (installation signée avec l'App Group).
+    static var groupAvailable: Bool {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil
+    }
     private static let key = "mg_widget_snapshot_v1"
 
     static func load() -> WidgetSnapshot? {

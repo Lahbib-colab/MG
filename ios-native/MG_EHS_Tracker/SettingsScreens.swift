@@ -208,7 +208,7 @@ struct DataScreen: View {
     @State private var confirmReset = false
 
     var body: some View {
-        Form { dataSection }
+        Form { dataSection; widgetSection }
             .settingsScreen("Sauvegarde et données")
             .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
                 importFile(result)
@@ -220,6 +220,21 @@ struct DataScreen: View {
                 Button("Tout effacer", role: .destructive) { store.data = AppData() }
                 Button("Annuler", role: .cancel) {}
             }
+    }
+
+    /// Diagnostic du widget : le partage de données (App Group) dépend de la signature faite par SideStore / AltStore.
+    private var widgetSection: some View {
+        let ok = WidgetSnapshot.groupAvailable
+        return Section {
+            Label(ok ? "Partage de données actif" : "Partage de données indisponible",
+                  systemImage: ok ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(ok ? Color.green : Color.orange)
+            Text(WidgetSnapshot.group).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            Button { store.publishWidget(force: true) } label: { Label("Mettre à jour le widget maintenant", systemImage: "arrow.clockwise") }
+        } header: { Text("Widget") } footer: {
+            Text(ok ? "Le widget lit ses données dans ce groupe partagé."
+                    : "L'App Group n'a pas été accordé à l'installation : le widget ne peut pas lire les données. Réinstalle l'app avec SideStore / AltStore (compte avec App Groups) ou Sideloadly.")
+        }
     }
 
     private var dataSection: some View {

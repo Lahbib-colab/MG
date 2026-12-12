@@ -52,8 +52,13 @@ struct BatteryWidgetView: View {
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "car.fill").font(.title2).foregroundStyle(.cyan)
-                Text("Ouvre MG EHS").font(.caption.weight(.semibold)).foregroundStyle(.white)
-                Text("pour afficher la batterie").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                if WidgetSnapshot.groupAvailable {
+                    Text("Ouvre MG EHS").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                    Text("pour afficher la batterie").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                } else {
+                    Text("Données non partagées").font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                    Text("App Group indisponible : réinstalle l'app").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
             }
         }
     }
