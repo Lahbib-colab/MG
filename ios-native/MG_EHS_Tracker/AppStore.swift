@@ -353,8 +353,6 @@ final class AppStore: ObservableObject {
                                         estimated: true, fromSoc: c.soc0))
         hapticOK += 1
         checkAlerts()
-        syncDriveActivity(force: true)
-        publishWidget(force: true)
     }
 
     private func tick() {
@@ -458,6 +456,8 @@ final class AppStore: ObservableObject {
         }
         hapticOK += 1
         checkAlerts()
+        syncDriveActivity(force: true)   // autonomie, répartition et activité en direct suivent la correction
+        publishWidget(force: true)
     }
 
     func deleteReading(_ id: UUID) { data.readings.removeAll { $0.id == id } }
