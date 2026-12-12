@@ -154,11 +154,7 @@ struct HomeView: View {
                     .contentTransition(.numericText())
                 Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
             }
-            Image("CarHero")
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity)
-                .shadow(color: .black.opacity(0.4), radius: 14, y: 10)
+            ChargeCarView(charging: store.isCharging, kW: store.data.charge?.powerKW ?? store.plugKW, soc: store.socNow() ?? 0)
                 .padding(.top, -6)
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
@@ -250,14 +246,10 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
         }
-        return VStack(spacing: 8) {
-            top
-            ChargeCarView(charging: charging, kW: store.data.charge?.powerKW ?? store.plugKW, soc: soc)
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(radius: 30)
-        .animation(.spring(response: 0.55, dampingFraction: 0.88), value: charging)
+        return top
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glass(radius: 30)
     }
 
 
