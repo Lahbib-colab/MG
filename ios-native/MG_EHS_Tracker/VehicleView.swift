@@ -64,9 +64,13 @@ struct VehicleView: View {
                         MoreRow(icon: "externaldrive.fill", tint: .gray, title: "Sauvegarde et données",
                                 subtitle: "Export, import de la web app, effacement") { DataScreen() }
                     }
-                    Text("MG EHS Tracker · version \(version)")
-                        .font(.footnote).foregroundStyle(.tertiary)
-                        .padding(.bottom, 24)
+                    VStack(spacing: 4) {
+                        Label("Développé par Lahbib.AI", systemImage: "sparkles")
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("MG EHS Tracker · version \(version)")
+                            .font(.footnote).foregroundStyle(.tertiary)
+                    }
+                    .padding(.bottom, 24)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
