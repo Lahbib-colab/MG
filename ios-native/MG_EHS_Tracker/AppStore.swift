@@ -251,8 +251,26 @@ final class AppStore: ObservableObject {
             let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
             end = c.start.addingTimeInterval(BatteryEstimator.minutes(from: c.soc0, to: 100, p) * 60)
         }
+        // Prochain entretien : le plus urgent (retard, sinon le plus proche en km).
+        let sets = data.settings
+        let sts = data.maint.map { ($0, Maintenance.status($0, odo: sets.odo, reg: sets.regDate)) }
+        let next = sts.filter { $0.1.state != .unknown }.min { a, b in
+            (a.1.remKm ?? 1e9) < (b.1.remKm ?? 1e9)
+        }
+        var mTitle: String? = nil, mDetail: String? = nil, urgent = false
+        if let (m, st) = next {
+            mTitle = m.name
+            urgent = st.state == .overdue || st.state == .soon
+            var parts: [String] = []
+            if let r = st.remKm { parts.append(r < 0 ? "en retard de \(Int(-r)) km" : "dans \(Int(r)) km") }
+            if let d = st.remDays, d < 400 { parts.append(d < 0 ? "échéance dépassée" : "\(d) j") }
+            mDetail = parts.joined(separator: " · ")
+        }
         WidgetBridge.publish(WidgetSnapshot(soc: soc, evKm: electricKm() ?? 0, fuelKm: fuelKm ?? 0,
-                                            charging: data.charge != nil, chargeEnd: end, updated: Date()), force: force)
+                                            charging: data.charge != nil, chargeEnd: end, updated: Date(),
+                                            tripActive: trip != nil, fuelLiters: fuelLiters, odo: sets.odo,
+                                            parkAddress: data.parking?.address, parkDate: data.parking?.date,
+                                            maintTitle: mTitle, maintDetail: mDetail, maintUrgent: urgent), force: force)
     }
 
     /// Rafraîchit tout à l'ouverture de l'app : fin de charge passée, activités en direct, affichages.
