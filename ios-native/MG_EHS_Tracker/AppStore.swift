@@ -61,6 +61,7 @@ final class AppStore: ObservableObject {
             try? raw.write(to: fileURL, options: .atomic)
         }
         scheduleRefresh()
+        publishWidget()
         BackupService.shared.dataChanged()
     }
 
@@ -242,11 +243,24 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    /// Publie l'état courant pour le widget (écran d'accueil, verrouillé, CarPlay).
+    func publishWidget(force: Bool = false) {
+        guard let soc = socNow() else { return }
+        var end: Date? = nil
+        if let c = data.charge {
+            let p = ChargeParams(usableKWh: data.settings.usableKWh, powerKW: c.powerKW, efficiency: c.efficiency, kCharge: c.kCharge)
+            end = c.start.addingTimeInterval(BatteryEstimator.minutes(from: c.soc0, to: 100, p) * 60)
+        }
+        WidgetBridge.publish(WidgetSnapshot(soc: soc, evKm: electricKm() ?? 0, fuelKm: fuelKm ?? 0,
+                                            charging: data.charge != nil, chargeEnd: end, updated: Date()), force: force)
+    }
+
     /// Rafraîchit tout à l'ouverture de l'app : fin de charge passée, activités en direct, affichages.
     func refreshNow() {
         tick()
         syncLiveActivity()
         syncDriveActivity(force: true)
+        publishWidget(force: true)
     }
 
     /// Met à jour l'activité en direct (écran verrouillé, Dynamic Island, tableau de bord CarPlay).
@@ -314,6 +328,7 @@ final class AppStore: ObservableObject {
             lastLiveSync = Date()
             syncLiveActivity()   // garde le % affiché sur l'écran verrouillé / Dynamic Island à jour
         }
+        publishWidget()
         objectWillChange.send()
     }
     private var lastLiveSync = Date.distantPast
