@@ -21,6 +21,7 @@
 		3C3E18618632E6EBFDCC6CD3 /* FuelPriceCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */; };
 		948EF38AC85ECD946AAB9E4B /* FuelPriceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */; };
 		1FCBB97E1EEDEA208DAB3C61 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790FB8D9E62CD6B072E1143D /* HomeView.swift */; };
+		BC2AF6D4EAAB2DCC7F246E9B /* HybridModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E501C4A571BCD6A788BC7FD /* HybridModel.swift */; };
 		B570E700A137EB1537C52B31 /* Intents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EFD8AE1D85CD3E21215DA28 /* Intents.swift */; };
 		AD17F476E93948BEA9007A26 /* Invoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = C544A9940BDA17504317BB02 /* Invoices.swift */; };
 		B1CA9F0B0FC996D4C5900478 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2195300863EEFC4EA4C48033 /* LocationService.swift */; };
@@ -93,6 +94,7 @@
 		ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelPriceCard.swift; sourceTree = "<group>"; };
 		15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelPriceService.swift; sourceTree = "<group>"; };
 		790FB8D9E62CD6B072E1143D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		8E501C4A571BCD6A788BC7FD /* HybridModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HybridModel.swift; sourceTree = "<group>"; };
 		6EFD8AE1D85CD3E21215DA28 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		C544A9940BDA17504317BB02 /* Invoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Invoices.swift; sourceTree = "<group>"; };
 		2195300863EEFC4EA4C48033 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
@@ -171,6 +173,7 @@
 				ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */,
 				15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */,
 				790FB8D9E62CD6B072E1143D /* HomeView.swift */,
+				8E501C4A571BCD6A788BC7FD /* HybridModel.swift */,
 				6EFD8AE1D85CD3E21215DA28 /* Intents.swift */,
 				C544A9940BDA17504317BB02 /* Invoices.swift */,
 				2195300863EEFC4EA4C48033 /* LocationService.swift */,
@@ -326,6 +329,7 @@
 				3C3E18618632E6EBFDCC6CD3 /* FuelPriceCard.swift in Sources */,
 				948EF38AC85ECD946AAB9E4B /* FuelPriceService.swift in Sources */,
 				1FCBB97E1EEDEA208DAB3C61 /* HomeView.swift in Sources */,
+				BC2AF6D4EAAB2DCC7F246E9B /* HybridModel.swift in Sources */,
 				B570E700A137EB1537C52B31 /* Intents.swift in Sources */,
 				AD17F476E93948BEA9007A26 /* Invoices.swift in Sources */,
 				B1CA9F0B0FC996D4C5900478 /* LocationService.swift in Sources */,
@@ -413,14 +417,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -433,14 +437,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -452,7 +456,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -461,7 +465,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -474,7 +478,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -483,7 +487,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.16.0;
+				MARKETING_VERSION = 1.17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

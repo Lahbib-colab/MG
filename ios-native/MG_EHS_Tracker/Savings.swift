@@ -22,7 +22,7 @@ enum SavingsCalc {
             }
         }
         let s = d.settings
-        let kmE = drop / 100.0 * s.evKm100 * max(0.5, d.calib.kRange)
+        let kmE = drop / (100.0 - HybridModel.bmsPct) * s.evKm100 * max(0.5, d.calib.kRange)
         let eff = 0.85
         let elecKm = (s.usableKWh / eff) / max(1, s.evKm100) * s.elecPrice
         let fuelKm = s.fuelConsL100 / 100.0 * s.fuelPrice
