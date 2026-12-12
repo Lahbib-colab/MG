@@ -5,6 +5,7 @@ import ActivityKit
 @main
 struct MGWidgetsBundle: WidgetBundle {
     var body: some Widget {
+        BatteryWidget()
         ChargeLiveActivity()
         DriveLiveActivity()
     }

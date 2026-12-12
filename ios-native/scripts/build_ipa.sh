@@ -24,6 +24,12 @@ xcodebuild \
 APP_PATH="$OUT/Build/Products/Release-iphoneos/$APP.app"
 [ -d "$APP_PATH" ] || { echo "❌ $APP_PATH introuvable"; exit 1; }
 
+# App Group (widget ↔ app) : signature ad hoc avec les droits, pour que SideStore/AltStore/Sideloadly les reprennent à la re-signature.
+if command -v codesign >/dev/null 2>&1; then
+  [ -d "$APP_PATH/PlugIns/MG_EHS_Widgets.appex" ] && codesign --force --sign - --entitlements MG_EHS_Widgets/MG_EHS_Widgets.entitlements "$APP_PATH/PlugIns/MG_EHS_Widgets.appex" || true
+  codesign --force --sign - --entitlements MG_EHS_Tracker/MG_EHS_Tracker.entitlements "$APP_PATH" || true
+fi
+
 mkdir Payload
 cp -R "$APP_PATH" Payload/
 zip -qry "$APP.ipa" Payload
