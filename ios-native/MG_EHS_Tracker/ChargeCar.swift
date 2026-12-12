@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Voiture de profil animée pendant la recharge : trappe fermée → ouverte → câble branché et alimenté.
-/// Séquence inverse au débranchement (câble retiré, trappe refermée), puis la scène se replie.
+/// Voiture de l'accueil : au repos, la vue 3/4 ; pendant la recharge, elle est remplacée en fondu par la vue de profil
+/// (trappe fermée → ouverte → câble branché et alimenté). Au débranchement : câble retiré, trappe refermée, retour à la vue 3/4.
 struct ChargeCarView: View {
     var charging: Bool
     var kW: Double
@@ -21,7 +21,18 @@ struct ChargeCarView: View {
     private static let port = CGPoint(x: 165.0 / 1100, y: 168.0 / 451)
 
     var body: some View {
-        Group {
+        ZStack {
+            if !shown {
+                // Au repos : la voiture de l'accueil (3/4 avant).
+                Image("CarHero")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .shadow(color: .black.opacity(0.4), radius: 14, y: 10)
+                    .transition(.asymmetric(
+                        insertion: .opacity.combined(with: .scale(scale: 1.03)),
+                        removal: .opacity.combined(with: .scale(scale: 0.96))))
+            }
             if shown {
                 VStack(spacing: 6) {
                     scene
@@ -34,10 +45,9 @@ struct ChargeCarView: View {
                     .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     .animation(.easeInOut(duration: 0.3), value: phase)
                 }
-                .padding(.top, 4)
                 .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .scale(scale: 0.94, anchor: .top)).combined(with: .offset(y: -10)),
-                    removal: .opacity.combined(with: .scale(scale: 0.96, anchor: .top))))
+                    insertion: .opacity.combined(with: .scale(scale: 0.96)),
+                    removal: .opacity.combined(with: .scale(scale: 1.03))))
             }
         }
         .onAppear {
@@ -70,7 +80,7 @@ struct ChargeCarView: View {
         job?.cancel()
         job = Task { @MainActor in
             if on {
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.86)) { shown = true }
+                withAnimation(.easeInOut(duration: 0.6)) { shown = true }
                 try? await Task.sleep(nanoseconds: 450_000_000)
                 if Task.isCancelled { return }
                 phase = 1                                   // la trappe s'ouvre
@@ -84,7 +94,7 @@ struct ChargeCarView: View {
                 phase = 0                                   // la trappe se referme
                 try? await Task.sleep(nanoseconds: 900_000_000)
                 if Task.isCancelled { return }
-                withAnimation(.spring(response: 0.6, dampingFraction: 0.9)) { shown = false }
+                withAnimation(.easeInOut(duration: 0.6)) { shown = false }
             }
         }
     }
