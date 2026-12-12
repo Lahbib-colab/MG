@@ -27,6 +27,16 @@ enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Mode de conduite : tout électrique d'abord, ou hybride (moteur thermique + batterie en même temps).
+enum DriveMode: String, Codable, CaseIterable, Identifiable {
+    case ev, hybrid
+    var id: String { rawValue }
+    var label: String { self == .ev ? "Électrique" : "Hybride" }
+    var icon: String { self == .ev ? "bolt.fill" : "fuelpump.fill" }
+    /// Part de la distance parcourue sur la batterie en mode hybride (le reste est fait au carburant).
+    static let hybridEvShare = 0.30
+}
+
 enum PlaceKind: String, Codable, CaseIterable, Identifiable {
     case home, work, other
     var id: String { rawValue }
@@ -86,6 +96,7 @@ struct VehicleSettings: Codable, Equatable {
     var cableGreenUp: Bool = true
     var stationKW: Double = 3.7
     var appearance: AppearanceMode = .dark
+    var driveMode: DriveMode = .ev
     var lowSocAlert: Int = 20
     var place: PlaceKind = .home
     var homePreset = PlugPreset(plug: .domestic, domesticAmps: 10, cableGreenUp: true, stationKW: 3.7)
@@ -129,6 +140,7 @@ struct VehicleSettings: Codable, Equatable {
         cableGreenUp = (try? c.decodeIfPresent(Bool.self, forKey: .cableGreenUp)) ?? cableGreenUp
         stationKW = (try? c.decodeIfPresent(Double.self, forKey: .stationKW)) ?? stationKW
         appearance = (try? c.decodeIfPresent(AppearanceMode.self, forKey: .appearance)) ?? appearance
+        driveMode = (try? c.decodeIfPresent(DriveMode.self, forKey: .driveMode)) ?? driveMode
         lowSocAlert = (try? c.decodeIfPresent(Int.self, forKey: .lowSocAlert)) ?? lowSocAlert
         place = (try? c.decodeIfPresent(PlaceKind.self, forKey: .place)) ?? place
         homePreset = (try? c.decodeIfPresent(PlugPreset.self, forKey: .homePreset)) ?? homePreset

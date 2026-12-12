@@ -243,6 +243,12 @@ final class AppStore: ObservableObject {
         persist()
     }
 
+    func setDriveMode(_ m: DriveMode) {
+        guard data.settings.driveMode != m else { return }
+        data.settings.driveMode = m
+        hapticOK += 1
+    }
+
     /// Publie l'état courant pour le widget (écran d'accueil, verrouillé, CarPlay).
     func publishWidget(force: Bool = false) {
         guard let soc = socNow() else { return }
@@ -501,8 +507,13 @@ final class AppStore: ObservableObject {
             t.bins[DriveAnalysis.binIndex(kmh)] += deltaKm
             if t.socEst > 0.5 {
                 let per100 = data.settings.evKm100 * data.calib.kRange
-                let pct = deltaKm * t.emaFactor / per100 * 100.0
+                // Hybride : seule une part du trajet est faite sur la batterie, le reste au carburant.
+                let share = data.settings.driveMode == .hybrid ? DriveMode.hybridEvShare : 1.0
+                let pct = deltaKm * share * t.emaFactor / per100 * 100.0
                 t.socEst = max(0, t.socEst - pct)
+                if share < 1 {
+                    t.litersUsed += deltaKm * (1 - share) * data.settings.fuelConsL100 / 100.0 * (data.calib.kFuel ?? 1.0)
+                }
             } else {
                 t.litersUsed += deltaKm * data.settings.fuelConsL100 / 100.0 * (data.calib.kFuel ?? 1.0)
             }

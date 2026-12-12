@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.16.0 (build 22)
+- Choix du mode de conduite sur l'accueil : « Électrique » (batterie d'abord, puis carburant) ou « Hybride » (≈ 30 % du trajet sur la batterie, le reste au carburant). Le mode agit sur le suivi des trajets (décompte batterie / litres). L'autonomie totale reste la somme électrique + carburant.
+
 ## 1.15.0 (build 21)
 - Widget moyen et grand : boutons « Démarrer » (trajet) et « Je me gare », stationnement (adresse, heure), prochain entretien, litres, compteur, autonomie totale. Les boutons ouvrent l'app et lancent l'action (liens mgehs://start et mgehs://park). Le petit format reste celui de CarPlay.
 - « Développé par Lahbib.AI » affiché en bas de l'onglet Plus (et dans les informations de l'app).
