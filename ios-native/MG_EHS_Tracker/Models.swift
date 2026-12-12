@@ -240,6 +240,8 @@ struct Calibration: Codable, Equatable {
     var residuals: [Double]? = nil
     /// Coefficient personnel de consommation thermique (appris des relevés carburant).
     var kFuel: Double? = nil
+    /// Coefficient personnel de consommation électrique en mode hybride auto (appris de tes corrections de batterie pendant un trajet).
+    var kHyb: Double? = nil
     /// Charges de référence (mesurées ou annoncées par la voiture) pour l'algorithme intelligent du temps de charge.
     var refs: [ChargeRef]? = nil
 }
@@ -345,6 +347,7 @@ struct TripState: Equatable {
     var start: Date
     var socStart: Double
     var socEst: Double
+    var socCal: Double? = nil       // niveau de départ du dernier calage (corrections manuelles)
     var km: Double = 0
     var emaFactor: Double = 1.0
     var emaKmh: Double = 0          // vitesse GPS lissée (EMA)

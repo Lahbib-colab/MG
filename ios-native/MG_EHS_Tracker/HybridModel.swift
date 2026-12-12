@@ -23,7 +23,7 @@ enum HybridModel {
     }
 
     /// Consommations instantanées (avant coefficient d'auto-calibrage).
-    static func rates(mode: DriveMode, soc: Double, kmh: Double, evFactor: Double) -> Rates {
+    static func rates(mode: DriveMode, soc: Double, kmh: Double, evFactor: Double, kHyb: Double = 1.0) -> Rates {
         let b = band(kmh)
         if soc > bmsPct {
             if mode == .ev {
@@ -31,9 +31,9 @@ enum HybridModel {
                 return Rates(kWh100: evRefKWh100 * min(2.0, max(0.8, evFactor)), l100: 0, elecShare: 1, band: b, hev: false)
             }
             switch b {
-            case .city:    return Rates(kWh100: 11.0, l100: 2.5, elecShare: 0.65, band: b, hev: false)
-            case .route:   return Rates(kWh100: 3.5,  l100: 5.8, elecShare: 0.20, band: b, hev: false)
-            case .highway: return Rates(kWh100: 1.0,  l100: 7.8, elecShare: 0.05, band: b, hev: false)
+            case .city:    return Rates(kWh100: 11.0 * kHyb, l100: 2.5, elecShare: 0.65, band: b, hev: false)
+            case .route:   return Rates(kWh100: 3.5 * kHyb,  l100: 5.8, elecShare: 0.20, band: b, hev: false)
+            case .highway: return Rates(kWh100: 1.0 * kHyb,  l100: 7.8, elecShare: 0.05, band: b, hev: false)
             }
         }
         // Batterie au tampon : HEV (≈ 98 % essence ; l'électrique vient de la régénération, sans baisse de niveau).
@@ -48,7 +48,7 @@ enum HybridModel {
     /// Autonomie combinée (électrique + essence) dans le régime courant.
     /// EV forcé : batterie puis carburant. Hybride auto : phase batterie au rythme courant, puis HEV.
     static func combinedRangeKm(mode: DriveMode, soc: Double, liters: Double?, evKm100: Double, kRange: Double,
-                                kFuel: Double, kmh: Double, evFactor: Double, fuelConsL100: Double) -> Double? {
+                                kFuel: Double, kmh: Double, evFactor: Double, fuelConsL100: Double, kHyb: Double = 1.0) -> Double? {
         guard let lit = liters else { return nil }
         let evKm = BatteryEstimator.electricRangeKm(soc: soc, evKm100: evKm100, kRange: kRange, dynamicFactor: evFactor)
         let hevL100 = (band(kmh) == .highway ? 8.5 : 6.5) * kFuel
@@ -56,7 +56,7 @@ enum HybridModel {
             let thermal = soc <= bmsPct ? hevL100 : max(0.1, fuelConsL100)
             return evKm + lit / thermal * 100
         }
-        let r = rates(mode: mode, soc: soc, kmh: kmh, evFactor: evFactor)
+        let r = rates(mode: mode, soc: soc, kmh: kmh, evFactor: evFactor, kHyb: kHyb)
         let e = energyKWh(soc: soc, evKm100: evKm100, kRange: kRange)
         let phaseKm = r.kWh100 > 0 ? e / (r.kWh100 / 100.0) : 0
         let burned = r.l100 * kFuel * phaseKm / 100.0
