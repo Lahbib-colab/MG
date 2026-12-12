@@ -127,7 +127,8 @@ enum BatteryEstimator {
     }
 
     static func electricRangeKm(soc: Double, evKm100: Double, kRange: Double, dynamicFactor: Double = 1.0) -> Double {
-        max(0, soc / 100.0 * evKm100 * kRange / max(0.5, dynamicFactor))
+        // L'autonomie électrique s'étend du tampon BMS (15 %) à 100 % ; evKm100 = autonomie à 100 %.
+        max(0, soc - HybridModel.bmsPct) / (100.0 - HybridModel.bmsPct) * evKm100 * kRange / max(0.5, dynamicFactor)
     }
 
     // MARK: Auto-calibrage

@@ -216,6 +216,16 @@ final class AppStore: ObservableObject {
         return l / data.settings.fuelConsL100 * 100
     }
 
+    /// Autonomie combinée (électrique + essence) selon le mode de conduite.
+    var combinedKm: Double? {
+        guard let s = socNow() else { return nil }
+        let kmh = trip.map { $0.emaKmh > 0 ? $0.emaKmh : location.speedKmh } ?? 0
+        return HybridModel.combinedRangeKm(mode: data.settings.driveMode, soc: s, liters: fuelLiters,
+                                           evKm100: data.settings.evKm100, kRange: data.calib.kRange,
+                                           kFuel: data.calib.kFuel ?? 1.0, kmh: kmh,
+                                           evFactor: trip?.emaFactor ?? 1.0, fuelConsL100: data.settings.fuelConsL100)
+    }
+
     var maxFuelKm: Double { data.settings.tankL / data.settings.fuelConsL100 * 100 }
 
     // MARK: Charge
@@ -484,13 +494,13 @@ final class AppStore: ObservableObject {
     /// Activité en direct du trajet : autonomie selon la vitesse (verrouillage, Dynamic Island, CarPlay).
     func syncDriveActivity(force: Bool = false) {
         guard let t = trip else { DriveLive.sync(nil); return }
-        let per100 = max(0.5, data.settings.evKm100 * data.calib.kRange)
+        let ev = data.settings.evKm100, k = data.calib.kRange
         let kmh = location.speedKmh
         let nowFactor = kmh >= 3 ? BatteryEstimator.speedFactor(kmh) : t.emaFactor
         let st = DriveAttributes.ContentState(
             kmh: kmh, soc: t.socEst,
-            rangeKm: max(0, t.socEst / 100.0 * per100 / max(0.5, t.emaFactor)),
-            rangeNowKm: max(0, t.socEst / 100.0 * per100 / max(0.5, nowFactor)),
+            rangeKm: BatteryEstimator.electricRangeKm(soc: t.socEst, evKm100: ev, kRange: k, dynamicFactor: t.emaFactor),
+            rangeNowKm: BatteryEstimator.electricRangeKm(soc: t.socEst, evKm100: ev, kRange: k, dynamicFactor: nowFactor),
             factor: t.emaFactor, km: t.km)
         DriveLive.sync(st, force: force)
     }
@@ -500,22 +510,25 @@ final class AppStore: ObservableObject {
         let kmh = max(0, loc.speed) * 3.6
         if kmh >= 3 {
             t.emaFactor = BatteryEstimator.ema(previous: t.emaFactor, new: BatteryEstimator.speedFactor(kmh))
+            // Lissage EMA de la vitesse : pas d'effet « yoyo » entre les paliers ville / route / autoroute.
+            t.emaKmh = t.emaKmh == 0 ? kmh : BatteryEstimator.ema(previous: t.emaKmh, new: kmh, alpha: 0.2)
         }
         t.maxKmh = max(t.maxKmh, kmh)
         if deltaKm > 0 {
             t.km += deltaKm
             t.bins[DriveAnalysis.binIndex(kmh)] += deltaKm
-            if t.socEst > 0.5 {
-                let per100 = data.settings.evKm100 * data.calib.kRange
-                // Hybride : seule une part du trajet est faite sur la batterie, le reste au carburant.
-                let share = data.settings.driveMode == .hybrid ? DriveMode.hybridEvShare : 1.0
-                let pct = deltaKm * share * t.emaFactor / per100 * 100.0
-                t.socEst = max(0, t.socEst - pct)
-                if share < 1 {
-                    t.litersUsed += deltaKm * (1 - share) * data.settings.fuelConsL100 / 100.0 * (data.calib.kFuel ?? 1.0)
-                }
-            } else {
-                t.litersUsed += deltaKm * data.settings.fuelConsL100 / 100.0 * (data.calib.kFuel ?? 1.0)
+            // Modèle hybride : consommations selon le mode, le niveau de batterie et la vitesse lissée.
+            let v = t.emaKmh > 0 ? t.emaKmh : kmh
+            let r = HybridModel.rates(mode: data.settings.driveMode, soc: t.socEst, kmh: v, evFactor: t.emaFactor)
+            t.liveKWh100 = r.kWh100; t.liveL100 = r.l100; t.liveElecShare = r.elecShare
+            if r.kWh100 > 0 {
+                let kmPerPct = data.settings.evKm100 * data.calib.kRange / (100 - HybridModel.bmsPct)
+                let kWhPerPct = max(0.001, HybridModel.evRefKWh100 / 100.0 * kmPerPct)
+                let pct = r.kWh100 * deltaKm / 100.0 / kWhPerPct
+                t.socEst = max(HybridModel.bmsPct, t.socEst - pct)
+            }
+            if r.l100 > 0 {
+                t.litersUsed += r.l100 * deltaKm / 100.0 * (data.calib.kFuel ?? 1.0)
             }
         }
         trip = t

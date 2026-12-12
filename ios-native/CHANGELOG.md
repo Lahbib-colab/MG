@@ -3,6 +3,12 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.17.0 (build 23)
+- Modèle hybride MG EHS 2021 : EV forcé (100 % électrique, 20 kWh/100 km à 70 km/h, ajusté par la vitesse), Hybride auto selon la vitesse lissée (ville 65 % élec. / 11 kWh + 2,5 L, route 20 % / 3,5 kWh + 5,8 L, autoroute 5 % / 1 kWh + 7,8 L), hybride simple sous le tampon BMS de 15 % (6,5 L en ville/route, 8,5 L autoroute, sans baisse de batterie).
+- Vitesse GPS lissée par moyenne mobile exponentielle. Trajet : répartition Électrique / Essence en direct, kWh/100 et L/100, paliers.
+- Autonomie électrique comptée de 15 % à 100 % (100 % = 50 km), séparée (électrique, thermique) et combinée selon le mode.
+- Auto-calibrage conservé : coefficients autonomie et carburant ajustés par tes corrections de batterie, d'autonomie et de carburant.
+
 ## 1.16.0 (build 22)
 - Choix du mode de conduite sur l'accueil : « Électrique » (batterie d'abord, puis carburant) ou « Hybride » (≈ 30 % du trajet sur la batterie, le reste au carburant). Le mode agit sur le suivi des trajets (décompte batterie / litres). L'autonomie totale reste la somme électrique + carburant.
 

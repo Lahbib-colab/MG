@@ -131,9 +131,14 @@ struct HomeView: View {
             .padding(4)
             .glassCapsule(interactive: false)
             Text(mode == .ev
-                 ? "Électrique : la batterie est utilisée en premier, puis le carburant."
-                 : "Hybride : environ 30 % du trajet sur la batterie, le reste au carburant.")
-                .font(.caption2).foregroundStyle(.secondary)
+                 ? "Électrique forcé : 100 % batterie jusqu'à 15 %, puis hybride simple."
+                 : "Hybride auto : ville ≈ 65 % électrique, route ≈ 20 %, autoroute ≈ 5 % ; sous 15 %, hybride simple.")
+                .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if let c = store.combinedKm {
+                Text("Électrique \(f0(store.electricKm() ?? 0)) km · Thermique \(f0(store.fuelKm ?? 0)) km · Combinée \(f0(c)) km")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.primary).monospacedDigit()
+                    .contentTransition(.numericText()).animation(.snappy(duration: 0.4), value: f0(c))
+            }
         }
     }
 
@@ -293,6 +298,31 @@ struct HomeView: View {
                 StatTile(label: "Facteur conso", value: f2(t.emaFactor), unit: "×")
                 StatTile(label: "Durée", value: hoursMinutes(now.timeIntervalSince(t.start) / 60))
             }
+            // Répartition en direct Électrique / Essence (vitesse lissée par EMA).
+            let share = min(1, max(0, t.liveElecShare))
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { g in
+                    HStack(spacing: 2) {
+                        Capsule().fill(Color.cyan).frame(width: max(4, g.size.width * share))
+                        Capsule().fill(Color.orange)
+                    }
+                }
+                .frame(height: 10)
+                .animation(.snappy(duration: 0.5), value: share)
+                HStack {
+                    Label("Électrique \(f0(share * 100)) %", systemImage: "bolt.fill").foregroundStyle(.cyan)
+                    Spacer()
+                    Label("Essence \(f0((1 - share) * 100)) %", systemImage: "fuelpump.fill").foregroundStyle(.orange)
+                }
+                .font(.caption.weight(.semibold))
+            }
+            HStack(spacing: 10) {
+                StatTile(label: "Conso élec.", value: f1(t.liveKWh100), unit: "kWh/100")
+                StatTile(label: "Conso essence", value: f1(t.liveL100), unit: "L/100")
+            }
+            Text(HybridModel.band(t.emaKmh > 0 ? t.emaKmh : store.location.speedKmh).rawValue
+                 + (t.socEst <= HybridModel.bmsPct + 0.05 ? " · hybride simple (batterie au tampon)" : ""))
+                .font(.caption2).foregroundStyle(.secondary)
         }
     }
 

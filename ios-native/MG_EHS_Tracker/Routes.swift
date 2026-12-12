@@ -59,13 +59,13 @@ enum RoutePlanner {
             guard let d = cal.date(byAdding: .day, value: i, to: today) else { continue }
             let wd = weekday(d)
             let km = routes.filter { $0.days.contains(wd) }.reduce(0.0) { $0 + $1.goKm + $1.backKm }
-            level -= km / per100 * 100
-            let short = level < 0
-            out.append(DayForecast(id: i, date: d, km: km, socEnd: max(0, level), short: short))
+            level -= km / per100 * (100 - HybridModel.bmsPct)
+            let short = level < HybridModel.bmsPct
+            out.append(DayForecast(id: i, date: d, km: km, socEnd: max(HybridModel.bmsPct, level), short: short))
             switch scenario {
             case .nightly: level = 100
-            case .weekend: if wd >= 6 { level = 100 } else { level = max(0, level) }
-            case .never: level = max(0, level)
+            case .weekend: if wd >= 6 { level = 100 } else { level = max(HybridModel.bmsPct, level) }
+            case .never: level = max(HybridModel.bmsPct, level)
             }
         }
         return out

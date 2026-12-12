@@ -31,10 +31,8 @@ enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
 enum DriveMode: String, Codable, CaseIterable, Identifiable {
     case ev, hybrid
     var id: String { rawValue }
-    var label: String { self == .ev ? "Électrique" : "Hybride" }
+    var label: String { self == .ev ? "Électrique" : "Hybride auto" }
     var icon: String { self == .ev ? "bolt.fill" : "fuelpump.fill" }
-    /// Part de la distance parcourue sur la batterie en mode hybride (le reste est fait au carburant).
-    static let hybridEvShare = 0.30
 }
 
 enum PlaceKind: String, Codable, CaseIterable, Identifiable {
@@ -349,6 +347,10 @@ struct TripState: Equatable {
     var socEst: Double
     var km: Double = 0
     var emaFactor: Double = 1.0
+    var emaKmh: Double = 0          // vitesse GPS lissée (EMA)
+    var liveKWh100: Double = 0
+    var liveL100: Double = 0
+    var liveElecShare: Double = 1
     var litersUsed: Double = 0
     var maxKmh: Double = 0
     var bins: [Double] = [0, 0, 0, 0, 0]
