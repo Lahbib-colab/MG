@@ -12,6 +12,7 @@
 		C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */; };
 		97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD4F72C141449F28263EE6E /* BatteryView.swift */; };
 		D553727673C847F5D845DE52 /* ChargeActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */; };
+		226529781786C6DBD431110E /* ChargeCar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90C453E80BBE77DC642A035 /* ChargeCar.swift */; };
 		448F19A7474D63A2F2498AD6 /* ChargeLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D32FE3FD4CD7B6582D1DAE08 /* ChargeLive.swift */; };
 		121BA165117BD704ADB85A76 /* Chargers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D05F3DE662F522E285482C8 /* Chargers.swift */; };
 		3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420E9C591BFEF84E788D051E /* Components.swift */; };
@@ -85,6 +86,7 @@
 		8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryEstimator.swift; sourceTree = "<group>"; };
 		EBD4F72C141449F28263EE6E /* BatteryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryView.swift; sourceTree = "<group>"; };
 		D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeActivity.swift; sourceTree = "<group>"; };
+		A90C453E80BBE77DC642A035 /* ChargeCar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeCar.swift; sourceTree = "<group>"; };
 		D32FE3FD4CD7B6582D1DAE08 /* ChargeLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChargeLive.swift; sourceTree = "<group>"; };
 		9D05F3DE662F522E285482C8 /* Chargers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chargers.swift; sourceTree = "<group>"; };
 		420E9C591BFEF84E788D051E /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
@@ -164,6 +166,7 @@
 				8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */,
 				EBD4F72C141449F28263EE6E /* BatteryView.swift */,
 				D8EB63E554B55F8CB7F100C1 /* ChargeActivity.swift */,
+				A90C453E80BBE77DC642A035 /* ChargeCar.swift */,
 				D32FE3FD4CD7B6582D1DAE08 /* ChargeLive.swift */,
 				9D05F3DE662F522E285482C8 /* Chargers.swift */,
 				420E9C591BFEF84E788D051E /* Components.swift */,
@@ -320,6 +323,7 @@
 				C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */,
 				97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */,
 				D553727673C847F5D845DE52 /* ChargeActivity.swift in Sources */,
+				226529781786C6DBD431110E /* ChargeCar.swift in Sources */,
 				448F19A7474D63A2F2498AD6 /* ChargeLive.swift in Sources */,
 				121BA165117BD704ADB85A76 /* Chargers.swift in Sources */,
 				3E0987447170EF8F64DE4CF8 /* Components.swift in Sources */,
@@ -417,14 +421,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 23;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -437,14 +441,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 23;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -456,7 +460,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 23;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -465,7 +469,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -478,7 +482,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 23;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -487,7 +491,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

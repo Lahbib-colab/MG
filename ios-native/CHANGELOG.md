@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.18.0 (build 24)
+- Accueil, carte Batterie : à la mise en charge, la voiture de profil apparaît en douceur, la trappe s'ouvre, le câble se branche puis s'anime (impulsions d'énergie vers la prise, halo qui respire). Au débranchement : câble retiré, trappe refermée, la scène se replie. Fondus enchaînés propres, version statique si « Réduire les animations ».
+
 ## 1.17.0 (build 23)
 - Modèle hybride MG EHS 2021 : EV forcé (100 % électrique, 20 kWh/100 km à 70 km/h, ajusté par la vitesse), Hybride auto selon la vitesse lissée (ville 65 % élec. / 11 kWh + 2,5 L, route 20 % / 3,5 kWh + 5,8 L, autoroute 5 % / 1 kWh + 7,8 L), hybride simple sous le tampon BMS de 15 % (6,5 L en ville/route, 8,5 L autoroute, sans baisse de batterie).
 - Vitesse GPS lissée par moyenne mobile exponentielle. Trajet : répartition Électrique / Essence en direct, kWh/100 et L/100, paliers.

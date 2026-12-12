@@ -215,7 +215,7 @@ struct HomeView: View {
                 detail = "Charge complète en ≈ " + hoursMinutes(store.chargeMinutes(from: soc, to: 100, kw: kw)) + " à " + f1(kw) + " kW"
             }
         }
-        return HStack(spacing: 22) {
+        let top = HStack(spacing: 22) {
             ZStack {
                 RingGauge(value: soc / 100, tint: tint, lineWidth: 14)
                 VStack(spacing: -2) {
@@ -250,10 +250,16 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
         }
+        return VStack(spacing: 8) {
+            top
+            ChargeCarView(charging: charging, kW: store.data.charge?.powerKW ?? store.plugKW, soc: soc)
+        }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 30)
+        .animation(.spring(response: 0.55, dampingFraction: 0.88), value: charging)
     }
+
 
     private var emptyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
