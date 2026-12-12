@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.15.0 (build 21)
+- Widget moyen et grand : boutons « Démarrer » (trajet) et « Je me gare », stationnement (adresse, heure), prochain entretien, litres, compteur, autonomie totale. Les boutons ouvrent l'app et lancent l'action (liens mgehs://start et mgehs://park). Le petit format reste celui de CarPlay.
+
 ## 1.14.0 (build 20)
 - Widget « Batterie MG EHS » (petit format) : niveau, autonomie électrique et carburant, ou temps restant pendant la charge. À ajouter sur l'écran d'accueil, l'écran verrouillé ou CarPlay (iOS 27 : Réglages > Général > CarPlay > ta voiture > Widgets). Les données passent par un App Group ; si l'installation ne le permet pas, le widget affiche « Ouvre MG EHS ».
 

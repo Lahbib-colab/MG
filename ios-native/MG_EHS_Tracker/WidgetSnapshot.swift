@@ -9,6 +9,14 @@ struct WidgetSnapshot: Codable, Equatable {
     var charging: Bool
     var chargeEnd: Date?       // heure de fin de charge estimée
     var updated: Date
+    var tripActive: Bool? = nil
+    var fuelLiters: Double? = nil
+    var odo: Double? = nil
+    var parkAddress: String? = nil
+    var parkDate: Date? = nil
+    var maintTitle: String? = nil      // prochain entretien
+    var maintDetail: String? = nil     // « dans 850 km · 3 mois »
+    var maintUrgent: Bool? = nil
 
     static let group = "group.com.lahbib.mgehstracker"
     private static let key = "mg_widget_snapshot_v1"

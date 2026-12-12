@@ -11,6 +11,15 @@ struct MGEHSApp: App {
             RootTabView()
                 .environmentObject(store)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
+                .onOpenURL { url in
+                    // Boutons du widget : mgehs://start (démarrer un trajet) et mgehs://park (je me gare).
+                    guard url.scheme == "mgehs" else { return }
+                    switch url.host {
+                    case "start": store.startTrip()
+                    case "park": store.park()
+                    default: break
+                    }
+                }
                 .preferredColorScheme(store.data.settings.appearance.colorScheme)
                 .environment(\.deepBlack, store.data.settings.appearance == .deepBlack)
                 .animation(.easeInOut(duration: 0.35), value: store.data.settings.appearance)
