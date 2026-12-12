@@ -223,7 +223,8 @@ final class AppStore: ObservableObject {
         return HybridModel.combinedRangeKm(mode: data.settings.driveMode, soc: s, liters: fuelLiters,
                                            evKm100: data.settings.evKm100, kRange: data.calib.kRange,
                                            kFuel: data.calib.kFuel ?? 1.0, kmh: kmh,
-                                           evFactor: trip?.emaFactor ?? 1.0, fuelConsL100: data.settings.fuelConsL100)
+                                           evFactor: trip?.emaFactor ?? 1.0, fuelConsL100: data.settings.fuelConsL100,
+                                           kHyb: data.calib.kHyb ?? 1.0)
     }
 
     var maxFuelKm: Double { data.settings.tankL / data.settings.fuelConsL100 * 100 }
@@ -390,7 +391,11 @@ final class AppStore: ObservableObject {
                 let obsDrop = from - soc
                 if estDrop >= 5 && obsDrop > 0.5 {
                     cal.addResidual(abs(estDrop / obsDrop - 1))
-                    cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: estDrop / obsDrop, lower: 0.7, upper: 1.3)
+                    if data.settings.driveMode == .hybrid {
+                        cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obsDrop / estDrop, lower: 0.4, upper: 2.5)
+                    } else {
+                        cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: estDrop / obsDrop, lower: 0.7, upper: 1.3)
+                    }
                     learned = true
                 }
             } else if last.mode == "Recharge" {
@@ -420,6 +425,25 @@ final class AppStore: ObservableObject {
                 cal.samples += 1
             }
         }
+        // Correction manuelle PENDANT un trajet : on compare au niveau estimé par le modèle (hybride ou EV), on calibre,
+        // puis on recale immédiatement le trajet sur la valeur saisie (autonomie, répartition et activité en direct suivent).
+        if var t = trip, mode != "Relevé carburant" {
+            let base = t.socCal ?? t.socStart
+            let estDrop = base - t.socEst, obsDrop = base - soc
+            if estDrop >= 3 && obsDrop >= 0.5 {
+                cal.addResidual(abs(estDrop / obsDrop - 1))
+                if data.settings.driveMode == .hybrid && t.socEst > HybridModel.bmsPct {
+                    cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obsDrop / estDrop, lower: 0.4, upper: 2.5)
+                } else {
+                    cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: estDrop / obsDrop, lower: 0.7, upper: 1.3)
+                }
+                learned = true
+            }
+            t.socEst = soc
+            t.socCal = soc
+            trip = t
+        }
+        if fuelKm != nil, var t = trip { t.litersUsed = 0; trip = t }   // nouveau repère carburant : on repart de la valeur saisie
         if learned { cal.samples += 1 }
         data.calib = cal
         if let r = pendingRef { addChargeRef(r); pendingRef = nil }
@@ -432,6 +456,8 @@ final class AppStore: ObservableObject {
         }
         hapticOK += 1
         checkAlerts()
+        syncDriveActivity(force: true)   // autonomie, répartition et activité en direct suivent la correction
+        publishWidget(force: true)
     }
 
     func deleteReading(_ id: UUID) { data.readings.removeAll { $0.id == id } }
@@ -519,7 +545,7 @@ final class AppStore: ObservableObject {
             t.bins[DriveAnalysis.binIndex(kmh)] += deltaKm
             // Modèle hybride : consommations selon le mode, le niveau de batterie et la vitesse lissée.
             let v = t.emaKmh > 0 ? t.emaKmh : kmh
-            let r = HybridModel.rates(mode: data.settings.driveMode, soc: t.socEst, kmh: v, evFactor: t.emaFactor)
+            let r = HybridModel.rates(mode: data.settings.driveMode, soc: t.socEst, kmh: v, evFactor: t.emaFactor, kHyb: data.calib.kHyb ?? 1.0)
             t.liveKWh100 = r.kWh100; t.liveL100 = r.l100; t.liveElecShare = r.elecShare
             if r.kWh100 > 0 {
                 let kmPerPct = data.settings.evKm100 * data.calib.kRange / (100 - HybridModel.bmsPct)
