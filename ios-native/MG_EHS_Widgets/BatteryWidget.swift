@@ -52,7 +52,7 @@ struct BatteryWidgetView: View {
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "car.fill").font(.title2).foregroundStyle(.cyan)
-                if WidgetSnapshot.groupAvailable {
+                if WidgetSnapshot.sharingAvailable {
                     Text("Ouvre MG EHS").font(.caption.weight(.semibold)).foregroundStyle(.white)
                     Text("pour afficher la batterie").font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 } else {

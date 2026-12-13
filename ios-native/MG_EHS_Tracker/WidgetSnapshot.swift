@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// Instantané des données partagé entre l'app et le widget (compilé dans l'app ET dans l'extension).
 /// Transmis via un App Group ; si le groupe est indisponible (installation sans App Group), le widget affiche « Ouvre l'app ».
@@ -28,10 +29,68 @@ struct WidgetSnapshot: Codable, Equatable {
     static var groupAvailable: Bool {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil
     }
+
+    // MARK: Repli Trousseau partagé (sans App Group)
+    // Un compte Apple gratuit n'accorde pas toujours l'App Group, mais ses profils portent en général le groupe de trousseau
+    // « ÉQUIPE.* » : l'app et le widget (même équipe) peuvent alors partager un élément de Trousseau.
+    private static let kcService = "mgehs.widget.snapshot"
+
+    /// Groupe de trousseau partagé « ÉQUIPE.mgehs.shared », déduit du groupe d'accès par défaut de ce processus.
+    private static var sharedKeychainGroup: String? {
+        let probe: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: "mgehs.probe",
+                                    kSecAttrAccount as String: "probe",
+                                    kSecReturnAttributes as String: true]
+        var out: AnyObject?
+        var st = SecItemCopyMatching(probe as CFDictionary, &out)
+        if st == errSecItemNotFound {
+            var add = probe; add.removeValue(forKey: kSecReturnAttributes as String)
+            add[kSecValueData as String] = Data([1])
+            _ = SecItemAdd(add as CFDictionary, nil)
+            st = SecItemCopyMatching(probe as CFDictionary, &out)
+        }
+        guard st == errSecSuccess, let a = out as? [String: Any], let g = a[kSecAttrAccessGroup as String] as? String,
+              let team = g.split(separator: ".").first, !team.isEmpty else { return nil }
+        return String(team) + ".mgehs.shared"
+    }
+
+    private static func kcQuery() -> [String: Any]? {
+        guard let g = sharedKeychainGroup else { return nil }
+        return [kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: kcService,
+                kSecAttrAccount as String: "snapshot",
+                kSecAttrAccessGroup as String: g]
+    }
+
+    private static func kcSave(_ d: Data) -> Bool {
+        guard var q = kcQuery() else { return false }
+        SecItemDelete(q as CFDictionary)
+        q[kSecValueData as String] = d
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    private static func kcLoad() -> Data? {
+        guard var q = kcQuery() else { return nil }
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
+    }
+
+    /// Vrai si le Trousseau partagé est utilisable (écriture puis relecture).
+    static var keychainAvailable: Bool {
+        let d: Data = kcLoad() ?? Data("{}".utf8)
+        return kcSave(d)
+    }
+
+    /// Mode de partage réellement utilisé.
+    static var sharingAvailable: Bool { groupAvailable || keychainAvailable }
     private static let key = "mg_widget_snapshot_v1"
 
     static func load() -> WidgetSnapshot? {
-        guard let d = UserDefaults(suiteName: group)?.data(forKey: key) else { return nil }
+        guard let d = UserDefaults(suiteName: group)?.data(forKey: key) ?? kcLoad() else { return nil }
         let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
         return try? dec.decode(WidgetSnapshot.self, from: d)
     }
@@ -40,5 +99,6 @@ struct WidgetSnapshot: Codable, Equatable {
         let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
         guard let d = try? enc.encode(self) else { return }
         UserDefaults(suiteName: Self.group)?.set(d, forKey: Self.key)
+        if !Self.groupAvailable { _ = Self.kcSave(d) }
     }
 }
