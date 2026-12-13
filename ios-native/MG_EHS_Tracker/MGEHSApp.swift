@@ -67,7 +67,7 @@ struct RootTabView: View {
             }
             Button("Ignorer", role: .cancel) { backup.restoreOffer = nil }
         } message: {
-            Text("Une sauvegarde du \((backup.restoreOffer ?? Date()).formatted(date: .abbreviated, time: .shortened)) existe dans ton dossier cloud, et l’app est vide. La restaurer ?")
+            Text("Une sauvegarde du \((backup.restoreOffer ?? Date()).formatted(date: .abbreviated, time: .shortened)) existe (Trousseau iCloud ou dossier iCloud Drive), et l’app est vide. La restaurer ?")
         }
     }
 }

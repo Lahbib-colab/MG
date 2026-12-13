@@ -87,7 +87,7 @@ struct WalletCard: Codable, Identifiable, Equatable {
 enum WalletSide: String { case front, back }
 
 enum WalletImages {
-    private static var dir: URL {
+    static var dir: URL {
         let d = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Wallet", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
