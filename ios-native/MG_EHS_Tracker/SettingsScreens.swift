@@ -23,7 +23,7 @@ struct ParkingTripScreen: View {
             parkingSection
             tripSection
         }
-        .settingsScreen("Stationnement et trajet")
+        .settingsScreen("Stationnement et trajets")
     }
 
     private var parkingSection: some View {
@@ -82,6 +82,11 @@ struct ParkingTripScreen: View {
                         .font(.subheadline.weight(.semibold))
                     Text("moy. \(f0(tr.avgKmh)) km/h · max \(f0(tr.maxKmh)) km/h · batterie \(f0(tr.socStart)) → \(f0(tr.socEnd)) %")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if store.data.trips.count > 0 {
+                NavigationLink { TripsView() } label: {
+                    Label("Tous les trajets suivis (\(store.data.trips.count))", systemImage: "road.lanes")
                 }
             }
         }

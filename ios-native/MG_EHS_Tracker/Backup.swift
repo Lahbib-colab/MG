@@ -348,9 +348,6 @@ struct BackupView: View {
                 Section {
                     Toggle("Sauvegarde automatique", isOn: $backup.auto)
                     Toggle("Inclure les cartes du Wallet (images)", isOn: $backup.includeWallet)
-                    LabeledContent("Dernière sauvegarde",
-                                   value: backup.lastBackup.map { $0.formatted(date: .abbreviated, time: .shortened) } ?? "Aucune")
-                    Button { backup.backupNow() } label: { Label("Sauvegarder maintenant", systemImage: "arrow.up.circle.fill") }
                     Button { confirmRestore = true } label: { Label("Restaurer la dernière sauvegarde", systemImage: "arrow.down.circle.fill") }
                     Button("Ne plus utiliser ce dossier", role: .destructive) { backup.forget() }
                 } footer: {

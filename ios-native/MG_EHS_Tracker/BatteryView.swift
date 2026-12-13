@@ -15,7 +15,6 @@ struct BatteryView: View {
                         chargeCard(now: ctx.date)
                         SmartChargeCard()
                         sourceCard
-                        curveCard(now: ctx.date)
                         SavingsCard()
                         adjustCard
                         readingsCard
@@ -138,36 +137,6 @@ struct BatteryView: View {
 
     private func binding<T>(_ kp: WritableKeyPath<VehicleSettings, T>) -> Binding<T> {
         Binding(get: { store.data.settings[keyPath: kp] }, set: { store.data.settings[keyPath: kp] = $0; store.syncPreset() })
-    }
-
-    // MARK: Courbe
-
-    private func curveCard(now: Date) -> some View {
-        let c = store.data.charge
-        let start = c?.soc0 ?? (store.socNow(now) ?? 0)
-        let p = store.chargeParams(kw: c?.powerKW)
-        let pts = BatteryEstimator.curve(from: start, to: 100, p)
-        let elapsed = c.map { now.timeIntervalSince($0.start) / 60 }
-        return GlassCard(title: "Courbe de recharge", subtitle: "\(f0(start)) → 100 %") {
-            Chart {
-                ForEach(pts) { pt in
-                    AreaMark(x: .value("Minutes", pt.minute), y: .value("Batterie", pt.soc)).interpolationMethod(.catmullRom)
-                        .foregroundStyle(LinearGradient(colors: [Color.cyan.opacity(0.35), Color.cyan.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                    LineMark(x: .value("Minutes", pt.minute), y: .value("Batterie", pt.soc)).interpolationMethod(.catmullRom)
-                        .foregroundStyle(Color.cyan)
-                        .lineStyle(StrokeStyle(lineWidth: 2.5))
-                }
-                if let e = elapsed {
-                    RuleMark(x: .value("Maintenant", e))
-                        .foregroundStyle(Color.green)
-                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
-                }
-            }
-            .chartYScale(domain: 0...100)
-            .chartYAxisLabel("%")
-            .chartXAxisLabel("minutes")
-            .frame(height: 180)
-        }
     }
 
     // MARK: Ajustement manuel
