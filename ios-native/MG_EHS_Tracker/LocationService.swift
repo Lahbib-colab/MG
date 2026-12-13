@@ -19,7 +19,7 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBest
         manager.activityType = .automotiveNavigation
-        manager.distanceFilter = 5
+        manager.distanceFilter = kCLDistanceFilterNone   // mises à jour continues : vitesse et autonomie sans retard
         manager.pausesLocationUpdatesAutomatically = false
         authorization = manager.authorizationStatus
     }
