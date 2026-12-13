@@ -29,8 +29,8 @@ struct VehicleView: View {
                 VStack(spacing: 22) {
                     header
                     group("Ma voiture") {
-                        MoreRow(icon: "mappin.and.ellipse", tint: .red, title: "Stationnement et trajet",
-                                subtitle: store.data.parking != nil ? "Voiture garée · position enregistrée" : (store.trip != nil ? "Trajet GPS en cours" : "Où est ma voiture ?")) { ParkingTripScreen() }
+                        MoreRow(icon: "mappin.and.ellipse", tint: .red, title: "Stationnement et trajets",
+                                subtitle: store.data.parking != nil ? "Voiture garée · position enregistrée" : (store.trip != nil ? "Trajet GPS en cours" : "\(store.data.trips.count) trajet\(store.data.trips.count > 1 ? "s" : "") suivi\(store.data.trips.count > 1 ? "s" : "")")) { ParkingTripScreen() }
                         MoreRow(icon: "speedometer", tint: .teal, title: "Analyse de conduite",
                                 subtitle: driveSummary) { DriveView() }
                         MoreRow(icon: "point.topleft.down.curvedto.point.bottomright.up", tint: .mint, title: "Itinéraires",
@@ -43,10 +43,6 @@ struct VehicleView: View {
                                 subtitle: "\(store.data.invoices.count) facture\(store.data.invoices.count > 1 ? "s" : "") enregistrée\(store.data.invoices.count > 1 ? "s" : "")") { InvoicesView() }
                         MoreRow(icon: "wallet.pass.fill", tint: .blue, title: "Wallet",
                                 subtitle: walletSummary) { WalletView() }
-                        MoreRow(icon: "road.lanes", tint: .indigo, title: "Trajets suivis",
-                                subtitle: "\(store.data.trips.count) trajet\(store.data.trips.count > 1 ? "s" : "")") { TripsView() }
-                        MoreRow(icon: "bolt.batteryblock.fill", tint: .green, title: "Historique des recharges",
-                                subtitle: "\(store.data.chargeLog.count) recharge\(store.data.chargeLog.count > 1 ? "s" : "")") { ChargeLogView() }
                     }
                     group("Réglages") {
                         MoreRow(icon: "bell.badge.fill", tint: .orange, title: "Notifications, sons et vibreur",
