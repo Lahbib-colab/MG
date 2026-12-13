@@ -203,7 +203,7 @@ struct BatteryView: View {
     // MARK: Relevés
 
     private var readingsCard: some View {
-        let list = store.data.readings.sorted { $0.date > $1.date }.prefix(12)
+        let list = store.data.readings.sorted { $0.date > $1.date }.prefix(5)
         return GlassCard(title: "Relevés", subtitle: "\(store.data.readings.count)") {
             if list.isEmpty {
                 Text("Aucun relevé pour l’instant.").foregroundStyle(.secondary)
@@ -222,6 +222,11 @@ struct BatteryView: View {
                         .accessibilityLabel("Supprimer ce relevé")
                 }
                 Divider()
+            }
+            let hidden = store.data.readings.count - list.count
+            if hidden > 0 {
+                Text("\(hidden) relevé\(hidden > 1 ? "s" : "") plus ancien\(hidden > 1 ? "s" : "") conservé\(hidden > 1 ? "s" : "") en mémoire (utilisés pour le calibrage et les statistiques).")
+                    .font(.caption2).foregroundStyle(.secondary)
             }
         }
     }
