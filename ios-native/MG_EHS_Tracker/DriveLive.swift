@@ -1,7 +1,7 @@
 import Foundation
 import ActivityKit
 
-/// Démarre, met à jour (au plus toutes les 8 s) et termine l'activité en direct du trajet.
+/// Démarre, met à jour (au plus toutes les 3 s) et termine l'activité en direct du trajet.
 enum DriveLive {
     private static var lastUpdate = Date.distantPast
 
@@ -13,7 +13,7 @@ enum DriveLive {
             return
         }
         let now = Date()
-        if !force && now.timeIntervalSince(lastUpdate) < 8 { return }
+        if !force && now.timeIntervalSince(lastUpdate) < 3 { return }
         lastUpdate = now
         Task {
             let content = ActivityContent(state: state, staleDate: now.addingTimeInterval(180))
