@@ -45,6 +45,8 @@
 	<string>Face ID protège l’affichage de tes documents (permis, carte grise).</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La caméra sert à scanner tes factures d’entretien et de carburant. L’image est lue sur ton iPhone et n’est jamais envoyée.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Enregistre l’image de ta carte (permis, carte grise) dans Photos pour la charger dans Apple Wallet.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MG EHS utilise ta position pour mesurer la vitesse et la distance de tes trajets, estimer l’autonomie restante et mémoriser où la voiture est garée.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
