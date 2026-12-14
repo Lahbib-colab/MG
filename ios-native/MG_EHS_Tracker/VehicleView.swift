@@ -83,6 +83,7 @@ struct VehicleView: View {
         HStack(spacing: 14) {
             Image("CarHero")
                 .resizable().scaledToFit()
+                .carHeadlights()
                 .frame(width: 92, height: 58)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
