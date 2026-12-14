@@ -16,7 +16,8 @@ extension AppStore {
             }
         }
         let fc = RoutePlanner.forecast(routes: routes, soc: socNow() ?? 0, evKm100: data.settings.evKm100,
-                                       kRange: data.calib.kRange, scenario: scenario, winterPct: 20)
+                                       kRange: data.calib.kRange, scenario: scenario, winterPct: 20,
+                                       chargeDays: ChargeDays.parse(UserDefaults.standard.string(forKey: ChargeDays.key) ?? "1,2,3,4,5"))
         return (fc, fromRoutes)
     }
 }
@@ -25,6 +26,7 @@ extension AppStore {
 struct WeekForecastCard: View {
     @EnvironmentObject var store: AppStore
     @AppStorage("rt_scenario") private var scenarioRaw = RechargeScenario.nightly.rawValue
+    @AppStorage(ChargeDays.key) private var chargeDaysRaw = "1,2,3,4,5"
 
     private var scenario: RechargeScenario { RechargeScenario(rawValue: scenarioRaw) ?? .nightly }
 
@@ -61,6 +63,7 @@ struct WeekForecastCard: View {
                 }
                 .pickerStyle(.menu)
                 .font(.footnote)
+                if scenario == .custom { ChargeDaysPicker(raw: $chargeDaysRaw) }
                 if let f = fc.first(where: { $0.short }) {
                     Label("Batterie insuffisante dès \(RoutePlanner.dayNames[RoutePlanner.weekday(f.date) - 1]) : recharge conseillée.",
                           systemImage: "exclamationmark.triangle.fill")

@@ -59,12 +59,13 @@ struct SavedRoute: Codable, Identifiable, Equatable {
 }
 
 enum RechargeScenario: String, CaseIterable, Identifiable {
-    case nightly, weekend, never
+    case nightly, weekend, custom, never
     var id: String { rawValue }
     var label: String {
         switch self {
         case .nightly: return "Chaque soir"
         case .weekend: return "Week-end"
+        case .custom: return "Jours choisis"
         case .never: return "Jamais"
         }
     }
@@ -76,6 +77,40 @@ struct DayForecast: Identifiable {
     var km: Double
     var socEnd: Double
     var short: Bool
+}
+
+/// Jours de charge choisis (1 = lundi … 7 = dimanche), mémorisés sous forme « 1,3,5 ».
+enum ChargeDays {
+    static let key = "rt_charge_days"
+    static func parse(_ s: String) -> Set<Int> { Set(s.split(separator: ",").compactMap { Int($0) }.filter { (1...7).contains($0) }) }
+    static func string(_ d: Set<Int>) -> String { d.sorted().map(String.init).joined(separator: ",") }
+}
+
+/// Sélecteur L M M J V S D : le soir de ces jours, la voiture est rechargée à 100 %.
+struct ChargeDaysPicker: View {
+    @Binding var raw: String
+    var body: some View {
+        let sel = ChargeDays.parse(raw)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Je recharge le soir de :").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                ForEach(1...7, id: \.self) { d in
+                    Button {
+                        var n = sel
+                        if n.contains(d) { n.remove(d) } else { n.insert(d) }
+                        raw = ChargeDays.string(n)
+                    } label: {
+                        Text(RoutePlanner.dayLetters[d - 1])
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(sel.contains(d) ? Color.cyan : Color.primary.opacity(0.08), in: Circle())
+                            .foregroundStyle(sel.contains(d) ? Color.black : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
 }
 
 enum RoutePlanner {
@@ -91,7 +126,7 @@ enum RoutePlanner {
     }
 
     static func forecast(routes: [SavedRoute], soc: Double, evKm100: Double, kRange: Double,
-                         scenario: RechargeScenario, winterPct: Double) -> [DayForecast] {
+                         scenario: RechargeScenario, winterPct: Double, chargeDays: Set<Int> = []) -> [DayForecast] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         let winter = isWinter() ? (1 - winterPct / 100) : 1
@@ -108,6 +143,7 @@ enum RoutePlanner {
             switch scenario {
             case .nightly: level = 100
             case .weekend: if wd >= 6 { level = 100 } else { level = max(HybridModel.bmsPct, level) }
+            case .custom: if chargeDays.contains(wd) { level = 100 } else { level = max(HybridModel.bmsPct, level) }
             case .never: level = max(HybridModel.bmsPct, level)
             }
         }
@@ -137,6 +173,7 @@ enum RoutePlanner {
 struct RoutesView: View {
     @EnvironmentObject var store: AppStore
     @AppStorage("rt_scenario") private var scenarioRaw = RechargeScenario.nightly.rawValue
+    @AppStorage(ChargeDays.key) private var chargeDaysRaw = "1,2,3,4,5"
     @State private var editing: SavedRoute? = nil
     @State private var adding = false
 
@@ -146,7 +183,8 @@ struct RoutesView: View {
         let routes = store.data.routes
         let soc = store.socNow() ?? 0
         let fc = RoutePlanner.forecast(routes: routes, soc: soc, evKm100: store.settings.evKm100,
-                                       kRange: store.data.calib.kRange, scenario: scenario, winterPct: 20)
+                                       kRange: store.data.calib.kRange, scenario: scenario, winterPct: 20,
+                                       chargeDays: ChargeDays.parse(chargeDaysRaw))
         ScrollView {
             VStack(spacing: 14) {
                 if routes.isEmpty {
@@ -161,6 +199,7 @@ struct RoutesView: View {
                             ForEach(RechargeScenario.allCases) { Text($0.label).tag($0.rawValue) }
                         }
                         .pickerStyle(.segmented)
+                        if scenario == .custom { ChargeDaysPicker(raw: $chargeDaysRaw) }
                         Chart(fc) { d in
                             BarMark(x: .value("Jour", d.date, unit: .day), y: .value("Batterie", d.socEnd))
                                 .foregroundStyle(d.short ? Color.red.gradient : Color.cyan.gradient)

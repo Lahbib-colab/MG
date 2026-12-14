@@ -149,7 +149,7 @@ final class BackupService: ObservableObject {
 
     static let prefsName = "MG_EHS_Tracker_prefs.json"
     static let walletDir = "MG_EHS_Tracker_Wallet"
-    private static let prefKeys = ["rt_scenario"]
+    private static let prefKeys = ["rt_scenario", "rt_charge_days"]
 
     private static func collectPrefs() -> [String: Any] {
         var o: [String: Any] = [:]
