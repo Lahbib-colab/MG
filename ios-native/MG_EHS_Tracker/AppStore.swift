@@ -25,6 +25,7 @@ final class AppStore: ObservableObject {
         data = AppStore.load(from: fileURL)
         seedChargeRefsIfNeeded()
         migrateRange50()
+        migrateRange50b()
         DispatchQueue.main.async { [weak self] in self?.syncLiveActivity() }
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
@@ -54,6 +55,8 @@ final class AppStore: ObservableObject {
     }
 
     private func persist() {
+        // 100 % de batterie = « Autonomie électrique à 100 % » (réglage, 50 km par défaut) : le calibrage ne le modifie plus.
+        if data.calib.kRange != 1.0 { data.calib.kRange = 1.0 }
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -245,6 +248,16 @@ final class AppStore: ObservableObject {
     }
 
     /// Correction unique : 100 % de batterie = 50 km d'autonomie électrique (réglage et coefficient remis à neuf).
+    /// 1.24.1 : 100 % = 50 km exactement (le calibrage avait fait dériver l'autonomie à 54 km).
+    private func migrateRange50b() {
+        let key = "mg_migr_range50b"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        data.settings.evKm100 = 50
+        data.calib.kRange = 1.0
+        persist()
+    }
+
     private func migrateRange50() {
         let key = "mg_migr_range50"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
