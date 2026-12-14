@@ -214,6 +214,8 @@ struct RingGauge: View {
     var value: Double
     var tint: [Color]
     var lineWidth: CGFloat = 18
+    /// Pas d'animation au premier affichage : l'anneau apparaît directement à sa valeur (jamais « ouvert » à 100 %).
+    @State private var animated = false
 
     /// Anneau plein : couleur unie (pas de couture visible à 12 h) ; sinon dégradé qui suit l'arc.
     private var ringStyle: AnyShapeStyle {
@@ -227,13 +229,14 @@ struct RingGauge: View {
             Circle().stroke(Color.primary.opacity(0.09), lineWidth: lineWidth)
             if value > 0.004 {
                 Circle()
-                    .trim(from: 0, to: CGFloat(min(1, value)))
+                    .trim(from: 0, to: value >= 0.995 ? 1 : CGFloat(min(1, value)))
                     .stroke(ringStyle, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .shadow(color: (tint.last ?? .cyan).opacity(0.55), radius: 10)
-                    .animation(.spring(response: 0.8, dampingFraction: 0.85), value: value)
+                    .animation(animated ? .spring(response: 0.8, dampingFraction: 0.85) : nil, value: value)
             }
         }
+        .onAppear { DispatchQueue.main.async { animated = true } }
     }
 }
 
