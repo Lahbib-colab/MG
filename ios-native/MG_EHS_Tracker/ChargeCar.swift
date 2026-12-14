@@ -27,6 +27,7 @@ struct ChargeCarView: View {
                 Image("CarHero")
                     .resizable()
                     .scaledToFit()
+                    .carHeadlights()
                     .frame(maxWidth: .infinity)
                     .shadow(color: .black.opacity(0.4), radius: 14, y: 10)
                     .transition(.asymmetric(
@@ -154,4 +155,68 @@ private struct EnergyStatic: View {
                 .blur(radius: 4)
         }
     }
+}
+
+// MARK: - Phares allumés en mode nuit
+
+/// En mode sombre (nuit, Noir profond), les phares et antibrouillards de la voiture s'allument avec un léger fondu.
+struct CarHeadlights: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var on = false
+
+    /// Image de la voiture : 1140 × 634 ; positions des feux en pixels de cette image.
+    private static let ratio: CGFloat = 1140.0 / 634.0
+    private static let lamps: [(x: CGFloat, y: CGFloat, r: CGFloat, a: Double)] = [
+        (668, 252, 95, 1.0),      // phare avant gauche (côté visible)
+        (1083, 252, 40, 0.8),     // phare avant droit (en retrait)
+        (692, 396, 42, 0.7),      // antibrouillard gauche
+        (1100, 378, 30, 0.6)      // antibrouillard droit
+    ]
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                GeometryReader { g in
+                    // Zone réellement occupée par l'image (aspect « fit »).
+                    let w = min(g.size.width, g.size.height * Self.ratio)
+                    let h = w / Self.ratio
+                    let ox = (g.size.width - w) / 2, oy = (g.size.height - h) / 2
+                    let k = w / 1140
+                    ZStack(alignment: .topLeading) {
+                        ForEach(Array(Self.lamps.enumerated()), id: \.offset) { _, l in
+                            let d = l.r * 2 * k
+                            Circle()
+                                .fill(RadialGradient(colors: [Color(red: 0.96, green: 0.98, blue: 1.0).opacity(0.95 * l.a),
+                                                              Color(red: 0.75, green: 0.88, blue: 1.0).opacity(0.45 * l.a),
+                                                              .clear],
+                                                     center: .center, startRadius: 0, endRadius: l.r * k))
+                                .frame(width: d, height: d)
+                                .position(x: ox + l.x * k, y: oy + l.y * k)
+                                .blendMode(.plusLighter)
+                        }
+                        // Faisceau : lueur douce qui s'étend vers l'avant de la voiture.
+                        Ellipse()
+                            .fill(RadialGradient(colors: [Color(red: 0.85, green: 0.93, blue: 1.0).opacity(0.28), .clear],
+                                                 center: .center, startRadius: 0, endRadius: 150 * k))
+                            .frame(width: 300 * k, height: 130 * k)
+                            .position(x: ox + 800 * k, y: oy + 275 * k)
+                            .blendMode(.plusLighter)
+                    }
+                    .opacity(on ? 1 : 0)
+                }
+                .allowsHitTesting(false)
+            }
+            .onAppear { set(scheme == .dark) }
+            .onChange(of: scheme) { _, s in set(s == .dark) }
+    }
+
+    private func set(_ dark: Bool) {
+        if reduceMotion { on = dark; return }
+        withAnimation(.easeInOut(duration: 0.9).delay(dark ? 0.25 : 0)) { on = dark }
+    }
+}
+
+extension View {
+    func carHeadlights() -> some View { modifier(CarHeadlights()) }
 }
