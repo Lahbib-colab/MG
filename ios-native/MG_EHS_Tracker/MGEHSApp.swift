@@ -38,6 +38,10 @@ struct MGEHSApp: App {
 struct RootTabView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var backup = BackupService.shared
+    @State private var width: CGFloat = 0
+
+    /// En paysage, le contenu des écrans garde une largeur lisible (≈ 720 pt) et reste centré.
+    private var sideMargin: CGFloat { max(0, (width - 720) / 2) }
 
     var body: some View {
         TabView {
@@ -57,6 +61,12 @@ struct RootTabView: View {
                 .screenEntrance()
                 .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
         }
+        .contentMargins(.horizontal, sideMargin, for: .scrollContent)
+        .background(GeometryReader { g in
+            Color.clear
+                .onAppear { width = g.size.width }
+                .onChange(of: g.size.width) { _, w in width = w }
+        })
         .sensoryFeedback(.success, trigger: store.hapticOK)
         .sensoryFeedback(.warning, trigger: store.hapticWarn)
         .onAppear { backup.checkRestoreOffer() }

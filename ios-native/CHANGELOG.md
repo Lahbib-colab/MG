@@ -3,6 +3,54 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.26.0 (build 40)
+- Mode paysage : l'app pivote maintenant quand tu inclines l'iPhone (portrait et paysage). En paysage, le contenu des écrans garde une largeur lisible, centrée.
+
+## 1.25.0 (build 39)
+- Mode nuit : sur l'image de la voiture (Accueil et Plus), les phares et antibrouillards s'allument avec un fondu doux en apparence sombre (mode sombre ou Noir profond). Effet visuel uniquement.
+
+## 1.24.3 (build 38)
+- Diagnostic Widget : affiche la version installée et le détail du Trousseau partagé (équipe, code d'erreur).
+
+## 1.24.2 (build 37)
+- Anneau de batterie : toujours fermé à 100 % (plus d'animation de remplissage capturée à mi-course au lancement).
+
+## 1.24.1 (build 36)
+- Autonomie électrique : à 100 % de batterie elle vaut exactement le réglage « Autonomie électrique à 100 % » (50 km). Le calibrage ne modifie plus ce coefficient.
+
+## 1.24.0 (build 35)
+- Prévision : recharge « Jours choisis » avec sélecteur L M M J V S D (batterie à 100 % le soir des jours cochés).
+
+## 1.23.0 (build 34)
+- Itinéraires : trajets multi-étapes (A → B → C…), adresses Apple Plans, mini-carte avec tracé, calcul par tronçon (MKDirections), estimation énergétique, « Lancer dans Plans ». Migration automatique des anciens itinéraires.
+
+## 1.22.1 (build 33)
+- Autonomie électrique à basse vitesse alignée sur la voiture ; GPS en continu et Live Activity toutes les 3 s (moins de latence).
+
+## 1.22.0 (build 32)
+- Wallet : lecture des données des scans (permis, carte grise) et carte exportable propre pour Wallet > Créer un pass, avec mention « Copie personnelle ».
+
+## 1.21.0 (build 31)
+- Nettoyage : courbe de recharge supprimée, « Trajets suivis » fusionné dans « Stationnement et trajets », doublons retirés.
+
+## 1.20.2 (build 30)
+- Batterie > Relevés : seuls les 5 derniers sont affichés, les autres restent en mémoire.
+
+## 1.20.1 (build 29)
+- Widget : repli par Trousseau partagé quand l'App Group n'est pas accordé.
+
+## 1.20.0 (build 28)
+- Sauvegarde iCloud automatique par le Trousseau, Wallet et préférences dans le dossier iCloud Drive, restauration proposée à la réinstallation.
+
+## 1.19.1 (build 27)
+- Widget : lecture de l'App Group via ALTAppGroups (SideStore / AltStore) et diagnostic dans Sauvegarde et données.
+
+## 1.19.0 (build 26)
+- Correction manuelle en trajet : prise en compte immédiate et calibrage du mode hybride.
+
+## 1.18.1 (build 25)
+- L'animation de charge remplace l'image de la voiture de l'accueil.
+
 ## 1.18.0 (build 24)
 - Accueil, carte Batterie : à la mise en charge, la voiture de profil apparaît en douceur, la trappe s'ouvre, le câble se branche puis s'anime (impulsions d'énergie vers la prise, halo qui respire). Au débranchement : câble retiré, trappe refermée, la scène se replie. Fondus enchaînés propres, version statique si « Réduire les animations ».
 
