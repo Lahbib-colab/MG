@@ -85,6 +85,18 @@ struct WidgetSnapshot: Codable, Equatable {
         return kcSave(d)
     }
 
+    /// Détail technique du Trousseau partagé, affiché dans le diagnostic (groupe tenté et code d'erreur).
+    static var keychainDiagnostic: String {
+        guard let g = sharedKeychainGroup else { return "Trousseau : groupe d'accès introuvable." }
+        guard var q = kcQuery() else { return "Trousseau : requête impossible." }
+        SecItemDelete(q as CFDictionary)
+        q[kSecValueData as String] = Data("test".utf8)
+        let st = SecItemAdd(q as CFDictionary, nil)
+        SecItemDelete(kcQuery()! as CFDictionary)
+        let team = g.split(separator: ".").first.map(String.init) ?? "?"
+        return "Trousseau : équipe \(team), code \(st)" + (st == errSecSuccess ? " (OK)" : st == -34018 ? " (droit manquant : installation sans Trousseau partagé)" : "")
+    }
+
     /// Mode de partage réellement utilisé.
     static var sharingAvailable: Bool { groupAvailable || keychainAvailable }
     private static let key = "mg_widget_snapshot_v1"

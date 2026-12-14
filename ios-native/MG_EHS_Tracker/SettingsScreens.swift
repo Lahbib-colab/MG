@@ -237,6 +237,8 @@ struct DataScreen: View {
                 .foregroundStyle(ok ? Color.green : Color.orange)
             Text(WidgetSnapshot.group).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             Button { store.publishWidget(force: true) } label: { Label("Mettre à jour le widget maintenant", systemImage: "arrow.clockwise") }
+            Text(WidgetSnapshot.keychainDiagnostic + " · version " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"))
+                .font(.caption).foregroundStyle(.secondary)
         } header: { Text("Widget") } footer: {
             Text(grp ? "Le widget lit ses données dans ce groupe partagé." : ok ? "Pas d'App Group avec ton installation : l'app et le widget échangent via un Trousseau partagé (même équipe). Appuie sur « Mettre à jour le widget maintenant »."
                     : "L'App Group n'a pas été accordé à l'installation : le widget ne peut pas lire les données. Réinstalle l'app avec SideStore / AltStore (compte avec App Groups) ou Sideloadly.")
