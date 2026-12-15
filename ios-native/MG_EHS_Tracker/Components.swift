@@ -311,3 +311,66 @@ extension AppearanceMode {
         }
     }
 }
+
+// MARK: - Deux colonnes en paysage
+
+private struct FullWidthKey: LayoutValueKey { static let defaultValue = false }
+
+extension View {
+    /// Dans `AdaptiveColumns` : cette vue occupe toute la largeur (en-tête, bandeau…).
+    func fullWidth(_ on: Bool = true) -> some View { layoutValue(key: FullWidthKey.self, value: on) }
+}
+
+/// Empile les cartes en une colonne (portrait) ou les répartit sur deux colonnes équilibrées (paysage, largeur ≥ 640 pt).
+struct AdaptiveColumns: Layout {
+    var spacing: CGFloat = 14
+    var minTwoColumn: CGFloat = 640
+
+    private struct Item { var index: Int; var rect: CGRect }
+
+    private func arrange(width: CGFloat, subviews: Subviews) -> (items: [Item], height: CGFloat) {
+        var items: [Item] = []
+        if width < minTwoColumn {
+            var y: CGFloat = 0
+            for (i, s) in subviews.enumerated() {
+                let sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil))
+                if sz.height <= 0.5 { items.append(Item(index: i, rect: CGRect(x: 0, y: y, width: width, height: 0))); continue }
+                items.append(Item(index: i, rect: CGRect(x: 0, y: y, width: width, height: sz.height)))
+                y += sz.height + spacing
+            }
+            return (items, max(0, y - spacing))
+        }
+        let colW = (width - spacing) / 2
+        var ys: [CGFloat] = [0, 0]
+        for (i, s) in subviews.enumerated() {
+            if s[FullWidthKey.self] {
+                let sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil))
+                if sz.height <= 0.5 { items.append(Item(index: i, rect: .zero)); continue }
+                let y = max(ys[0], ys[1])
+                items.append(Item(index: i, rect: CGRect(x: 0, y: y, width: width, height: sz.height)))
+                ys = [y + sz.height + spacing, y + sz.height + spacing]
+            } else {
+                let sz = s.sizeThatFits(ProposedViewSize(width: colW, height: nil))
+                if sz.height <= 0.5 { items.append(Item(index: i, rect: .zero)); continue }
+                let c = ys[0] <= ys[1] ? 0 : 1
+                items.append(Item(index: i, rect: CGRect(x: CGFloat(c) * (colW + spacing), y: ys[c], width: colW, height: sz.height)))
+                ys[c] += sz.height + spacing
+            }
+        }
+        return (items, max(0, max(ys[0], ys[1]) - spacing))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width ?? 400
+        return CGSize(width: w, height: arrange(width: w, subviews: subviews).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let a = arrange(width: bounds.width, subviews: subviews)
+        for it in a.items {
+            subviews[it.index].place(at: CGPoint(x: bounds.minX + it.rect.minX, y: bounds.minY + it.rect.minY),
+                                     anchor: .topLeading,
+                                     proposal: ProposedViewSize(width: it.rect.width, height: it.rect.height > 0 ? it.rect.height : nil))
+        }
+    }
+}

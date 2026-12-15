@@ -12,7 +12,7 @@ struct ConsoView: View {
         NavigationStack {
             let c = store.consumption()
             ScrollView {
-                VStack(spacing: 14) {
+                AdaptiveColumns(spacing: 14) {
                     HStack(spacing: 12) {
                         StatTile(label: "Moyenne", value: c.avg.map { f1($0) } ?? "–", unit: "L/100 km")
                         StatTile(label: "Dernier plein", value: c.rows.last.map { f1($0.cons) } ?? "–", unit: "L/100 km")

@@ -26,8 +26,8 @@ struct VehicleView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    header
+                AdaptiveColumns(spacing: 22) {
+                    header.fullWidth()
                     group("Ma voiture") {
                         MoreRow(icon: "mappin.and.ellipse", tint: .red, title: "Stationnement et trajets",
                                 subtitle: store.data.parking != nil ? "Voiture garée · position enregistrée" : (store.trip != nil ? "Trajet GPS en cours" : "\(store.data.trips.count) trajet\(store.data.trips.count > 1 ? "s" : "") suivi\(store.data.trips.count > 1 ? "s" : "")")) { ParkingTripScreen() }

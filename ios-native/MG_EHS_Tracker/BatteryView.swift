@@ -11,7 +11,7 @@ struct BatteryView: View {
         NavigationStack {
             ScrollView {
                 TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    VStack(spacing: 14) {
+                    AdaptiveColumns(spacing: 14) {
                         chargeCard(now: ctx.date)
                         SmartChargeCard()
                         sourceCard
