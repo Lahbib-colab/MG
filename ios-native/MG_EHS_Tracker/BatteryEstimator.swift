@@ -145,7 +145,7 @@ enum BatteryEstimator {
     static var rangeFit: RangeFit? = nil
 
     /// Régression pondérée sur les relevés à l'arrêt, ancrée par le point (100 %, autonomie à 100 %).
-    /// Peu de points ou tous au même niveau : on garde la pente de base et on ne corrige que le décalage.
+    /// Peu de points ou tous au même niveau : on garde la pente de base (proportionnelle) et on ne corrige que le décalage.
     static func fitRange(_ readings: [SocReading], evKm100: Double, since: Date?) -> RangeFit? {
         let pts = readings
             .filter { $0.rangeKm != nil && ($0.rangeKm ?? 0) > 1 && $0.soc >= 5 && !$0.estimated && $0.atRest != false && $0.mode.hasPrefix("Relevé") && ($0.date >= (since ?? .distantPast)) }
@@ -176,8 +176,8 @@ enum BatteryEstimator {
         if let f = rangeFit {
             base = f.km(soc) * kRange
         } else {
-            // Modèle de base : de la réserve BMS (15 %) à 100 % ; evKm100 = autonomie à 100 %.
-            base = max(0, soc - HybridModel.bmsPct) / (100.0 - HybridModel.bmsPct) * evKm100 * kRange
+            // Modèle de base, identique à la web app et au tableau de bord : proportionnel au % affiché (100 % = evKm100, 42 % = 21 km).
+            base = max(0, soc) / 100.0 * evKm100 * kRange
         }
         return base / max(1.0, dynamicFactor)   // jamais plus optimiste que la base
     }

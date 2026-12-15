@@ -76,7 +76,7 @@ struct ReadingForm: View {
         } else {
             let per = store.settings.evKm100 * store.data.calib.kRange
             guard per > 0 else { return }
-            s = HybridModel.bmsPct + Double(rangeKm) / per * (100 - HybridModel.bmsPct)
+            s = Double(rangeKm) / per * 100
         }
         soc = min(100, max(0, (s * 10).rounded() / 10))
     }

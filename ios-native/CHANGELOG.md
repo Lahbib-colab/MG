@@ -4,7 +4,8 @@ Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, 
 La version est affichée en bas de l'onglet Plus.
 
 ## 1.39.0 (build 59)
-- Autonomie électrique la plus précise : l'app apprend une courbe km = a × % + b à partir de tes relevés « % + autonomie du tableau de bord » faits à l'arrêt, au lieu de la formule fixe qui retirait une réserve de 15 % (16 km affichés pour 21 sur la voiture à 42 %).
+- Autonomie électrique alignée sur la voiture et la web app : le modèle de base est proportionnel au % affiché (100 % = 50 km, 42 % = 21 km) au lieu de retirer une réserve de 15 % (16 km affichés pour 21 sur la voiture à 42 %).
+- En plus, l'app apprend une courbe km = a × % + b à partir de tes relevés « % + autonomie du tableau de bord » faits à l'arrêt pour s'adapter précisément à ta voiture.
 - La courbe est ancrée sur « 100 % = 50 km », se règle dès le premier relevé (décalage) puis la pente s'affine avec 3 relevés répartis sur au moins 10 points de batterie.
 - Elle s'applique à l'accueil, à l'écran verrouillé, à la Dynamic Island, à Siri et au relevé (les km fixent le % avec la même courbe). Visible dans Réglages > Véhicule et énergie ; « Réinitialiser le calibrage électrique » la remet à zéro sans effacer l'historique.
 
