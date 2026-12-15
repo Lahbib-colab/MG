@@ -94,7 +94,7 @@ enum NotifSound: String, Codable, CaseIterable, Identifiable {
 // MARK: - Types de notification
 
 enum NotifKind: String, CaseIterable, Identifiable {
-    case charge, lowSoc, fuel, maint, tyres
+    case charge, lowSoc, fuel, maint, tyres, plan
 
     var id: String { rawValue }
 
@@ -105,6 +105,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return "Réserve de carburant"
         case .maint: return "Rappels d’entretien"
         case .tyres: return "Pneus à contrôler"
+        case .plan: return "Recharge prévue"
         }
     }
 
@@ -115,6 +116,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return "fuelpump.fill"
         case .maint: return "wrench.and.screwdriver.fill"
         case .tyres: return "circle.dashed"
+        case .plan: return "calendar.badge.clock"
         }
     }
 
@@ -125,6 +127,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return .orange
         case .maint: return .blue
         case .tyres: return .purple
+        case .plan: return .cyan
         }
     }
 
@@ -135,6 +138,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return \VehicleSettings.notifFuel
         case .maint: return \VehicleSettings.notifMaint
         case .tyres: return \VehicleSettings.notifTyres
+        case .plan: return \VehicleSettings.notifPlan
         }
     }
 
@@ -145,6 +149,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return \VehicleSettings.soundFuel
         case .maint: return \VehicleSettings.soundMaint
         case .tyres: return \VehicleSettings.soundTyres
+        case .plan: return \VehicleSettings.soundPlan
         }
     }
 
@@ -155,6 +160,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return "Réserve de carburant"
         case .maint: return "Entretien à prévoir"
         case .tyres: return "Pneus à contrôler"
+        case .plan: return "Pense à brancher ce soir"
         }
     }
 
@@ -165,6 +171,7 @@ enum NotifKind: String, CaseIterable, Identifiable {
         case .fuel: return "Autonomie carburant d'environ 70 km."
         case .maint: return "Vidange dans 400 km."
         case .tyres: return "Pression à vérifier sur au moins un pneu."
+        case .plan: return "Batterie prévue ≈ 35 % ce soir après 42 km."
         }
     }
 }

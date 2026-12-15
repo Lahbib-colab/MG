@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.41.0 (build 63)
+- Nouvelle notification « Recharge prévue » : quand la prévision électrique de la semaine prévoit une recharge un de tes jours choisis (Chaque soir, Week-end ou Jours choisis), l'app te rappelle de brancher à l'heure réglée (18 h par défaut) avec la batterie prévue et les km du jour. Pas de rappel si la batterie prévue est encore au-dessus de 90 %.
+- Si la batterie devient insuffisante ce jour-là, le titre devient « Recharge nécessaire ce soir ».
+- Réglages > Notifications : activer, choisir le son et l'heure, tester. Les rappels se recalculent à chaque changement de batterie, d'itinéraire, de scénario ou de jours.
+
 ## 1.40.0 (build 62)
 - Design premium harmonisé sur Conso, Entretien, Stationnement et trajets, Trajets, Recharges et Pneus : même carte « héros » (icône, grand chiffre, bandeau de chiffres sans cases), listes à filets fins, pastilles d'état.
 - Conso : carte « Prix du litre » réduite (prix plus compact, courbe basse, 2 stations puis « Voir plus »), consommation et réservoir regroupés en haut.

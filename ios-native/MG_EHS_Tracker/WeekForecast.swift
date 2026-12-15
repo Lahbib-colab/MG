@@ -22,6 +22,36 @@ extension AppStore {
     }
 }
 
+extension AppStore {
+    /// Rappels « Brancher ce soir » : un par jour de recharge choisi dont la prévision de batterie justifie une recharge.
+    func refreshChargePlanNotifications() {
+        let svc = NotificationService.shared
+        svc.cancel(prefix: "plan-")
+        let s = data.settings
+        guard s.notifPlan else { return }
+        let ud = UserDefaults.standard
+        let scenario = RechargeScenario(rawValue: ud.string(forKey: "rt_scenario") ?? "") ?? .nightly
+        let chosen = ChargeDays.parse(ud.string(forKey: ChargeDays.key) ?? "1,2,3,4,5")
+        let cal = Calendar.current
+        for d in weekForecast(scenario: scenario).days {
+            let wd = RoutePlanner.weekday(d.date)
+            let isChargeDay: Bool
+            switch scenario {
+            case .nightly: isChargeDay = true
+            case .weekend: isChargeDay = wd >= 6
+            case .custom: isChargeDay = chosen.contains(wd)
+            }
+            guard isChargeDay, d.socEnd <= 90 else { continue }
+            guard let at = cal.date(bySettingHour: s.planHour, minute: 0, second: 0, of: d.date) else { continue }
+            var body = "Batterie prévue ≈ \(f0(d.socEnd)) % ce soir"
+            if d.km > 0 { body += " après \(f0(d.km)) km" }
+            body += d.short ? " : recharge nécessaire." : ". Pense à brancher la voiture."
+            let title = d.short ? "Recharge nécessaire ce soir" : "Pense à brancher ce soir"
+            svc.scheduleCalendar(id: "plan-\(Int(d.date.timeIntervalSince1970))", title: title, body: body, at: at, sound: s.soundPlan)
+        }
+    }
+}
+
 /// Histogramme de la semaine : batterie restante en fin de journée et km prévus.
 struct WeekForecastCard: View {
     @EnvironmentObject var store: AppStore
@@ -64,6 +94,10 @@ struct WeekForecastCard: View {
                 .pickerStyle(.menu)
                 .font(.footnote)
                 if scenario == .custom { ChargeDaysPicker(raw: $chargeDaysRaw) }
+                if store.data.settings.notifPlan {
+                    Label("Rappel à \(store.data.settings.planHour) h les soirs de recharge prévus.", systemImage: "bell.fill")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 if let f = fc.first(where: { $0.short }) {
                     Label("Batterie insuffisante dès \(RoutePlanner.dayNames[RoutePlanner.weekday(f.date) - 1]) : recharge conseillée.",
                           systemImage: "exclamationmark.triangle.fill")
@@ -74,5 +108,7 @@ struct WeekForecastCard: View {
                 }
             }
         }
+        .onChange(of: scenarioRaw) { _, _ in store.refreshNotifications() }
+        .onChange(of: chargeDaysRaw) { _, _ in store.refreshNotifications() }
     }
 }

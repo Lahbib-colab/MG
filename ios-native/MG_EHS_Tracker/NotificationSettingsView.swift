@@ -30,6 +30,9 @@ struct NotificationSettingsView: View {
         .onAppear { refreshStatus() }
         .onChange(of: store.data.settings.soundMaint) { _, _ in store.refreshNotifications() }
         .onChange(of: store.data.settings.notifMaint) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.data.settings.notifPlan) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.data.settings.soundPlan) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.data.settings.planHour) { _, _ in store.refreshNotifications() }
     }
 
     private func refreshStatus() {
@@ -83,6 +86,13 @@ struct NotificationSettingsView: View {
                     LabeledContent("Son") {
                         Label(sound.label, systemImage: sound.icon).labelStyle(.titleAndIcon).foregroundStyle(.secondary)
                     }
+                }
+                if kind == .plan {
+                    Stepper(value: store.bind(\.planHour), in: 6...23) {
+                        LabeledContent("Heure du rappel", value: "\(store.data.settings.planHour) h")
+                    }
+                    Text("Le rappel suit les jours de recharge choisis dans la prévision électrique de la semaine, et seulement si la batterie prévue le justifie.")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button {
                     sendTest(kind)

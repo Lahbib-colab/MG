@@ -29,7 +29,7 @@ final class AppStore: ObservableObject {
         // 1.39.1 : les anciens relevés (km saisis avec l'ancienne estimation de l'app) faussaient la courbe → on repart de la base proportionnelle.
         if data.calib.fitSince == nil { data.calib.fitSince = Date() }
         refreshRangeFit()
-        DispatchQueue.main.async { [weak self] in self?.syncLiveActivity() }
+        DispatchQueue.main.async { [weak self] in self?.syncLiveActivity(); self?.refreshNotifications() }
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.tick() }
@@ -838,6 +838,7 @@ final class AppStore: ObservableObject {
     /// Reprogramme les rappels d'entretien datés (7 jours avant et le jour J, à 9 h).
     func refreshNotifications() {
         let svc = NotificationService.shared
+        refreshChargePlanNotifications()
         svc.cancel(prefix: "maint-")
         guard data.settings.notifMaint else { return }
         let s = data.settings

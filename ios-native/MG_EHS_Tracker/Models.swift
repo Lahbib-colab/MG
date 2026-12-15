@@ -104,6 +104,9 @@ struct VehicleSettings: Codable, Equatable {
     var notifMaint = true
     var notifFuel = true
     var notifTyres = true
+    var notifPlan = true
+    var soundPlan: NotifSound = .carillon
+    var planHour = 18
     var soundTyres: NotifSound = .pulsation
     var tyreDays = 30
     var soundCharge: NotifSound = .carillon
@@ -148,6 +151,9 @@ struct VehicleSettings: Codable, Equatable {
         notifMaint = (try? c.decodeIfPresent(Bool.self, forKey: .notifMaint)) ?? notifMaint
         notifFuel = (try? c.decodeIfPresent(Bool.self, forKey: .notifFuel)) ?? notifFuel
         notifTyres = (try? c.decodeIfPresent(Bool.self, forKey: .notifTyres)) ?? notifTyres
+        notifPlan = (try? c.decodeIfPresent(Bool.self, forKey: .notifPlan)) ?? notifPlan
+        soundPlan = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundPlan)) ?? soundPlan
+        planHour = (try? c.decodeIfPresent(Int.self, forKey: .planHour)) ?? planHour
         soundTyres = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundTyres)) ?? soundTyres
         tyreDays = (try? c.decodeIfPresent(Int.self, forKey: .tyreDays)) ?? tyreDays
         soundCharge = (try? c.decodeIfPresent(NotifSound.self, forKey: .soundCharge)) ?? soundCharge
