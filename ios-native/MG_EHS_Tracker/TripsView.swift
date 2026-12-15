@@ -80,10 +80,13 @@ struct TripsView: View {
                                 store.data.trips.removeAll { $0.id == t.id }
                             } label: { Label("Supprimer ce trajet", systemImage: "trash") }
                         }
+                        .swipeDelete("Supprimer ce trajet", message: "Les statistiques de la semaine seront recalculées.") {
+                            store.data.trips.removeAll { $0.id == t.id }
+                        }
                         Divider()
                     }
                     if !trips.isEmpty {
-                        Text("Appui long sur un trajet pour le supprimer.").font(.caption).foregroundStyle(.tertiary)
+                        Text("Glisse un trajet vers la gauche (ou appui long) pour le supprimer.").font(.caption).foregroundStyle(.tertiary)
                     }
                 }
             }

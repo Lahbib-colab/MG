@@ -285,6 +285,7 @@ struct RoutesView: View {
 // MARK: - Formulaire
 
 struct RouteForm: View {
+    @State private var askDelete = false
     let route: SavedRoute?
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -358,10 +359,14 @@ struct RouteForm: View {
                 }
                 if route != nil {
                     Section {
-                        Button("Supprimer cet itinéraire", role: .destructive) {
-                            if let r = route { store.data.routes.removeAll { $0.id == r.id } }
-                            dismiss()
-                        }
+                        Button("Supprimer cet itinéraire", role: .destructive) { askDelete = true }
+                            .confirmationDialog("Supprimer cet itinéraire ?", isPresented: $askDelete, titleVisibility: .visible) {
+                                Button("Supprimer", role: .destructive) {
+                                    if let r = route { store.data.routes.removeAll { $0.id == r.id } }
+                                    dismiss()
+                                }
+                                Button("Annuler", role: .cancel) {}
+                            }
                     }
                 }
             }
@@ -426,6 +431,7 @@ struct RouteForm: View {
                             Label("Ma position actuelle", systemImage: "location.fill").font(.subheadline)
                         }
                         .buttonStyle(.borderless)
+                        .frame(minHeight: 44, alignment: .leading)
                         ForEach(search.results, id: \.self) { c in
                             Button { pick(c, for: w.id) } label: {
                                 VStack(alignment: .leading, spacing: 1) {
@@ -539,7 +545,7 @@ struct RouteForm: View {
                 .frame(height: 190)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 Button { withAnimation { recenter() } } label: {
-                    Image(systemName: "scope").padding(8).background(.ultraThinMaterial, in: Circle())
+                    Image(systemName: "scope").padding(12).background(.ultraThinMaterial, in: Circle())
                 }
                 .buttonStyle(.borderless)
                 .padding(8)

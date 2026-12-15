@@ -337,6 +337,7 @@ struct ConsoView: View {
                         Spacer()
                         Button(role: .destructive) { fillToDelete = f.id } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless)
+                            .tapTarget()
                             .accessibilityLabel("Supprimer ce plein")
                     }
                     Text("\(f2(f.liters)) L à \(String(format: "%.3f", f.price).replacingOccurrences(of: ".", with: ",")) €/L = \(f2(f.liters * f.price)) €" + (f.full ? "" : " · plein partiel"))
@@ -348,6 +349,7 @@ struct ConsoView: View {
                             .background(Color.green.opacity(0.2), in: Capsule())
                     }
                 }
+                .swipeDelete("Supprimer ce plein", confirm: false) { fillToDelete = f.id }
                 Divider()
             }
         }
