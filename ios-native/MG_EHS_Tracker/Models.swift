@@ -174,6 +174,8 @@ struct SocReading: Codable, Identifiable, Equatable {
     var fuelKm: Double? = nil
     var estimated: Bool = false
     var fromSoc: Double? = nil
+    /// Relevé fait à l'arrêt (ni en trajet ni en charge) : seuls ceux-là servent à la courbe d'autonomie.
+    var atRest: Bool? = nil
 }
 
 struct FuelFill: Codable, Identifiable, Equatable {
@@ -244,6 +246,8 @@ struct Calibration: Codable, Equatable {
     var kHyb: Double? = nil
     /// Vitesse de baisse du % de batterie par km en mode électrique (1,0 = modèle de base ; appris de tes corrections pendant et après un trajet).
     var kDrain: Double? = nil
+    /// Les relevés d'autonomie antérieurs à cette date sont ignorés par la courbe apprise (après une réinitialisation).
+    var fitSince: Date? = nil
     /// Poids de l'effet de la vitesse sur l'autonomie électrique affichée (1,0 = modèle de base ; appris des autonomies relevées en roulant).
     var kDyn: Double? = nil
     /// Charges de référence (mesurées ou annoncées par la voiture) pour l'algorithme intelligent du temps de charge.

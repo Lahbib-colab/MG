@@ -166,7 +166,7 @@ struct RouteEnergy {
     static func estimate(legs: [RouteLeg], startSoc: Double, evKm100: Double, kRange: Double, kFuel: Double) -> RouteEnergy {
         var e = RouteEnergy()
         let winter = RoutePlanner.isWinter() ? 0.8 : 1.0
-        let usable = 100.0 - HybridModel.bmsPct
+        let usable = 100.0   // proportionnel au % affiché
         var kWh = 0.0, pct = 0.0, wSpeed = 0.0
         for l in legs {
             let factor = min(2.0, max(0.8, BatteryEstimator.speedFactor(l.avgKmh)))

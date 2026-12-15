@@ -26,6 +26,7 @@ final class AppStore: ObservableObject {
         seedChargeRefsIfNeeded()
         migrateRange50()
         migrateRange50b()
+        refreshRangeFit()
         DispatchQueue.main.async { [weak self] in self?.syncLiveActivity() }
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
         location.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
@@ -57,6 +58,7 @@ final class AppStore: ObservableObject {
     private func persist() {
         // 100 % de batterie = « Autonomie électrique à 100 % » (réglage, 50 km par défaut) : le calibrage ne le modifie plus.
         if data.calib.kRange != 1.0 { data.calib.kRange = 1.0 }
+        refreshRangeFit()
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -69,6 +71,11 @@ final class AppStore: ObservableObject {
     }
 
     /// Reprogramme les notifications d'entretien (regroupé : au plus une fois toutes les 2 s).
+    /// Recalcule la courbe d'autonomie apprise à partir des relevés.
+    func refreshRangeFit() {
+        BatteryEstimator.rangeFit = BatteryEstimator.fitRange(data.readings, evKm100: data.settings.evKm100, since: data.calib.fitSince)
+    }
+
     private func scheduleRefresh() {
         refreshWork?.cancel()
         let w = DispatchWorkItem { [weak self] in self?.refreshNotifications() }
@@ -473,7 +480,8 @@ final class AppStore: ObservableObject {
         if learned { cal.samples += 1 }
         data.calib = cal
         if let r = pendingRef { addChargeRef(r); pendingRef = nil }
-        data.readings.append(SocReading(date: Date(), soc: soc, mode: mode, rangeKm: rangeKm, fuelKm: fuelKm))
+        data.readings.append(SocReading(date: Date(), soc: soc, mode: mode, rangeKm: rangeKm, fuelKm: fuelKm,
+                                        atRest: trip == nil && data.charge == nil))
         if fuelKm != nil { data.fuelBurned = 0 }
         if data.charge != nil {
             data.charge = nil
@@ -493,6 +501,7 @@ final class AppStore: ObservableObject {
         var c = Calibration()
         c.kFuel = data.calib.kFuel
         c.kHyb = data.calib.kHyb
+        c.fitSince = Date()   // la courbe d'autonomie repart de zéro (les relevés restent dans l'historique)
         data.calib = c
     }
     /// Remet à zéro l'apprentissage hybride / carburant ; garde le calibrage électrique.
@@ -585,7 +594,7 @@ final class AppStore: ObservableObject {
             let r = HybridModel.rates(mode: data.settings.driveMode, soc: t.socEst, kmh: v, evFactor: t.emaFactor, kHyb: data.calib.kHyb ?? 1.0)
             t.liveKWh100 = r.kWh100; t.liveL100 = r.l100; t.liveElecShare = r.elecShare
             if r.kWh100 > 0 {
-                let kmPerPct = data.settings.evKm100 * data.calib.kRange / (100 - HybridModel.bmsPct)
+                let kmPerPct = data.settings.evKm100 * data.calib.kRange / 100.0
                 let kWhPerPct = max(0.001, HybridModel.evRefKWh100 / 100.0 * kmPerPct)
                 let pct = r.kWh100 * deltaKm / 100.0 / kWhPerPct * (data.settings.driveMode == .ev ? (data.calib.kDrain ?? 1.0) : 1.0)
                 t.socEst = max(HybridModel.bmsPct, t.socEst - pct)

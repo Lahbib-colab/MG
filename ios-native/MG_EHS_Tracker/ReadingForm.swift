@@ -70,9 +70,14 @@ struct ReadingForm: View {
     /// Les kilomètres affichés par la voiture fixent directement le % correspondant.
     private func setRange(_ km: Int) {
         rangeKm = min(80, max(0, km))
-        let per = store.settings.evKm100 * store.data.calib.kRange
-        guard per > 0 else { return }
-        let s = HybridModel.bmsPct + Double(rangeKm) / per * (100 - HybridModel.bmsPct)
+        let s: Double
+        if let f = BatteryEstimator.rangeFit {
+            s = f.soc(forKm: Double(rangeKm))
+        } else {
+            let per = store.settings.evKm100 * store.data.calib.kRange
+            guard per > 0 else { return }
+            s = Double(rangeKm) / per * 100
+        }
         soc = min(100, max(0, (s * 10).rounded() / 10))
     }
 
