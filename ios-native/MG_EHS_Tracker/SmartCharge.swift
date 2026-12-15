@@ -89,6 +89,7 @@ struct ChargeCorrectForm: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+        .keyboardDone()
             .navigationTitle("Corriger la charge")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

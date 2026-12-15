@@ -147,6 +147,7 @@ struct MaintDetail: View {
                 Text("Entretien introuvable.")
             }
         }
+        .keyboardDone()
         .navigationTitle(item?.name ?? "Entretien")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { km = store.settings.odo }
@@ -181,6 +182,7 @@ struct AddMaintForm: View {
                         .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 }
             }
+        .keyboardDone()
             .navigationTitle("Nouvel entretien")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

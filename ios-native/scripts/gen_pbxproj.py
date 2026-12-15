@@ -11,8 +11,8 @@ WSRC = "MG_EHS_Widgets"
 WNAME = "MG_EHS_Widgets"
 BUNDLE_ID = "com.lahbib.mgehstracker"
 W_BUNDLE_ID = BUNDLE_ID + ".widgets"
-VERSION = "1.27.2"
-BUILD = "43"
+VERSION = "1.28.0"
+BUILD = "44"
 SHARED = ["ChargeActivity.swift", "WidgetSnapshot.swift"]   # compilé aussi dans l'extension
 
 

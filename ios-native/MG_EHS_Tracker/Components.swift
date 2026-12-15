@@ -374,3 +374,26 @@ struct AdaptiveColumns: Layout {
         }
     }
 }
+
+// MARK: - Clavier
+
+private struct KeyboardDone: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Terminé") {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+    }
+}
+
+extension View {
+    /// Bouton « Terminé » au-dessus du clavier (le pavé décimal n'a pas de touche Retour) et fermeture du clavier en faisant défiler.
+    func keyboardDone() -> some View { modifier(KeyboardDone()) }
+}

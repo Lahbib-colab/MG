@@ -4,6 +4,7 @@ import Charts
 struct BatteryView: View {
     @EnvironmentObject var store: AppStore
     @State private var showReading = false
+    @State private var readingToDelete: UUID? = nil
     @State private var manualSoc: Double = 50
     @State private var manualRange: Int = 0
 
@@ -186,7 +187,7 @@ struct BatteryView: View {
                     }
                     Spacer()
                     if r.estimated { Text("estimé").font(.caption2).foregroundStyle(.secondary) }
-                    Button(role: .destructive) { store.deleteReading(r.id) } label: { Image(systemName: "trash") }
+                    Button(role: .destructive) { readingToDelete = r.id } label: { Image(systemName: "trash") }
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Supprimer ce relevé")
                 }
@@ -198,5 +199,12 @@ struct BatteryView: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
         }
+        .confirmationDialog("Supprimer ce relevé ?", isPresented: Binding(get: { readingToDelete != nil }, set: { if !$0 { readingToDelete = nil } }), titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                if let id = readingToDelete { store.deleteReading(id) }
+                readingToDelete = nil
+            }
+            Button("Annuler", role: .cancel) { readingToDelete = nil }
+        } message: { Text("Il ne sera plus pris en compte dans le calibrage ni les statistiques.") }
     }
 }

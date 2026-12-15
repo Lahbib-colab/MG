@@ -39,6 +39,7 @@ struct ReadingForm: View {
                     }
                 }
             }
+        .keyboardDone()
             .navigationTitle("Nouveau relevé")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

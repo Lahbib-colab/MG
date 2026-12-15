@@ -323,6 +323,7 @@ struct TyreEditView: View {
                     Section { Text(e).foregroundStyle(.red) }
                 }
             }
+        .keyboardDone()
             .scrollContentBackground(.hidden)
             .background(AppBackground())
             .navigationTitle(pos.label)
