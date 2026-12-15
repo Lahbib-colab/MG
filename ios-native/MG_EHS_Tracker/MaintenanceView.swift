@@ -101,6 +101,7 @@ struct MaintRow: View {
 }
 
 struct MaintDetail: View {
+    @State private var askDelete = false
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     var itemId: String
@@ -137,10 +138,11 @@ struct MaintDetail: View {
                 }
                 if !MaintenanceProfile.items.contains(where: { $0.id == m.id }) {
                     Section {
-                        Button("Supprimer cet entretien", role: .destructive) {
-                            store.deleteMaint(m.id)
-                            dismiss()
-                        }
+                        Button("Supprimer cet entretien", role: .destructive) { askDelete = true }
+                            .confirmationDialog("Supprimer cet entretien ?", isPresented: $askDelete, titleVisibility: .visible) {
+                                Button("Supprimer", role: .destructive) { store.deleteMaint(m.id); dismiss() }
+                                Button("Annuler", role: .cancel) {}
+                            } message: { Text("Son historique sera perdu.") }
                     }
                 }
             } else {

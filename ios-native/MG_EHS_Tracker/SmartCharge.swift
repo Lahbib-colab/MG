@@ -55,6 +55,8 @@ struct SmartChargeCard: View {
                         Spacer()
                         Button(role: .destructive) { store.deleteChargeRef(r.id) } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless)
+                            .tapTarget()
+                            .accessibilityLabel("Supprimer cette référence")
                     }
                 }
             }

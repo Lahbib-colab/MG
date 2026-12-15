@@ -397,3 +397,71 @@ extension View {
     /// Bouton « Terminé » au-dessus du clavier (le pavé décimal n'a pas de touche Retour) et fermeture du clavier en faisant défiler.
     func keyboardDone() -> some View { modifier(KeyboardDone()) }
 }
+
+// MARK: - Glisser pour supprimer
+
+private struct SwipeDelete: ViewModifier {
+    let title: String
+    let message: String?
+    let confirm: Bool
+    let action: () -> Void
+    @State private var offset: CGFloat = 0
+    @State private var open = false
+    @State private var asking = false
+    private let reveal: CGFloat = 76
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: offset)
+            .background(alignment: .trailing) {
+                Button {
+                    if confirm { asking = true } else { close(); action() }
+                } label: {
+                    Image(systemName: "trash.fill").font(.body.weight(.semibold)).foregroundStyle(.white)
+                        .frame(width: 60, height: 44)
+                        .background(Color.red, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(title)
+                .opacity(offset < -8 ? 1 : 0)
+                .allowsHitTesting(open)
+            }
+            .contentShape(Rectangle())
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 24)
+                    .onChanged { v in
+                        guard abs(v.translation.width) > abs(v.translation.height) * 1.6 else { return }
+                        let base: CGFloat = open ? -reveal : 0
+                        offset = min(0, max(-reveal - 12, base + v.translation.width))
+                    }
+                    .onEnded { v in
+                        guard abs(v.translation.width) > abs(v.translation.height) * 1.6 else { close(); return }
+                        let base: CGFloat = open ? -reveal : 0
+                        let end = base + v.translation.width
+                        withAnimation(.snappy(duration: 0.25)) {
+                            if end < -reveal / 2 { offset = -reveal; open = true } else { offset = 0; open = false }
+                        }
+                    }
+            )
+            .confirmationDialog(title, isPresented: $asking, titleVisibility: .visible) {
+                Button("Supprimer", role: .destructive) { close(); action() }
+                Button("Annuler", role: .cancel) { close() }
+            } message: { if let message { Text(message) } }
+            .accessibilityAction(named: Text(title)) { if confirm { asking = true } else { action() } }
+    }
+
+    private func close() {
+        withAnimation(.snappy(duration: 0.25)) { offset = 0; open = false }
+    }
+}
+
+extension View {
+    /// Glissement vers la gauche pour révéler une corbeille (lignes hors `List`). `confirm` demande une confirmation avant d'agir.
+    func swipeDelete(_ title: String, message: String? = nil, confirm: Bool = true, action: @escaping () -> Void) -> some View {
+        modifier(SwipeDelete(title: title, message: message, confirm: confirm, action: action))
+    }
+    /// Zone de toucher d'au moins 44 × 44 pt (recommandation Apple).
+    func tapTarget() -> some View {
+        frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+    }
+}

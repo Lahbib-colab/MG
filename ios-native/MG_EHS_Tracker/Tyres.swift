@@ -262,6 +262,7 @@ struct TyresView: View {
 // MARK: - Fiche d'un pneu
 
 struct TyreEditView: View {
+    @State private var pendingDepthDelete: [UUID] = []
     let pos: TyrePos
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -311,12 +312,7 @@ struct TyreEditView: View {
                                 Text(f1(d.mm) + " mm").monospacedDigit().foregroundStyle(.secondary)
                             }
                         }
-                        .onDelete { idx in
-                            var t = store.data.tyres.tyre(pos)
-                            let ids = idx.map { hist[$0].id }
-                            t.depths.removeAll { ids.contains($0.id) }
-                            store.data.tyres.wheels[pos.rawValue] = t
-                        }
+                        .onDelete { idx in pendingDepthDelete = idx.map { hist[$0].id } }
                     }
                 }
                 if let e = error {
@@ -333,6 +329,15 @@ struct TyreEditView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Enregistrer") { save() } }
             }
             .onAppear { load() }
+            .confirmationDialog("Supprimer cette mesure d’usure ?", isPresented: Binding(get: { !pendingDepthDelete.isEmpty }, set: { if !$0 { pendingDepthDelete = [] } }), titleVisibility: .visible) {
+                Button("Supprimer", role: .destructive) {
+                    var t = store.data.tyres.tyre(pos)
+                    t.depths.removeAll { pendingDepthDelete.contains($0.id) }
+                    store.data.tyres.wheels[pos.rawValue] = t
+                    pendingDepthDelete = []
+                }
+                Button("Annuler", role: .cancel) { pendingDepthDelete = [] }
+            }
         }
         .presentationDetents([.large])
     }

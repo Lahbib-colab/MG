@@ -228,6 +228,9 @@ struct InvoicesView: View {
                                 store.data.invoices.removeAll { $0.id == inv.id }
                             } label: { Label("Supprimer", systemImage: "trash") }
                         }
+                        .swipeDelete("Supprimer cette facture") {
+                            store.data.invoices.removeAll { $0.id == inv.id }
+                        }
                         Divider()
                     }
                 }

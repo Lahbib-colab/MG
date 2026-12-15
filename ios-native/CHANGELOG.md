@@ -3,6 +3,18 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.29.0 (build 45)
+- Glisser vers la gauche pour supprimer : relevés, pleins, trajets suivis, factures (corbeille rouge ; confirmation pour trajets et factures).
+- Confirmation avant suppression d'un entretien, d'un itinéraire et d'une mesure d'usure de pneu.
+- Zones de toucher agrandies (≥ 44 pt) : corbeilles, « Ma position actuelle », recentrage de la carte.
+
+## 1.28.0 (build 44)
+- Ergonomie : bouton « Terminé » au-dessus du clavier dans les formulaires et fermeture du clavier en faisant défiler.
+- Confirmation avant de supprimer un relevé de batterie ou un plein.
+
+## 1.27.2 (build 43)
+- Option de recharge « Jamais » retirée des prévisions.
+
 ## 1.27.1 (build 42)
 - Accueil en paysage : les boutons Brancher / Démarrer (et Arrêter / Je me gare) passent juste sous l'en-tête, en pleine largeur, accessibles sans défiler. En portrait, rien ne change.
 
