@@ -60,5 +60,23 @@ struct MGShortcuts: AppShortcutsProvider {
         AppShortcut(intent: ParkIntent(),
                     phrases: ["Je me gare avec \(.applicationName)"],
                     shortTitle: "Je me gare", systemImageName: "parkingsign")
+        AppShortcut(intent: BatteryLevelIntent(),
+                    phrases: ["Niveau de batterie avec \(.applicationName)", "Quel est le niveau de batterie avec \(.applicationName)", "Combien de batterie avec \(.applicationName)"],
+                    shortTitle: "Batterie", systemImageName: "battery.75percent")
+        AppShortcut(intent: RangeIntent(),
+                    phrases: ["Autonomie avec \(.applicationName)", "Quelle est mon autonomie avec \(.applicationName)"],
+                    shortTitle: "Autonomie", systemImageName: "gauge.with.dots.needle.67percent")
+        AppShortcut(intent: FuelLevelSiriIntent(),
+                    phrases: ["Niveau de carburant avec \(.applicationName)", "Combien d'essence avec \(.applicationName)"],
+                    shortTitle: "Carburant", systemImageName: "fuelpump.fill")
+        AppShortcut(intent: MaintenanceSiriIntent(),
+                    phrases: ["Prochain entretien avec \(.applicationName)", "Entretien de la voiture avec \(.applicationName)"],
+                    shortTitle: "Entretien", systemImageName: "wrench.and.screwdriver.fill")
+        AppShortcut(intent: ChargeTimeIntent(),
+                    phrases: ["Temps de charge avec \(.applicationName)", "Quand la charge est terminée avec \(.applicationName)"],
+                    shortTitle: "Temps de charge", systemImageName: "clock.fill")
+        AppShortcut(intent: SetDriveModeIntent(),
+                    phrases: ["Passer en mode \(\.$mode) avec \(.applicationName)", "Changer de mode avec \(.applicationName)"],
+                    shortTitle: "Mode", systemImageName: "bolt.horizontal.fill")
     }
 }
