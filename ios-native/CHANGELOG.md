@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.32.0 (build 49)
+- Pneus : nouveau schéma avec la vraie vue du châssis de la voiture ; les pastilles des quatre pneus (pression, profondeur) se posent près des roues.
+- Tutoriel « Contrôler l'usure des pneus » : préparation, mesure en trois points, témoins d'usure (1,6 mm), lecture des seuils, usure irrégulière et autres points à vérifier.
+
 ## 1.31.0 (build 48)
 - Siri : nouvelles commandes vocales sans ouvrir l'app — « Niveau de batterie », « Autonomie », « Niveau de carburant », « Prochain entretien », « Temps de charge », « Passer en mode électrique / hybride » (toutes suivies de « avec MG EHS »). Siri répond à voix haute.
 - Raccourcis : action « Ajouter un relevé de batterie » (% et autonomie en paramètres) utilisable dans l'app Raccourcis, une automatisation ou le bouton Action.
