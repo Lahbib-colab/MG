@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.31.0 (build 48)
+- Siri : nouvelles commandes vocales sans ouvrir l'app — « Niveau de batterie », « Autonomie », « Niveau de carburant », « Prochain entretien », « Temps de charge », « Passer en mode électrique / hybride » (toutes suivies de « avec MG EHS »). Siri répond à voix haute.
+- Raccourcis : action « Ajouter un relevé de batterie » (% et autonomie en paramètres) utilisable dans l'app Raccourcis, une automatisation ou le bouton Action.
+
 ## 1.30.1 (build 47)
 - Réglages : « Prix du carburant » (type, zone) intégré à « Véhicule et énergie », section hybride et carburant ; une ligne de moins dans Réglages.
 
