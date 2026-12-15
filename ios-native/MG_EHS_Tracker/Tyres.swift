@@ -755,8 +755,7 @@ struct TyreWearGuide: View {
 
     private var treadImage: some View {
         Image("TyreTread").resizable().scaledToFit()
-            .background(Color.white)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .tyreStage()
     }
 
     private var grooveStep: some View {
@@ -765,7 +764,7 @@ struct TyreWearGuide: View {
             ZStack {
                 treadImage
                 GeometryReader { g in
-                    ForEach([0.415, 0.47, 0.525, 0.58], id: \.self) { x in
+                    ForEach([0.348, 0.446, 0.545, 0.643], id: \.self) { x in
                         Capsule().fill(Color.accentColor.opacity(pulse ? 0.75 : 0.2))
                             .frame(width: 5, height: g.size.height * 0.86)
                             .position(x: g.size.width * x, y: g.size.height * 0.5)
@@ -810,7 +809,7 @@ struct TyreWearGuide: View {
             ZStack {
                 treadImage
                 GeometryReader { g in
-                    ForEach(Array([(0.375, "1"), (0.5, "2"), (0.625, "3")].enumerated()), id: \.offset) { i, pt in
+                    ForEach(Array([(0.277, "1"), (0.5, "2"), (0.723, "3")].enumerated()), id: \.offset) { i, pt in
                         Text(pt.1).font(.subheadline.weight(.bold)).foregroundStyle(.white)
                             .frame(width: 30, height: 30)
                             .background(Color.accentColor, in: Circle())
@@ -889,14 +888,37 @@ struct TyreWearGuide: View {
 
 // MARK: - Figure, dimensions et références
 
+private struct TyreStage: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .shadow(color: .black.opacity(0.35), radius: 16, x: 0, y: 12)
+            .background {
+                // Halo doux et sol en dégradé : le pneu se détache sans cadre ni fond rapporté.
+                ZStack(alignment: .bottom) {
+                    RadialGradient(colors: [Color.accentColor.opacity(0.22), Color.clear], center: .center, startRadius: 4, endRadius: 190)
+                        .scaleEffect(1.25)
+                    Ellipse()
+                        .fill(RadialGradient(colors: [Color.black.opacity(0.28), Color.clear], center: .center, startRadius: 2, endRadius: 90))
+                        .frame(height: 26)
+                        .offset(y: 10)
+                }
+            }
+    }
+}
+
+extension View {
+    /// Met en scène une image détourée (halo + ombre portée) au lieu d'un fond uni.
+    func tyreStage() -> some View { modifier(TyreStage()) }
+}
+
 struct TyreFigure: View {
     let name: String
     var caption: String? = nil
     var body: some View {
         VStack(spacing: 4) {
             Image(name).resizable().scaledToFit()
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .tyreStage()
+                .padding(.vertical, 6)
                 .accessibilityHidden(true)
             if let caption { Text(caption).font(.caption2).foregroundStyle(.secondary) }
         }
