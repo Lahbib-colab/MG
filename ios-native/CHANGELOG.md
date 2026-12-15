@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.37.1 (build 56)
+- Relevé de batterie : les kilomètres affichés par la voiture fixent directement le % correspondant (et inversement) ; l'autonomie de l'app est recalée aussitôt, sans attendre plusieurs corrections.
+- Apprentissage plus rapide : les premières corrections pèsent davantage (baisse du % par km, effet de la vitesse), il en faut une ou deux au lieu de quatre.
+- Correctif : saisir aussi l'autonomie lors d'un relevé après un trajet empêchait l'apprentissage de la baisse du % ; les deux sont maintenant pris en compte.
+
 ## 1.37.0 (build 55)
 - Suppression par glissement harmonisée dans tout l'historique (relevés, pleins, recharges, trajets, factures, références de charge) : action « Supprimer » en texte rouge, sans icône corbeille permanente sur les lignes.
 - Onglet Pneus : bandeau d'état, schéma où l'on touche un pneu pour ouvrir une fiche rapide (pression et profondeur par boutons −/+, Enregistrer), pastille sélectionnée mise en évidence.
