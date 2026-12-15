@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.39.2 (build 61)
+- App Group : les fichiers de droits de l'app et du widget (group.com.lahbib.mgehstracker) sont maintenant déclarés dans le projet (CODE_SIGN_ENTITLEMENTS) pour les deux cibles, en plus de la signature ad hoc du script de build. Le widget et l'app partagent ainsi le même groupe quand Xcode ou un outil de re-signature reprend les droits.
+
 ## 1.39.1 (build 60)
 - Correction : l'accueil et le relevé affichaient encore 19 km à 42 %. La courbe apprise utilisait d'anciens relevés enregistrés avec l'ancienne estimation (16 km). Elle repart maintenant de zéro au premier lancement : 42 % = 21 km, puis elle s'affine avec tes nouveaux relevés du tableau de bord.
 

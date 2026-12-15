@@ -11,8 +11,8 @@ WSRC = "MG_EHS_Widgets"
 WNAME = "MG_EHS_Widgets"
 BUNDLE_ID = "com.lahbib.mgehstracker"
 W_BUNDLE_ID = BUNDLE_ID + ".widgets"
-VERSION = "1.39.1"
-BUILD = "60"
+VERSION = "1.39.2"
+BUILD = "61"
 SHARED = ["ChargeActivity.swift", "WidgetSnapshot.swift"]   # compilé aussi dans l'extension
 
 
@@ -139,6 +139,7 @@ common = '''\t\t\t\tALWAYS_SEARCH_USER_PATHS = NO;
 \t\t\t\tSWIFT_VERSION = 5.0;
 '''
 tgt_set = f'''\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+\t\t\t\tCODE_SIGN_ENTITLEMENTS = {SRC}/{SRC}.entitlements;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
 \t\t\t\tCURRENT_PROJECT_VERSION = {BUILD};
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
@@ -153,7 +154,8 @@ tgt_set = f'''\t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
 \t\t\t\tTARGETED_DEVICE_FAMILY = 1;
 '''
-w_set = f'''\t\t\t\tCODE_SIGN_STYLE = Automatic;
+w_set = f'''\t\t\t\tCODE_SIGN_ENTITLEMENTS = {WSRC}/{WSRC}.entitlements;
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
 \t\t\t\tCURRENT_PROJECT_VERSION = {BUILD};
 \t\t\t\tGENERATE_INFOPLIST_FILE = NO;
 \t\t\t\tINFOPLIST_FILE = {WSRC}/Info.plist;
