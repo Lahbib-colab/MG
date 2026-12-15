@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.33.0 (build 50)
+- Pneus : tes photos illustrent le tutoriel (bande de roulement avec les 3 points de mesure, flanc avec dimension, DOT et repère TWI).
+- Nouvelle carte « Dimensions et références » : lecture d'une dimension (235/50 R18 97W), et récapitulatif de chaque pneu avec marque, référence/modèle, dimension et DOT.
+- Fiche d'un pneu : champ « Référence / modèle », calcul automatique (flanc, diamètre) et âge du pneu d'après le DOT, aide « Où lire ces informations ? ».
+
 ## 1.32.0 (build 49)
 - Pneus : nouveau schéma avec la vraie vue du châssis de la voiture ; les pastilles des quatre pneus (pression, profondeur) se posent près des roues.
 - Tutoriel « Contrôler l'usure des pneus » : préparation, mesure en trois points, témoins d'usure (1,6 mm), lecture des seuils, usure irrégulière et autres points à vérifier.

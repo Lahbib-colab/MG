@@ -71,6 +71,8 @@ struct Tyre: Codable, Equatable {
     var size: String = ""
     var season: TyreSeason = .ete
     var brand: String = ""
+    /// Référence / modèle du pneu (ex. « Primacy 4 »). Optionnel pour rester compatible avec les anciennes sauvegardes.
+    var model: String? = nil
     var dot: String = ""
     var depths: [TyreDepth] = []
 
@@ -200,6 +202,7 @@ struct TyresView: View {
                             in: 7...90, step: 7)
                         .font(.subheadline)
                 }
+                TyreReferenceCard(editing: $editing)
                 TyreWearGuide()
             }
             .padding(.horizontal, 16)
@@ -276,6 +279,7 @@ struct TyreEditView: View {
     @State private var season: TyreSeason = .ete
     @State private var size = ""
     @State private var brand = ""
+    @State private var model = ""
     @State private var dot = ""
     @State private var loaded = false
     @State private var error: String? = nil
@@ -304,8 +308,22 @@ struct TyreEditView: View {
                         ForEach(TyreSeason.allCases) { Text($0.label).tag($0) }
                     }
                     TextField("Dimension (ex. 235/50 R18 97W)", text: $size)
-                    TextField("Marque", text: $brand)
+                    TextField("Marque (ex. Michelin)", text: $brand)
+                    TextField("Référence / modèle (ex. Primacy 4)", text: $model)
                     TextField("DOT (ex. 2523)", text: $dot)
+                    if let info = TyreSizeInfo(size) {
+                        Text(info.summary).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let d = TyreDOT(dot) {
+                        Text(d.summary).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Section {
+                    DisclosureGroup("Où lire ces informations ?") {
+                        TyreFigure(name: "TyreSide")
+                        Text("Tout est moulé sur le flanc : la dimension (ex. 235/50 R18) et les indices de charge et de vitesse juste après (ex. 97W), le nom de la marque et du modèle, et le code DOT (« DOT » suivi de lettres, les 4 derniers chiffres donnent la semaine et l’année de fabrication).")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 let hist = store.data.tyres.tyre(pos).depths.sorted { $0.date > $1.date }
                 if !hist.isEmpty {
@@ -356,6 +374,7 @@ struct TyreEditView: View {
         season = t.season
         size = t.size
         brand = t.brand
+        model = t.model ?? ""
         dot = t.dot
     }
 
@@ -381,6 +400,8 @@ struct TyreEditView: View {
         t.season = season
         t.size = size.trimmingCharacters(in: .whitespaces)
         t.brand = brand.trimmingCharacters(in: .whitespaces)
+        let mdl = model.trimmingCharacters(in: .whitespaces)
+        t.model = mdl.isEmpty ? nil : mdl
         t.dot = dot.trimmingCharacters(in: .whitespaces)
         store.saveTyre(pos, t)
         dismiss()
@@ -446,6 +467,8 @@ struct TyreWearGuide: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(st.id). \(st.title)").font(.subheadline.weight(.semibold))
                                 Text(st.text).font(.footnote).foregroundStyle(.secondary)
+                                if st.id == 4 { treadFigure.padding(.top, 6) }
+                                if st.id == 5 { TyreFigure(name: "TyreSide", caption: "Flanc : dimension, marque, DOT et repère TWI (triangle).").padding(.top, 6) }
                             }
                         }
                     }
@@ -476,10 +499,147 @@ struct TyreWearGuide: View {
         }
     }
 
+    /// Bande de roulement vue de face avec les trois points de mesure.
+    private var treadFigure: some View {
+        VStack(spacing: 4) {
+            ZStack {
+                Image("TyreTread").resizable().scaledToFit()
+                GeometryReader { g in
+                    ForEach(Array([(0.375, "1"), (0.5, "2"), (0.625, "3")].enumerated()), id: \.offset) { _, pt in
+                        Text(pt.1)
+                            .font(.caption.weight(.bold)).foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(Color.accentColor, in: Circle())
+                            .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                            .position(x: g.size.width * pt.0, y: g.size.height * 0.5)
+                    }
+                }
+            }
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            Text("Mesure aux points 1 (bord intérieur), 2 (centre) et 3 (bord extérieur), dans les rainures.")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
     private func wearRow(_ a: String, _ b: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(a).font(.footnote.weight(.semibold))
             Text(b).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+
+
+// MARK: - Figure, dimensions et références
+
+struct TyreFigure: View {
+    let name: String
+    var caption: String? = nil
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(name).resizable().scaledToFit()
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityHidden(true)
+            if let caption { Text(caption).font(.caption2).foregroundStyle(.secondary) }
+        }
+    }
+}
+
+/// Décodage d'une dimension de pneu : « 235/50 R18 97W ».
+struct TyreSizeInfo {
+    let width: Int, ratio: Int, rim: Int
+    let load: String?, speed: String?
+
+    init?(_ text: String) {
+        let t = text.uppercased()
+        guard let re = try? NSRegularExpression(pattern: #"(\d{3})\s*/\s*(\d{2})\s*(?:Z?R|-)?\s*(\d{2})(?:\s*(\d{2,3})\s*([A-Z]{1,2}))?"#),
+              let m = re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) else { return nil }
+        func g(_ i: Int) -> String? {
+            guard let r = Range(m.range(at: i), in: t) else { return nil }
+            return String(t[r])
+        }
+        guard let w = g(1).flatMap(Int.init), let r = g(2).flatMap(Int.init), let d = g(3).flatMap(Int.init) else { return nil }
+        width = w; ratio = r; rim = d; load = g(4); speed = g(5)
+    }
+
+    var sidewallMM: Double { Double(width) * Double(ratio) / 100 }
+    var diameterMM: Double { Double(rim) * 25.4 + 2 * sidewallMM }
+
+    var summary: String {
+        var t = "Largeur \(width) mm · flanc \(Int(sidewallMM.rounded())) mm · jante \(rim)″ · diamètre ≈ \(Int(diameterMM.rounded())) mm"
+        if let l = load, let sp = speed { t += " · indice \(l)\(sp)" }
+        return t
+    }
+}
+
+/// Code DOT : les 4 derniers chiffres = semaine + année.
+struct TyreDOT {
+    let week: Int, year: Int
+    init?(_ text: String) {
+        let digits = text.filter(\.isNumber)
+        guard digits.count >= 4 else { return nil }
+        let last = digits.suffix(4)
+        guard let w = Int(last.prefix(2)), let y = Int(last.suffix(2)), (1...53).contains(w) else { return nil }
+        week = w; year = 2000 + y
+    }
+    var summary: String {
+        let age = Calendar.current.component(.year, from: Date()) - year
+        return "Fabriqué semaine \(week) de \(year) · environ \(max(0, age)) an\(age > 1 ? "s" : "")"
+    }
+}
+
+struct TyreReferenceCard: View {
+    @EnvironmentObject var store: AppStore
+    @Binding var editing: TyrePos?
+
+    private var sample: String {
+        TyrePos.allCases.map { store.data.tyres.tyre($0).size }.first { TyreSizeInfo($0) != nil } ?? "235/50 R18 97W"
+    }
+
+    var body: some View {
+        GlassCard(title: "Dimensions et références", subtitle: sample) {
+            TyreFigure(name: "TyrePerspective")
+            let info = TyreSizeInfo(sample)
+            VStack(alignment: .leading, spacing: 6) {
+                legendRow("\(info?.width ?? 235)", "largeur de la bande, en millimètres")
+                legendRow("\(info?.ratio ?? 50)", "hauteur du flanc, en % de la largeur (≈ \(Int((info?.sidewallMM ?? 117.5).rounded())) mm)")
+                legendRow("R", "construction radiale")
+                legendRow("\(info?.rim ?? 18)", "diamètre de la jante, en pouces")
+                legendRow("97W", "indice de charge (97 ≈ 730 kg) et de vitesse (W = 270 km/h)")
+                legendRow("DOT", "4 derniers chiffres : semaine et année de fabrication")
+            }
+            Divider()
+            Text("Tes pneus").font(.subheadline.weight(.semibold))
+            ForEach(TyrePos.allCases) { pos in
+                let t = store.data.tyres.tyre(pos)
+                Button { editing = pos } label: {
+                    HStack(alignment: .top) {
+                        Text(pos.short).font(.caption.weight(.bold)).frame(width: 36, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 1) {
+                            let ref = [t.brand, t.model ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+                            Text(ref.isEmpty ? "Marque et référence non renseignées" : ref)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(ref.isEmpty ? .secondary : .primary)
+                            Text((t.size.isEmpty ? "Dimension ?" : t.size) + (t.dot.isEmpty ? "" : " · DOT \(t.dot)"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                    }
+                    .tapTarget()
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func legendRow(_ key: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(key).font(.footnote.weight(.bold)).monospacedDigit()
+                .frame(minWidth: 40, alignment: .leading)
+            Text(text).font(.footnote).foregroundStyle(.secondary)
         }
     }
 }
