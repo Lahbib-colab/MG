@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
+    @Environment(\.verticalSizeClass) private var vSize
     @State private var showReading = false
     @State private var showCorrect = false
 
@@ -36,6 +37,8 @@ struct HomeView: View {
         let charging = store.isCharging
         AdaptiveColumns(spacing: 16) {
             header(soc: soc).fullWidth()
+            // Paysage : Brancher / Démarrer juste sous l'en-tête, visibles sans défiler.
+            if vSize == .compact { actions(charging: charging).fullWidth() }
             hero(total: hasData ? ev + fk : nil, ev: ev, fk: fk)
 
             modePicker
@@ -48,7 +51,7 @@ struct HomeView: View {
 
             if hasData { WeekForecastCard() }
 
-            actions(charging: charging)
+            if vSize != .compact { actions(charging: charging) }
 
             if let t = store.trip { tripCard(t, now: now) }
 

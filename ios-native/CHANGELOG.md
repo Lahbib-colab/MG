@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.27.1 (build 42)
+- Accueil en paysage : les boutons Brancher / Démarrer (et Arrêter / Je me gare) passent juste sous l'en-tête, en pleine largeur, accessibles sans défiler. En portrait, rien ne change.
+
 ## 1.27.0 (build 41)
 - Paysage sur deux colonnes : Accueil, Conso, Entretien, Batterie et Plus répartissent leurs cartes sur deux colonnes équilibrées quand l'iPhone est incliné (l'en-tête reste pleine largeur). En portrait, rien ne change.
 
