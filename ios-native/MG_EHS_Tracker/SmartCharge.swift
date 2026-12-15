@@ -158,11 +158,8 @@ struct SmartChargeCard: View {
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(role: .destructive) { store.deleteChargeRef(r.id) } label: { Image(systemName: "trash") }
-                        .buttonStyle(.borderless)
-                        .tapTarget()
-                        .accessibilityLabel("Supprimer cette référence")
                 }
+                .swipeDelete("Supprimer cette référence", confirm: false) { store.deleteChargeRef(r.id) }
             }
         }
     }

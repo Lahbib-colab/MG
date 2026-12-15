@@ -181,10 +181,6 @@ struct BatteryView: View {
                     }
                     Spacer()
                     if r.estimated { Text("estimé").font(.caption2).foregroundStyle(.secondary) }
-                    Button(role: .destructive) { readingToDelete = r.id } label: { Image(systemName: "trash") }
-                        .buttonStyle(.borderless)
-                        .tapTarget()
-                        .accessibilityLabel("Supprimer ce relevé")
                 }
                 .swipeDelete("Supprimer ce relevé", confirm: false) { readingToDelete = r.id }
                 Divider()

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Modèle des pneus
 
@@ -167,12 +168,102 @@ extension AppStore {
 struct TyresView: View {
     @EnvironmentObject var store: AppStore
     @State private var editing: TyrePos? = nil
+    @State private var selected: TyrePos? = nil
+    @State private var qPressure: Double = 2.4
+    @State private var qDepth: Double = 6.0
+    @State private var qDepthTouched = false
+
+    private func select(_ p: TyrePos) {
+        UISelectionFeedbackGenerator().selectionChanged()
+        let t = store.data.tyres.tyre(p)
+        qPressure = t.pressure ?? store.data.tyres.target
+        qDepth = t.depth ?? 6.0
+        qDepthTouched = false
+        withAnimation(.snappy(duration: 0.3)) { selected = (selected == p ? nil : p) }
+    }
+
+    private func saveQuick(_ p: TyrePos) {
+        var t = store.data.tyres.tyre(p)
+        t.pressure = qPressure
+        if qDepthTouched || t.depth != nil, abs((t.depth ?? -1) - qDepth) > 0.01 {
+            t.depths.append(TyreDepth(date: Date(), mm: qDepth))
+        }
+        store.saveTyre(p, t)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation(.snappy) { selected = nil }
+    }
+
+    private func quickCard(_ p: TyrePos) -> some View {
+        let lv = store.data.tyres.level(p)
+        return GlassCard(title: p.label, subtitle: "mesure rapide") {
+            HStack {
+                Label("Pression", systemImage: "gauge.with.dots.needle.67percent").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(f2(qPressure) + " bar").font(.title3.weight(.bold)).monospacedDigit()
+                    .contentTransition(.numericText(value: qPressure)).animation(.snappy, value: qPressure)
+            }
+            HStack(spacing: 8) {
+                RoundStepButton(label: "−0,1") { qPressure = max(1.0, ((qPressure - 0.1) * 10).rounded() / 10) }
+                RoundStepButton(label: "+0,1") { qPressure = min(4.5, ((qPressure + 0.1) * 10).rounded() / 10) }
+                RoundStepButton(label: "= visée") { qPressure = store.data.tyres.target }
+            }
+            Divider()
+            HStack {
+                Label("Profondeur de gomme", systemImage: "ruler").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(f1(qDepth) + " mm").font(.title3.weight(.bold)).monospacedDigit().foregroundStyle(lv.color)
+                    .contentTransition(.numericText(value: qDepth)).animation(.snappy, value: qDepth)
+            }
+            HStack(spacing: 8) {
+                RoundStepButton(label: "−0,5") { qDepth = max(0, qDepth - 0.5); qDepthTouched = true }
+                RoundStepButton(label: "−0,1") { qDepth = max(0, ((qDepth - 0.1) * 10).rounded() / 10); qDepthTouched = true }
+                RoundStepButton(label: "+0,1") { qDepth = min(10, ((qDepth + 0.1) * 10).rounded() / 10); qDepthTouched = true }
+                RoundStepButton(label: "+0,5") { qDepth = min(10, qDepth + 0.5); qDepthTouched = true }
+            }
+            HStack(spacing: 10) {
+                Button("Enregistrer") { saveQuick(p) }.buttonStyle(PrimaryButtonStyle())
+                Button { editing = p } label: { Image(systemName: "slider.horizontal.3").frame(width: 54, height: 54) }
+                    .buttonStyle(SoftButtonStyle())
+                    .frame(width: 54)
+                    .accessibilityLabel("Fiche complète")
+            }
+        }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private var statusBanner: some View {
+        let s = store.data.tyres
+        let w = s.worst
+        let (icon, color): (String, Color) = {
+            if s.known == 0 { return ("questionmark.circle.fill", .gray) }
+            switch w { case .ok: return ("checkmark.seal.fill", .green); case .yel: return ("eye.fill", .yellow); default: return ("exclamationmark.triangle.fill", .orange) }
+        }()
+        return HStack(spacing: 14) {
+            Image(systemName: icon).font(.title).foregroundStyle(color)
+                .symbolEffect(.pulse, options: .repeating, isActive: w == .warn || w == .bad)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(store.tyreSummary).font(.headline)
+                if let ts = s.ts {
+                    Text("Dernière pression le \(ts.formatted(date: .abbreviated, time: .omitted))" + (s.isStale(days: store.settings.tyreDays) ? " · contrôle conseillé" : ""))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Touche un pneu pour commencer").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(color.opacity(0.35), lineWidth: 1))
+    }
 
     var body: some View {
         let s = store.data.tyres
         ScrollView {
             VStack(spacing: 14) {
-                GlassCard(title: "Pneus", subtitle: store.tyreSummary) {
+                statusBanner
+                GlassCard(title: "Pneus", subtitle: selected == nil ? "touche un pneu" : "touche pour fermer") {
                     diagram(s)
                     legend
                     let msgs = s.messages
@@ -184,9 +275,8 @@ struct TyresView: View {
                             }
                         }
                     }
-                    Text("Touche un pneu pour renseigner sa pression, sa profondeur de gomme et ses caractéristiques.")
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
+                if let p = selected { quickCard(p) }
                 GlassCard(title: "Pression visée") {
                     Stepper(value: Binding(get: { store.data.tyres.target }, set: { store.data.tyres.target = $0 }),
                             in: 1.5...4.0, step: 0.1) {
@@ -203,7 +293,7 @@ struct TyresView: View {
                         .font(.subheadline)
                 }
                 TyreReferenceCard(editing: $editing)
-                TyreWearGuide()
+                TyreWearGuide(editing: $editing)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -238,7 +328,7 @@ struct TyresView: View {
         let t = s.tyre(p)
         let lv = s.level(p)
         return Button {
-            editing = p
+            select(p)
         } label: {
             VStack(spacing: 1) {
                 Text(p.short).font(.caption2.weight(.bold)).foregroundStyle(lv.color)
@@ -248,7 +338,10 @@ struct TyresView: View {
             .frame(width: 74, height: 62)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .background(lv.color.opacity(0.22), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(lv.color.opacity(0.9), lineWidth: 1.5))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(lv.color.opacity(0.9), lineWidth: selected == p ? 3 : 1.5))
+            .scaleEffect(selected == p ? 1.1 : 1)
+            .shadow(color: selected == p ? lv.color.opacity(0.6) : .clear, radius: 10)
+            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Pneu \(p.short)")
@@ -409,127 +502,390 @@ struct TyreEditView: View {
 }
 
 
-// MARK: - Tutoriel : contrôler l'usure des pneus
+// MARK: - Tutoriel interactif : contrôler l'usure des pneus
 
-struct TyreWearGuide: View {
-    @State private var open = false
+/// Coupe d'une rainure : deux pavés de gomme, le témoin d'usure (TWI, 1,6 mm) au fond. La hauteur suit la profondeur.
+struct GrooveSection: View {
+    var depth: Double
+    var maxDepth: Double = 8
+    private let h: CGFloat = 120
 
-    private struct Step: Identifiable {
-        let id: Int
-        let icon: String
-        let title: String
-        let text: String
+    private var color: Color {
+        depth >= 4 ? .green : (depth >= 3 ? .yellow : (depth >= 2 ? .orange : .red))
     }
 
-    private let steps: [Step] = [
-        Step(id: 1, icon: "car.fill", title: "Prépare la voiture",
-             text: "Stationne sur un sol plat, roues droites, voiture à l’arrêt et pneus froids (moins de 2 km parcourus). Pour une pression fiable, contrôle toujours à froid."),
-        Step(id: 2, icon: "arrow.left.and.right.circle", title: "Repère la rainure principale",
-             text: "Choisis une des grandes rainures longitudinales de la bande de roulement. Évite le bord des blocs et les ergots (témoins d’usure) pour ne pas fausser la mesure."),
-        Step(id: 3, icon: "ruler", title: "Mesure avec une jauge",
-             text: "Enfonce la jauge de profondeur (quelques euros) au fond de la rainure, jusqu’à ce que sa base touche le sommet de la gomme. Lis la profondeur en mm."),
-        Step(id: 4, icon: "3.circle", title: "Mesure en trois points",
-             text: "Prends une mesure sur le bord intérieur, une au centre et une sur le bord extérieur, sur chaque pneu. Note la plus faible : c’est elle qui compte."),
-        Step(id: 5, icon: "triangle", title: "Cherche les témoins d’usure",
-             text: "Des petits ergots (repère « TWI » ou triangle sur le flanc) sont moulés dans les rainures. Quand la gomme arrive à leur niveau, il reste 1,6 mm : le pneu est hors limite légale."),
-        Step(id: 6, icon: "square.and.pencil", title: "Saisis les mesures dans l’app",
-             text: "Touche chaque pneu sur le schéma pour renseigner pression et profondeur. L’app colore le pneu selon l’usure et t’alerte quand il faut agir.")
-    ]
+    var body: some View {
+        let bh = max(2, CGFloat(depth / maxDepth) * h)
+        let twi = CGFloat(1.6 / maxDepth) * h
+        ZStack(alignment: .bottom) {
+            // règle
+            HStack(spacing: 0) {
+                VStack(alignment: .trailing, spacing: 0) {
+                    ForEach([8, 6, 4, 2, 0], id: \.self) { v in
+                        Text("\(v)").font(.system(size: 9)).foregroundStyle(.secondary)
+                            .frame(height: v == 0 ? 10 : h / 4, alignment: v == 0 ? .bottom : .top)
+                    }
+                }
+                .frame(width: 18, height: h + 10, alignment: .top)
+                Spacer()
+            }
+            VStack(spacing: 0) {
+                HStack(alignment: .bottom, spacing: 0) {
+                    block(bh)
+                    ZStack(alignment: .bottom) {
+                        Rectangle().fill(Color.clear)
+                        RoundedRectangle(cornerRadius: 2).fill(Color.yellow)
+                            .frame(width: 24, height: twi)
+                            .overlay(Text("TWI").font(.system(size: 8, weight: .bold)).foregroundStyle(.black).opacity(twi > 7 ? 1 : 0))
+                    }
+                    .frame(width: 50, height: h)
+                    block(bh)
+                }
+                .padding(.leading, 26)
+                Rectangle().fill(Color.gray.opacity(0.55)).frame(height: 14)
+                    .overlay(Text("carcasse").font(.system(size: 8)).foregroundStyle(.white.opacity(0.8)))
+            }
+            // ligne de la limite légale
+            Rectangle().fill(Color.red.opacity(0.7)).frame(height: 1)
+                .offset(y: -(14 + twi))
+                .padding(.leading, 26)
+        }
+        .frame(height: h + 14)
+        .accessibilityHidden(true)
+    }
 
-    private let thresholds: [(String, String, Color)] = [
-        ("≥ 4 mm", "Bon état, y compris pour l’hiver.", .green),
-        ("3 – 4 mm", "À surveiller ; les performances sur sol mouillé baissent déjà.", .yellow),
-        ("2 – 3 mm", "À changer bientôt, surtout avant l’hiver ou sous la pluie.", .orange),
-        ("< 2 mm", "À changer rapidement. Limite légale en France : 1,6 mm.", .red)
+    private func block(_ bh: CGFloat) -> some View {
+        UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 8)
+            .fill(LinearGradient(colors: [color, color.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+            .frame(maxWidth: .infinity)
+            .frame(height: bh, alignment: .bottom)
+            .frame(height: h, alignment: .bottom)
+    }
+}
+
+/// Profil de la bande de roulement (5 zones) pour illustrer l'usure irrégulière.
+struct WearProfile: View {
+    var heights: [Double]   // 0...1
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(Array(heights.enumerated()), id: \.offset) { _, v in
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(LinearGradient(colors: [v > 0.6 ? .green : (v > 0.4 ? .orange : .red), .gray.opacity(0.6)], startPoint: .top, endPoint: .bottom))
+                    .frame(height: max(8, 90 * v))
+            }
+        }
+        .frame(height: 96, alignment: .bottom)
+        .animation(.spring(response: 0.5, dampingFraction: 0.7), value: heights)
+    }
+}
+
+struct TyreWearGuide: View {
+    @Binding var editing: TyrePos?
+    @State private var step = 0
+    @State private var forward = true
+    @State private var sim: Double = 6.0
+    @State private var autoDepth: Double = 8.0
+    @State private var pointsShown = 0
+    @State private var checks = 0
+    @State private var pulse = false
+    @State private var pattern = 0
+    @State private var started = false
+
+    private struct Step { let icon: String; let title: String }
+    private let steps: [Step] = [
+        Step(icon: "car.fill", title: "Préparer"),
+        Step(icon: "arrow.up.and.down.text.horizontal", title: "Rainure"),
+        Step(icon: "ruler", title: "Mesurer"),
+        Step(icon: "3.circle", title: "3 points"),
+        Step(icon: "triangle", title: "Témoin"),
+        Step(icon: "waveform.path.ecg", title: "Usure"),
+        Step(icon: "checkmark.seal", title: "Noter")
+    ]
+    private let patterns: [(String, [Double], String)] = [
+        ("Deux bords", [0.35, 0.85, 1, 0.85, 0.35], "Pneu sous-gonflé : vérifie la pression."),
+        ("Centre", [0.85, 0.6, 0.3, 0.6, 0.85], "Pneu sur-gonflé : baisse la pression à la valeur visée."),
+        ("Un bord", [0.3, 0.5, 0.7, 0.85, 1], "Géométrie / parallélisme à faire contrôler."),
+        ("Dents", [0.9, 0.5, 0.9, 0.5, 0.9], "Équilibrage ou amortisseurs à vérifier.")
     ]
 
     var body: some View {
-        GlassCard(title: "Tutoriel", subtitle: "Contrôler l’usure des pneus") {
-            Button {
-                withAnimation(.snappy(duration: 0.3)) { open.toggle() }
-            } label: {
-                HStack {
-                    Label(open ? "Masquer le tutoriel" : "Afficher le tutoriel", systemImage: "book.fill")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Image(systemName: "chevron.down").rotationEffect(.degrees(open ? 180 : 0))
-                }
-                .tapTarget()
+        GlassCard(title: "Tutoriel interactif", subtitle: "étape \(step + 1) sur \(steps.count)") {
+            progress
+            ZStack {
+                content
+                    .id(step)
+                    .transition(.asymmetric(
+                        insertion: .move(edge: forward ? .trailing : .leading).combined(with: .opacity),
+                        removal: .move(edge: forward ? .leading : .trailing).combined(with: .opacity)))
             }
-            .buttonStyle(.plain)
-            if open {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(steps) { st in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: st.icon)
-                                .font(.body.weight(.semibold)).foregroundStyle(.tint)
-                                .frame(width: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(st.id). \(st.title)").font(.subheadline.weight(.semibold))
-                                Text(st.text).font(.footnote).foregroundStyle(.secondary)
-                                if st.id == 4 { treadFigure.padding(.top, 6) }
-                                if st.id == 5 { TyreFigure(name: "TyreSide", caption: "Flanc : dimension, marque, DOT et repère TWI (triangle).").padding(.top, 6) }
-                            }
-                        }
+            .frame(maxWidth: .infinity, minHeight: 330, alignment: .top)
+            .clipped()
+            nav
+            Text("Repères généraux, à adapter aux préconisations du constructeur et de ton garagiste.")
+                .font(.caption2).foregroundStyle(.tertiary)
+        }
+        .onChange(of: step) { _, _ in resetAnimations() }
+        .task(id: step) { await runAnimation(for: step) }
+    }
+
+    // MARK: Navigation
+
+    private var progress: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<steps.count, id: \.self) { i in
+                Button {
+                    go(i)
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: steps[i].icon).font(.caption)
+                            .foregroundStyle(i == step ? Color.white : (i < step ? Color.accentColor : Color.secondary))
+                            .frame(width: 30, height: 30)
+                            .background(i == step ? Color.accentColor : Color.primary.opacity(i < step ? 0.12 : 0.06), in: Circle())
+                        Capsule().fill(i <= step ? Color.accentColor : Color.primary.opacity(0.12)).frame(height: 3)
                     }
-                    Divider()
-                    Text("Que signifie la mesure ?").font(.subheadline.weight(.semibold))
-                    ForEach(thresholds, id: \.0) { t in
-                        HStack(alignment: .top, spacing: 8) {
-                            Circle().fill(t.2).frame(width: 10, height: 10).padding(.top, 4)
-                            Text(t.0 + " — ").font(.footnote.weight(.semibold)) + Text(t.1).font(.footnote).foregroundColor(.secondary)
-                        }
-                    }
-                    Divider()
-                    Text("Lire l’usure irrégulière").font(.subheadline.weight(.semibold))
-                    wearRow("Usure sur les deux bords", "Pneu sous-gonflé : vérifie la pression.")
-                    wearRow("Usure au centre", "Pneu sur-gonflé.")
-                    wearRow("Un seul bord (intérieur ou extérieur)", "Géométrie / parallélisme à faire contrôler.")
-                    wearRow("Zones plates ou en dents de scie", "Équilibrage ou amortisseurs à vérifier.")
-                    Divider()
-                    Text("À contrôler aussi")
-                        .font(.subheadline.weight(.semibold))
-                    Text("• Flancs : hernies, coupures, craquelures.\n• Corps étrangers dans la bande (clou, vis).\n• Âge : le code DOT (4 chiffres, semaine + année) ; au-delà de 6 à 10 ans, fais contrôler même si la gomme paraît bonne.\n• Les deux pneus d’un même essieu doivent avoir une usure et une marque proches.\n• Une hybride rechargeable est plus lourde et le couple électrique est immédiat : les pneus peuvent s’user plus vite.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Text("Repères généraux, à adapter aux préconisations de ton constructeur et de ton garagiste.")
-                        .font(.caption2).foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity)
                 }
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .buttonStyle(.plain)
+                .accessibilityLabel(steps[i].title)
             }
         }
     }
 
-    /// Bande de roulement vue de face avec les trois points de mesure.
-    private var treadFigure: some View {
-        VStack(spacing: 4) {
+    private var nav: some View {
+        HStack(spacing: 10) {
+            Button { go(step - 1) } label: { Label("Précédent", systemImage: "chevron.left").frame(maxWidth: .infinity) }
+                .buttonStyle(SoftButtonStyle())
+                .disabled(step == 0).opacity(step == 0 ? 0.4 : 1)
+            Button {
+                if step == steps.count - 1 { go(0) } else { go(step + 1) }
+            } label: {
+                Label(step == steps.count - 1 ? "Recommencer" : "Suivant", systemImage: step == steps.count - 1 ? "arrow.counterclockwise" : "chevron.right")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(PrimaryButtonStyle())
+        }
+    }
+
+    private func go(_ i: Int) {
+        guard i >= 0, i < steps.count, i != step else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        forward = i > step
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { step = i }
+    }
+
+    private func resetAnimations() {
+        pointsShown = 0; checks = 0; autoDepth = 8.0; pulse = false
+    }
+
+    @MainActor private func runAnimation(for s: Int) async {
+        switch s {
+        case 0:
+            for i in 1...3 {
+                try? await Task.sleep(nanoseconds: 450_000_000)
+                if Task.isCancelled { return }
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { checks = i }
+            }
+        case 1:
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 0.9)) { pulse.toggle() }
+                try? await Task.sleep(nanoseconds: 900_000_000)
+            }
+        case 3:
+            while !Task.isCancelled {
+                for i in 1...3 {
+                    try? await Task.sleep(nanoseconds: 700_000_000)
+                    if Task.isCancelled { return }
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pointsShown = i }
+                }
+                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                withAnimation(.easeOut(duration: 0.3)) { pointsShown = 0 }
+            }
+        case 4:
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 0.4)) { autoDepth = 8 }
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                withAnimation(.easeInOut(duration: 4.0)) { autoDepth = 1.2 }
+                try? await Task.sleep(nanoseconds: 5_200_000_000)
+            }
+        default: break
+        }
+    }
+
+    // MARK: Contenu des étapes
+
+    @ViewBuilder private var content: some View {
+        switch step {
+        case 0: prepStep
+        case 1: grooveStep
+        case 2: measureStep
+        case 3: pointsStep
+        case 4: twiStep
+        case 5: wearStep
+        default: saveStep
+        }
+    }
+
+    private func head(_ t: String, _ sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(t).font(.headline)
+            Text(sub).font(.footnote).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var prepStep: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            head("Prépare la voiture", "Une mesure fiable demande de bonnes conditions.")
+            ForEach(Array([("Sol plat et horizontal", "road.lanes"), ("Roues droites, voiture à l’arrêt", "steeringwheel"), ("Pneus froids (moins de 2 km)", "snowflake")].enumerated()), id: \.offset) { i, r in
+                HStack(spacing: 12) {
+                    Image(systemName: checks > i ? "checkmark.circle.fill" : "circle")
+                        .font(.title3).foregroundStyle(checks > i ? Color.green : Color.secondary)
+                        .scaleEffect(checks > i ? 1.0 : 0.85)
+                    Image(systemName: r.1).frame(width: 26).foregroundStyle(.tint)
+                    Text(r.0).font(.subheadline.weight(.semibold))
+                    Spacer()
+                }
+                .padding(12)
+                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            Text("Pour la pression, contrôle toujours à froid. Prends aussi une jauge de profondeur (quelques euros).")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private var treadImage: some View {
+        Image("TyreTread").resizable().scaledToFit()
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var grooveStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            head("Repère la rainure principale", "Les grandes rainures longitudinales (en surbrillance).")
             ZStack {
-                Image("TyreTread").resizable().scaledToFit()
+                treadImage
                 GeometryReader { g in
-                    ForEach(Array([(0.375, "1"), (0.5, "2"), (0.625, "3")].enumerated()), id: \.offset) { _, pt in
-                        Text(pt.1)
-                            .font(.caption.weight(.bold)).foregroundStyle(.white)
-                            .frame(width: 24, height: 24)
+                    ForEach([0.415, 0.47, 0.525, 0.58], id: \.self) { x in
+                        Capsule().fill(Color.accentColor.opacity(pulse ? 0.75 : 0.2))
+                            .frame(width: 5, height: g.size.height * 0.86)
+                            .position(x: g.size.width * x, y: g.size.height * 0.5)
+                    }
+                }
+            }
+            .frame(height: 220)
+            Text("Mesure dans une de ces rainures, pas sur le bord des blocs ni sur un ergot (témoin d’usure).")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func verdict(_ d: Double) -> (String, Color) {
+        if d >= 4 { return ("Bon état", .green) }
+        if d >= 3 { return ("À surveiller", .yellow) }
+        if d >= 2 { return ("À changer bientôt", .orange) }
+        if d >= 1.6 { return ("À changer rapidement", .red) }
+        return ("Hors limite légale (1,6 mm)", .red)
+    }
+
+    private var measureStep: some View {
+        let v = verdict(sim)
+        return VStack(alignment: .leading, spacing: 10) {
+            head("Mesure avec la jauge", "Essaie : fais glisser pour simuler la profondeur lue.")
+            GrooveSection(depth: sim)
+                .animation(.spring(response: 0.4, dampingFraction: 0.75), value: sim)
+            HStack {
+                Text(f1(sim) + " mm").font(.system(size: 32, weight: .bold, design: .rounded)).monospacedDigit()
+                    .contentTransition(.numericText(value: sim)).animation(.snappy, value: sim)
+                Spacer()
+                Text(v.0).font(.subheadline.weight(.semibold)).foregroundStyle(v.1)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(v.1.opacity(0.15), in: Capsule())
+            }
+            Slider(value: $sim, in: 0...8, step: 0.1)
+        }
+    }
+
+    private var pointsStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            head("Mesure en trois points", "Bord intérieur, centre, bord extérieur — garde la plus faible valeur.")
+            ZStack {
+                treadImage
+                GeometryReader { g in
+                    ForEach(Array([(0.375, "1"), (0.5, "2"), (0.625, "3")].enumerated()), id: \.offset) { i, pt in
+                        Text(pt.1).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
                             .background(Color.accentColor, in: Circle())
-                            .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .shadow(radius: 4)
+                            .scaleEffect(pointsShown > i ? 1 : 0.01)
+                            .opacity(pointsShown > i ? 1 : 0)
                             .position(x: g.size.width * pt.0, y: g.size.height * 0.5)
                     }
                 }
             }
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            Text("Mesure aux points 1 (bord intérieur), 2 (centre) et 3 (bord extérieur), dans les rainures.")
-                .font(.caption2).foregroundStyle(.secondary)
+            .frame(height: 220)
+            Text("Répète sur chaque pneu. Une grande différence entre les points signale une usure irrégulière (étape suivante).")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 
-    private func wearRow(_ a: String, _ b: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(a).font(.footnote.weight(.semibold))
-            Text(b).font(.footnote).foregroundStyle(.secondary)
+    private var twiStep: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            head("Les témoins d’usure (TWI)", "Des ergots de 1,6 mm moulés au fond des rainures. Regarde la gomme s’user :")
+            GrooveSection(depth: autoDepth)
+            HStack {
+                Text(f1(max(0, autoDepth)) + " mm").font(.title2.weight(.bold)).monospacedDigit()
+                Spacer()
+                let v = verdict(autoDepth)
+                Text(v.0).font(.footnote.weight(.semibold)).foregroundStyle(v.1)
+            }
+            Text("Quand la gomme arrive au niveau du témoin (repère « TWI » ou triangle sur le flanc), le pneu est hors limite légale.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private var wearStep: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            head("Lire l’usure irrégulière", "Touche un profil pour voir la cause probable.")
+            WearProfile(heights: patterns[pattern].1)
+                .padding(.vertical, 6)
+            HStack(spacing: 6) {
+                ForEach(0..<patterns.count, id: \.self) { i in
+                    QuickChip(label: patterns[i].0, selected: pattern == i) { pattern = i }
+                }
+            }
+            Label(patterns[pattern].2, systemImage: "wrench.and.screwdriver.fill")
+                .font(.subheadline.weight(.semibold))
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.orange.opacity(0.14), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .id(pattern)
+                .transition(.opacity)
+            Text("Vérifie aussi : flancs (hernies, coupures), clous ou vis, âge (code DOT, 6 à 10 ans max), et l’usure comparable sur un même essieu.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private var saveStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            head("Note tes mesures", "Choisis le pneu mesuré : l’app colore son état et t’alerte.")
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                ForEach(TyrePos.allCases) { p in
+                    Button { editing = p } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "circle.circle.fill").font(.title2).foregroundStyle(.tint)
+                            Text(p.label).font(.subheadline.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 72)
+                        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Text("Astuce : sur le schéma, touche un pneu pour une saisie rapide de la pression et de la profondeur.")
+                .font(.footnote).foregroundStyle(.secondary)
         }
     }
 }
-
 
 // MARK: - Figure, dimensions et références
 

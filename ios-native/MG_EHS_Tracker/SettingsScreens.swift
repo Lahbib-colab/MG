@@ -84,6 +84,9 @@ struct ParkingTripScreen: View {
                     Text("moy. \(f0(tr.avgKmh)) km/h · max \(f0(tr.maxKmh)) km/h · batterie \(f0(tr.socStart)) → \(f0(tr.socEnd)) %")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button("Supprimer", role: .destructive) { store.data.trips.removeAll { $0.id == tr.id } }
+                }
             }
             if store.data.trips.count > 0 {
                 NavigationLink { TripsView() } label: {
