@@ -10,7 +10,7 @@ struct MaintenanceView: View {
             let items = store.data.maint
             let budget = Maintenance.yearBudget(items, odo: s.odo, reg: s.regDate)
             ScrollView {
-                VStack(spacing: 14) {
+                AdaptiveColumns(spacing: 14) {
                     GlassCard(title: "Budget entretien estimé") {
                         Text("\(f0(budget.low)) – \(f0(budget.high)) €")
                             .font(.system(size: 34, weight: .bold, design: .rounded))

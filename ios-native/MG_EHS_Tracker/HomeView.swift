@@ -34,8 +34,8 @@ struct HomeView: View {
         let ev = store.electricKm(now) ?? 0
         let fk = store.fuelKm ?? 0
         let charging = store.isCharging
-        VStack(spacing: 16) {
-            header(soc: soc)
+        AdaptiveColumns(spacing: 16) {
+            header(soc: soc).fullWidth()
             hero(total: hasData ? ev + fk : nil, ev: ev, fk: fk)
 
             modePicker

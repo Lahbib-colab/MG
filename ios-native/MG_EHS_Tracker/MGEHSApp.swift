@@ -40,8 +40,8 @@ struct RootTabView: View {
     @ObservedObject private var backup = BackupService.shared
     @State private var width: CGFloat = 0
 
-    /// En paysage, le contenu des écrans garde une largeur lisible (≈ 720 pt) et reste centré.
-    private var sideMargin: CGFloat { max(0, (width - 720) / 2) }
+    /// En paysage, le contenu (deux colonnes) garde une largeur lisible (≈ 1 100 pt) et reste centré.
+    private var sideMargin: CGFloat { max(0, (width - 1100) / 2) }
 
     var body: some View {
         TabView {
