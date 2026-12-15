@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.30.1 (build 47)
+- Réglages : « Prix du carburant » (type, zone) intégré à « Véhicule et énergie », section hybride et carburant ; une ligne de moins dans Réglages.
+
 ## 1.30.0 (build 46)
 - Électrique et hybride séparés : le relevé de batterie ne contient plus l'autonomie carburant (elle se saisit dans Conso > Relevé carburant).
 - Doublon supprimé : la carte « Ajuster » de l'onglet Batterie refaisait le formulaire « Nouveau relevé » ; elle devient « Calibrage électrique » et ouvre ce formulaire.

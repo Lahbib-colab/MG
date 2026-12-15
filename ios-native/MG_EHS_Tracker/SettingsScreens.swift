@@ -107,6 +107,7 @@ struct VehicleSettingsScreen: View {
             vehicleSection
             energySection
             hybridSection
+            fuelSection
         }
         .keyboardDone()
         .settingsScreen("Véhicule et énergie")
@@ -149,6 +150,21 @@ struct VehicleSettingsScreen: View {
         } message: { Text("L’apprentissage hybride et carburant n’est pas touché.") }
     }
 
+    private var fuelSection: some View {
+        Section("Prix du carburant (stations proches)") {
+            Picker("Carburant", selection: Binding(get: { store.settings.fuelKind }, set: { store.setFuelKind($0) })) {
+                ForEach(FuelKind.allCases) { Text($0.label).tag($0) }
+            }
+            Toggle("Zone par code postal", isOn: bind(\.fuelByPostcode))
+            if store.settings.fuelByPostcode {
+                TextField("Code postal", text: bind(\.fuelPostcode))
+                    .keyboardType(.numberPad)
+            } else {
+                Stepper("Rayon : \(store.settings.fuelRadiusKm) km", value: bind(\.fuelRadiusKm), in: 5...30, step: 5)
+            }
+        }
+    }
+
     private var hybridSection: some View {
         Section {
             numberRow("Prix du litre (€)", bind(\.fuelPrice), 3)
@@ -175,35 +191,6 @@ struct VehicleSettingsScreen: View {
             Spacer()
             TextField("0", value: b, format: .number.precision(.fractionLength(0...digits)))
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(maxWidth: 90)
-        }
-    }
-
-    private func bind<T>(_ kp: WritableKeyPath<VehicleSettings, T>) -> Binding<T> { store.bind(kp) }
-}
-
-// MARK: - Prix du carburant
-
-struct FuelSettingsScreen: View {
-    @EnvironmentObject var store: AppStore
-
-    var body: some View {
-        Form { fuelSection }
-        .keyboardDone()
-            .settingsScreen("Prix du carburant")
-    }
-
-    private var fuelSection: some View {
-        Section("Prix du carburant") {
-            Picker("Carburant", selection: Binding(get: { store.settings.fuelKind }, set: { store.setFuelKind($0) })) {
-                ForEach(FuelKind.allCases) { Text($0.label).tag($0) }
-            }
-            Toggle("Zone par code postal", isOn: bind(\.fuelByPostcode))
-            if store.settings.fuelByPostcode {
-                TextField("Code postal", text: bind(\.fuelPostcode))
-                    .keyboardType(.numberPad)
-            } else {
-                Stepper("Rayon : \(store.settings.fuelRadiusKm) km", value: bind(\.fuelRadiusKm), in: 5...30, step: 5)
-            }
         }
     }
 
