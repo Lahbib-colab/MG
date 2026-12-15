@@ -176,7 +176,8 @@ final class AppStore: ObservableObject {
     func electricKm(_ now: Date = Date()) -> Double? {
         guard let s = socNow(now) else { return nil }
         return BatteryEstimator.electricRangeKm(soc: s, evKm100: data.settings.evKm100,
-                                                kRange: data.calib.kRange, dynamicFactor: trip?.emaFactor ?? 1.0)
+                                                kRange: data.calib.kRange,
+                                                dynamicFactor: BatteryEstimator.effectiveFactor(trip?.emaFactor ?? 1.0, kDyn: data.calib.kDyn))
     }
 
     /// Litres restants : dernier relevé carburant ou dernier plein, comme dans la web app.
@@ -227,7 +228,7 @@ final class AppStore: ObservableObject {
                                            evKm100: data.settings.evKm100, kRange: data.calib.kRange,
                                            kFuel: data.calib.kFuel ?? 1.0, kmh: kmh,
                                            evFactor: trip?.emaFactor ?? 1.0, fuelConsL100: data.settings.fuelConsL100,
-                                           kHyb: data.calib.kHyb ?? 1.0)
+                                           kHyb: data.calib.kHyb ?? 1.0, kDyn: data.calib.kDyn)
     }
 
     var maxFuelKm: Double { data.settings.tankL / data.settings.fuelConsL100 * 100 }
@@ -402,12 +403,14 @@ final class AppStore: ObservableObject {
             if last.mode == "Trajet" {
                 let estDrop = from - last.soc
                 let obsDrop = from - soc
-                if estDrop >= 5 && obsDrop > 0.5 {
-                    cal.addResidual(abs(estDrop / obsDrop - 1))
+                // Correction après s'être garé : on compare la baisse estimée à la baisse réellement constatée.
+                if estDrop >= 2 {
+                    let obs = max(0.3, obsDrop)
+                    cal.addResidual(abs(estDrop / obs - 1))
                     if data.settings.driveMode == .hybrid {
-                        cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obsDrop / estDrop, lower: 0.4, upper: 2.5)
+                        cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obs / estDrop, lower: 0.4, upper: 2.5)
                     } else {
-                        cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: estDrop / obsDrop, lower: 0.7, upper: 1.3)
+                        cal.kDrain = BatteryEstimator.adjust(cal.kDrain ?? 1.0, ratio: obs / estDrop, alpha: 0.5, lower: 0.4, upper: 2.0)
                     }
                     learned = true
                 }
@@ -443,13 +446,22 @@ final class AppStore: ObservableObject {
         if var t = trip, mode != "Relevé carburant" {
             let base = t.socCal ?? t.socStart
             let estDrop = base - t.socEst, obsDrop = base - soc
-            if estDrop >= 3 && obsDrop >= 0.5 {
-                cal.addResidual(abs(estDrop / obsDrop - 1))
+            if estDrop >= 2 {
+                let obs = max(0.3, obsDrop)
+                cal.addResidual(abs(estDrop / obs - 1))
                 if data.settings.driveMode == .hybrid && t.socEst > HybridModel.bmsPct {
-                    cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obsDrop / estDrop, lower: 0.4, upper: 2.5)
+                    cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obs / estDrop, alpha: 0.5, lower: 0.4, upper: 2.5)
                 } else {
-                    cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: estDrop / obsDrop, lower: 0.7, upper: 1.3)
+                    cal.kDrain = BatteryEstimator.adjust(cal.kDrain ?? 1.0, ratio: obs / estDrop, alpha: 0.5, lower: 0.4, upper: 2.0)
                 }
+                learned = true
+            }
+            // Autonomie lue au tableau de bord en roulant : on en déduit le poids de la vitesse (kDyn).
+            if let r = rangeKm, r > 1, soc > HybridModel.bmsPct + 2, t.emaFactor > 1.05 {
+                let base = BatteryEstimator.electricRangeKm(soc: soc, evKm100: data.settings.evKm100, kRange: cal.kRange)
+                let implied = (base / r - 1.0) / (t.emaFactor - 1.0)
+                let prev = cal.kDyn ?? 1.0
+                cal.kDyn = min(1.5, max(0.0, prev * 0.5 + implied * 0.5))
                 learned = true
             }
             t.socEst = soc
@@ -549,8 +561,8 @@ final class AppStore: ObservableObject {
         let nowFactor = kmh >= 3 ? BatteryEstimator.speedFactor(kmh) : t.emaFactor
         let st = DriveAttributes.ContentState(
             kmh: kmh, soc: t.socEst,
-            rangeKm: BatteryEstimator.electricRangeKm(soc: t.socEst, evKm100: ev, kRange: k, dynamicFactor: t.emaFactor),
-            rangeNowKm: BatteryEstimator.electricRangeKm(soc: t.socEst, evKm100: ev, kRange: k, dynamicFactor: nowFactor),
+            rangeKm: BatteryEstimator.electricRangeKm(soc: t.socEst, evKm100: ev, kRange: k, dynamicFactor: BatteryEstimator.effectiveFactor(t.emaFactor, kDyn: data.calib.kDyn)),
+            rangeNowKm: BatteryEstimator.electricRangeKm(soc: t.socEst, evKm100: ev, kRange: k, dynamicFactor: BatteryEstimator.effectiveFactor(nowFactor, kDyn: data.calib.kDyn)),
             factor: t.emaFactor, km: t.km)
         DriveLive.sync(st, force: force)
     }
@@ -574,7 +586,7 @@ final class AppStore: ObservableObject {
             if r.kWh100 > 0 {
                 let kmPerPct = data.settings.evKm100 * data.calib.kRange / (100 - HybridModel.bmsPct)
                 let kWhPerPct = max(0.001, HybridModel.evRefKWh100 / 100.0 * kmPerPct)
-                let pct = r.kWh100 * deltaKm / 100.0 / kWhPerPct
+                let pct = r.kWh100 * deltaKm / 100.0 / kWhPerPct * (data.settings.driveMode == .ev ? (data.calib.kDrain ?? 1.0) : 1.0)
                 t.socEst = max(HybridModel.bmsPct, t.socEst - pct)
             }
             if r.l100 > 0 {

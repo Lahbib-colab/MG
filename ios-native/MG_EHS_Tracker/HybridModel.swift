@@ -48,9 +48,10 @@ enum HybridModel {
     /// Autonomie combinée (électrique + essence) dans le régime courant.
     /// EV forcé : batterie puis carburant. Hybride auto : phase batterie au rythme courant, puis HEV.
     static func combinedRangeKm(mode: DriveMode, soc: Double, liters: Double?, evKm100: Double, kRange: Double,
-                                kFuel: Double, kmh: Double, evFactor: Double, fuelConsL100: Double, kHyb: Double = 1.0) -> Double? {
+                                kFuel: Double, kmh: Double, evFactor: Double, fuelConsL100: Double, kHyb: Double = 1.0, kDyn: Double? = nil) -> Double? {
         guard let lit = liters else { return nil }
-        let evKm = BatteryEstimator.electricRangeKm(soc: soc, evKm100: evKm100, kRange: kRange, dynamicFactor: evFactor)
+        let evKm = BatteryEstimator.electricRangeKm(soc: soc, evKm100: evKm100, kRange: kRange,
+                                                   dynamicFactor: BatteryEstimator.effectiveFactor(evFactor, kDyn: kDyn))
         let hevL100 = (band(kmh) == .highway ? 8.5 : 6.5) * kFuel
         if mode == .ev || soc <= bmsPct {
             let thermal = soc <= bmsPct ? hevL100 : max(0.1, fuelConsL100)
