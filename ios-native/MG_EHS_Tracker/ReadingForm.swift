@@ -10,6 +10,7 @@ struct ReadingForm: View {
     @State private var soc: Double = 50
     @State private var useRange = false
     @State private var rangeKm: Int = 30
+    @State private var baselineKm: Double? = nil
 
     private var socColors: [Color] {
         switch soc {
@@ -45,7 +46,7 @@ struct ReadingForm: View {
             }
             .onAppear {
                 if let s = store.socNow() { soc = s.rounded() }
-                if let k = store.electricKm() { rangeKm = Int(k.rounded()) }
+                if let k = store.electricKm() { rangeKm = Int(k.rounded()); baselineKm = k }
             }
         }
     }
@@ -56,7 +57,24 @@ struct ReadingForm: View {
         dismiss()
     }
 
-    private func setSoc(_ v: Double) { soc = min(100, max(0, v.rounded())) }
+    private func setSoc(_ v: Double) {
+        soc = min(100, max(0, v.rounded()))
+        if useRange { rangeKm = Int(kmFor(soc).rounded()) }
+    }
+
+    /// Autonomie électrique (modèle de base) pour un niveau donné.
+    private func kmFor(_ s: Double) -> Double {
+        BatteryEstimator.electricRangeKm(soc: s, evKm100: store.settings.evKm100, kRange: store.data.calib.kRange)
+    }
+
+    /// Les kilomètres affichés par la voiture fixent directement le % correspondant.
+    private func setRange(_ km: Int) {
+        rangeKm = min(80, max(0, km))
+        let per = store.settings.evKm100 * store.data.calib.kRange
+        guard per > 0 else { return }
+        let s = HybridModel.bmsPct + Double(rangeKm) / per * (100 - HybridModel.bmsPct)
+        soc = min(100, max(0, (s * 10).rounded() / 10))
+    }
 
     // MARK: Niveau
 
@@ -110,16 +128,19 @@ struct ReadingForm: View {
                     Spacer()
                 }
                 HStack(spacing: 8) {
-                    RoundStepButton(label: "−5") { rangeKm = max(0, rangeKm - 5) }
-                    RoundStepButton(label: "−1") { rangeKm = max(0, rangeKm - 1) }
-                    RoundStepButton(label: "+1") { rangeKm = min(80, rangeKm + 1) }
-                    RoundStepButton(label: "+5") { rangeKm = min(80, rangeKm + 5) }
+                    RoundStepButton(label: "−5") { setRange(rangeKm - 5) }
+                    RoundStepButton(label: "−1") { setRange(rangeKm - 1) }
+                    RoundStepButton(label: "+1") { setRange(rangeKm + 1) }
+                    RoundStepButton(label: "+5") { setRange(rangeKm + 5) }
                 }
-                if let est = store.electricKm() {
+                if let est = baselineKm {
                     Divider()
                     let d = Double(rangeKm) - est
                     CompareRow(title: "Estimation de l’app", value: "≈ \(f0(est)) km")
                     CompareRow(title: "Écart", value: (d >= 0 ? "+" : "−") + f0(abs(d)) + " km", emphasis: deltaColor(d, tolerance: 2))
+                    CompareRow(title: "Batterie correspondante", value: "≈ \(f1(soc)) %")
+                    Text("Les kilomètres affichés par la voiture fixent le % : l’autonomie de l’app est recalée immédiatement.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Text("Sert à affiner le coefficient correcteur électrique (borné). Pour l’autonomie carburant, utilise « Relevé carburant » dans l’onglet Conso.")

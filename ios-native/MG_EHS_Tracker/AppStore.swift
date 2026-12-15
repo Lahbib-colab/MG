@@ -390,16 +390,16 @@ final class AppStore: ObservableObject {
         var pendingRef: ChargeRef? = nil
         var learned = false
         // 1. Autonomie constatée au tableau de bord vs estimation (relevés de batterie uniquement).
-        if mode != "Relevé" {
-            // pas d'apprentissage pour un relevé carburant
-        } else if let r = rangeKm, r > 0, soc > 5 {
+        if mode == "Relevé", let r = rangeKm, r > 0, soc > 5 {
             let est = BatteryEstimator.electricRangeKm(soc: soc, evKm100: data.settings.evKm100, kRange: cal.kRange)
             if est > 1 {
                 cal.addResidual(abs(r / est - 1))
                 cal.kRange = BatteryEstimator.adjust(cal.kRange, ratio: r / est, lower: 0.7, upper: 1.3)
                 learned = true
             }
-        } else if let last = latestReading, last.estimated, let from = last.fromSoc {
+        }
+        // Correction après un trajet ou une charge estimés (même si une autonomie est aussi saisie).
+        if mode == "Relevé", let last = latestReading, last.estimated, let from = last.fromSoc {
             if last.mode == "Trajet" {
                 let estDrop = from - last.soc
                 let obsDrop = from - soc
@@ -410,7 +410,7 @@ final class AppStore: ObservableObject {
                     if data.settings.driveMode == .hybrid {
                         cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obs / estDrop, lower: 0.4, upper: 2.5)
                     } else {
-                        cal.kDrain = BatteryEstimator.adjust(cal.kDrain ?? 1.0, ratio: obs / estDrop, alpha: 0.5, lower: 0.4, upper: 2.0)
+                        cal.kDrain = BatteryEstimator.adjust(cal.kDrain ?? 1.0, ratio: obs / estDrop, alpha: cal.samples < 3 ? 0.9 : 0.5, lower: 0.4, upper: 2.0)
                     }
                     learned = true
                 }
@@ -452,7 +452,7 @@ final class AppStore: ObservableObject {
                 if data.settings.driveMode == .hybrid && t.socEst > HybridModel.bmsPct {
                     cal.kHyb = BatteryEstimator.adjust(cal.kHyb ?? 1.0, ratio: obs / estDrop, alpha: 0.5, lower: 0.4, upper: 2.5)
                 } else {
-                    cal.kDrain = BatteryEstimator.adjust(cal.kDrain ?? 1.0, ratio: obs / estDrop, alpha: 0.5, lower: 0.4, upper: 2.0)
+                    cal.kDrain = BatteryEstimator.adjust(cal.kDrain ?? 1.0, ratio: obs / estDrop, alpha: cal.samples < 3 ? 0.9 : 0.5, lower: 0.4, upper: 2.0)
                 }
                 learned = true
             }
@@ -461,7 +461,8 @@ final class AppStore: ObservableObject {
                 let base = BatteryEstimator.electricRangeKm(soc: soc, evKm100: data.settings.evKm100, kRange: cal.kRange)
                 let implied = (base / r - 1.0) / (t.emaFactor - 1.0)
                 let prev = cal.kDyn ?? 1.0
-                cal.kDyn = min(1.5, max(0.0, prev * 0.5 + implied * 0.5))
+                let w = cal.kDyn == nil ? 0.9 : (cal.samples < 3 ? 0.7 : 0.5)
+                cal.kDyn = min(1.5, max(0.0, prev * (1 - w) + implied * w))
                 learned = true
             }
             t.socEst = soc
