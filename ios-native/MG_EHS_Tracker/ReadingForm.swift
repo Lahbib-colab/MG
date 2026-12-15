@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Relevé manuel : % de batterie, autonomie électrique et autonomie carburant affichées au tableau de bord.
+/// Relevé de batterie (mode électrique) : % de batterie et autonomie électrique affichées au tableau de bord.
+/// Le relevé carburant (mode hybride) se fait depuis l'onglet Conso.
 struct ReadingForm: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -8,8 +9,6 @@ struct ReadingForm: View {
     @State private var soc: Double = 50
     @State private var useRange = false
     @State private var rangeKm: Int = 30
-    @State private var useFuel = false
-    @State private var fuelKm: Double = 300
 
     var body: some View {
         NavigationStack {
@@ -29,14 +28,7 @@ struct ReadingForm: View {
                         Stepper("\(rangeKm) km", value: $rangeKm, in: 0...80)
                     }
                 } footer: {
-                    Text("Sert à affiner automatiquement le coefficient correcteur personnel (borné).")
-                }
-                Section {
-                    Toggle("Autonomie carburant affichée", isOn: $useFuel)
-                    if useFuel {
-                        Text("\(f0(fuelKm)) km").font(.headline)
-                        Slider(value: $fuelKm, in: 0...store.maxFuelKm, step: 10)
-                    }
+                    Text("Sert à affiner automatiquement le coefficient correcteur électrique (borné). Pour l’autonomie carburant, utilise « Relevé carburant » dans l’onglet Conso.")
                 }
             }
         .keyboardDone()
@@ -47,7 +39,7 @@ struct ReadingForm: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Enregistrer") {
                         store.addReading(soc: soc, rangeKm: useRange ? Double(rangeKm) : nil,
-                                         fuelKm: useFuel ? fuelKm : nil, mode: "Relevé")
+                                         fuelKm: nil, mode: "Relevé")
                         dismiss()
                     }
                 }
@@ -55,7 +47,6 @@ struct ReadingForm: View {
             .onAppear {
                 if let s = store.socNow() { soc = s.rounded() }
                 if let k = store.electricKm() { rangeKm = Int(k.rounded()) }
-                if let f = store.fuelKm { fuelKm = (f / 10).rounded() * 10 }
             }
         }
     }

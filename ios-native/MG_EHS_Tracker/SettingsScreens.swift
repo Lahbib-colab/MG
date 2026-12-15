@@ -99,11 +99,14 @@ struct ParkingTripScreen: View {
 
 struct VehicleSettingsScreen: View {
     @EnvironmentObject var store: AppStore
+    @State private var askResetEV = false
+    @State private var askResetHybrid = false
 
     var body: some View {
         Form {
             vehicleSection
             energySection
+            hybridSection
         }
         .keyboardDone()
         .settingsScreen("Véhicule et énergie")
@@ -126,18 +129,44 @@ struct VehicleSettingsScreen: View {
     }
 
     private var energySection: some View {
-        Section("Énergie et autonomie") {
-            numberRow("Prix du litre (€)", bind(\.fuelPrice), 3)
+        Section {
             numberRow("Prix du kWh (€)", bind(\.elecPrice), 3)
             numberRow("Autonomie électrique à 100 % (km)", bind(\.evKm100), 0)
-            numberRow("Consommation thermique (L/100 km)", bind(\.fuelConsL100), 2)
             Stepper("Alerte batterie basse : \(store.settings.lowSocAlert) %", value: bind(\.lowSocAlert), in: 5...50, step: 5)
             LabeledContent("Coefficient autonomie", value: "×" + f2(store.data.calib.kRange))
             LabeledContent("Coefficient charge", value: "×" + f2(store.data.calib.kCharge))
             if store.data.calib.samples > 0 {
-                Button("Réinitialiser le calibrage", role: .destructive) { store.resetCalibration() }
+                Button("Réinitialiser le calibrage électrique", role: .destructive) { askResetEV = true }
             }
+        } header: {
+            Text("Mode électrique")
+        } footer: {
+            Text("Utilisé en mode « Électrique » : autonomie, temps de charge et algorithme intelligent de charge.")
         }
+        .confirmationDialog("Réinitialiser le calibrage électrique ?", isPresented: $askResetEV, titleVisibility: .visible) {
+            Button("Réinitialiser", role: .destructive) { store.resetEVCalibration() }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text("L’apprentissage hybride et carburant n’est pas touché.") }
+    }
+
+    private var hybridSection: some View {
+        Section {
+            numberRow("Prix du litre (€)", bind(\.fuelPrice), 3)
+            numberRow("Consommation thermique (L/100 km)", bind(\.fuelConsL100), 2)
+            LabeledContent("Coefficient carburant", value: "×" + f2(store.data.calib.kFuel ?? 1.0))
+            LabeledContent("Coefficient électrique hybride", value: "×" + f2(store.data.calib.kHyb ?? 1.0))
+            if store.data.calib.kFuel != nil || store.data.calib.kHyb != nil {
+                Button("Réinitialiser l’apprentissage hybride", role: .destructive) { askResetHybrid = true }
+            }
+        } header: {
+            Text("Mode hybride et carburant")
+        } footer: {
+            Text("Appris de tes relevés carburant (onglet Conso) et de tes corrections de batterie pendant un trajet en mode « Hybride auto ».")
+        }
+        .confirmationDialog("Réinitialiser l’apprentissage hybride ?", isPresented: $askResetHybrid, titleVisibility: .visible) {
+            Button("Réinitialiser", role: .destructive) { store.resetHybridCalibration() }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text("Le calibrage électrique n’est pas touché.") }
     }
 
     private func numberRow(_ label: String, _ b: Binding<Double>, _ digits: Int) -> some View {

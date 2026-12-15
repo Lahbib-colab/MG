@@ -475,7 +475,18 @@ final class AppStore: ObservableObject {
 
     func deleteReading(_ id: UUID) { data.readings.removeAll { $0.id == id } }
 
-    func resetCalibration() { data.calib = Calibration() }
+    /// Remet à zéro tout ce qui concerne le mode électrique (autonomie, charge, charges de référence) ; garde l'apprentissage hybride.
+    func resetEVCalibration() {
+        var c = Calibration()
+        c.kFuel = data.calib.kFuel
+        c.kHyb = data.calib.kHyb
+        data.calib = c
+    }
+    /// Remet à zéro l'apprentissage hybride / carburant ; garde le calibrage électrique.
+    func resetHybridCalibration() {
+        data.calib.kFuel = nil
+        data.calib.kHyb = nil
+    }
 
     // MARK: Pleins
 
