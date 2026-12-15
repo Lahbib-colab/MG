@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.39.1 (build 60)
+- Correction : l'accueil et le relevé affichaient encore 19 km à 42 %. La courbe apprise utilisait d'anciens relevés enregistrés avec l'ancienne estimation (16 km). Elle repart maintenant de zéro au premier lancement : 42 % = 21 km, puis elle s'affine avec tes nouveaux relevés du tableau de bord.
+
 ## 1.39.0 (build 59)
 - Même base proportionnelle partout : baisse du % en trajet, prévisions de la semaine, itinéraires et économies n'utilisent plus la réserve de 15 % (cause de l'écart 42 % = 16 km au lieu de 21 km).
 - Autonomie électrique alignée sur la voiture et la web app : le modèle de base est proportionnel au % affiché (100 % = 50 km, 42 % = 21 km) au lieu de retirer une réserve de 15 % (16 km affichés pour 21 sur la voiture à 42 %).

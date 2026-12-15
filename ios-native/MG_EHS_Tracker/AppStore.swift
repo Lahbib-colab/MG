@@ -26,6 +26,8 @@ final class AppStore: ObservableObject {
         seedChargeRefsIfNeeded()
         migrateRange50()
         migrateRange50b()
+        // 1.39.1 : les anciens relevés (km saisis avec l'ancienne estimation de l'app) faussaient la courbe → on repart de la base proportionnelle.
+        if data.calib.fitSince == nil { data.calib.fitSince = Date() }
         refreshRangeFit()
         DispatchQueue.main.async { [weak self] in self?.syncLiveActivity() }
         location.onLocation = { [weak self] loc, km in self?.handle(loc, deltaKm: km) }
