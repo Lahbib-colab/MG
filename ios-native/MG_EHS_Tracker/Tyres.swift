@@ -200,6 +200,7 @@ struct TyresView: View {
                             in: 7...90, step: 7)
                         .font(.subheadline)
                 }
+                TyreWearGuide()
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -212,19 +213,21 @@ struct TyresView: View {
         }
     }
 
+    /// Châssis vu du dessus (avant en haut) ; chaque pneu est une pastille tactile posée près de sa roue.
     private func diagram(_ s: TyreSet) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 46, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
-                .frame(width: 124, height: 250)
-            VStack {
-                HStack { wheel(.fl, s); Spacer(); wheel(.fr, s) }
-                Spacer()
-                HStack { wheel(.rl, s); Spacer(); wheel(.rr, s) }
-            }
-            .frame(maxWidth: 300)
-            .frame(height: 250)
+        let w: CGFloat = 250
+        let h: CGFloat = w * 1153 / 496
+        return ZStack {
+            Image("ChassisTop")
+                .resizable().scaledToFit()
+                .frame(width: w, height: h)
+                .accessibilityHidden(true)
+            wheel(.fl, s).position(x: w * 0.105 + 42, y: h * 0.198 + 4)
+            wheel(.fr, s).position(x: w * 0.895 - 42, y: h * 0.198 + 4)
+            wheel(.rl, s).position(x: w * 0.105 + 42, y: h * 0.80 - 4)
+            wheel(.rr, s).position(x: w * 0.895 - 42, y: h * 0.80 - 4)
         }
+        .frame(width: w, height: h)
         .frame(maxWidth: .infinity)
     }
 
@@ -234,16 +237,18 @@ struct TyresView: View {
         return Button {
             editing = p
         } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: 1) {
                 Text(p.short).font(.caption2.weight(.bold)).foregroundStyle(lv.color)
-                Text(t.pressure.map { f2($0) } ?? "–").font(.headline).monospacedDigit().foregroundStyle(.primary)
+                Text(t.pressure.map { f2($0) } ?? "–").font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.primary)
                 Text(t.depth.map { f1($0) + " mm" } ?? "– mm").font(.caption2).foregroundStyle(.secondary)
             }
-            .frame(width: 86, height: 78)
-            .background(lv.color.opacity(0.18), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(lv.color.opacity(0.9), lineWidth: 1.5))
+            .frame(width: 74, height: 62)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(lv.color.opacity(0.22), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(lv.color.opacity(0.9), lineWidth: 1.5))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Pneu \(p.short)")
     }
 
     private var legend: some View {
@@ -379,5 +384,102 @@ struct TyreEditView: View {
         t.dot = dot.trimmingCharacters(in: .whitespaces)
         store.saveTyre(pos, t)
         dismiss()
+    }
+}
+
+
+// MARK: - Tutoriel : contrôler l'usure des pneus
+
+struct TyreWearGuide: View {
+    @State private var open = false
+
+    private struct Step: Identifiable {
+        let id: Int
+        let icon: String
+        let title: String
+        let text: String
+    }
+
+    private let steps: [Step] = [
+        Step(id: 1, icon: "car.fill", title: "Prépare la voiture",
+             text: "Stationne sur un sol plat, roues droites, voiture à l’arrêt et pneus froids (moins de 2 km parcourus). Pour une pression fiable, contrôle toujours à froid."),
+        Step(id: 2, icon: "arrow.left.and.right.circle", title: "Repère la rainure principale",
+             text: "Choisis une des grandes rainures longitudinales de la bande de roulement. Évite le bord des blocs et les ergots (témoins d’usure) pour ne pas fausser la mesure."),
+        Step(id: 3, icon: "ruler", title: "Mesure avec une jauge",
+             text: "Enfonce la jauge de profondeur (quelques euros) au fond de la rainure, jusqu’à ce que sa base touche le sommet de la gomme. Lis la profondeur en mm."),
+        Step(id: 4, icon: "3.circle", title: "Mesure en trois points",
+             text: "Prends une mesure sur le bord intérieur, une au centre et une sur le bord extérieur, sur chaque pneu. Note la plus faible : c’est elle qui compte."),
+        Step(id: 5, icon: "triangle", title: "Cherche les témoins d’usure",
+             text: "Des petits ergots (repère « TWI » ou triangle sur le flanc) sont moulés dans les rainures. Quand la gomme arrive à leur niveau, il reste 1,6 mm : le pneu est hors limite légale."),
+        Step(id: 6, icon: "square.and.pencil", title: "Saisis les mesures dans l’app",
+             text: "Touche chaque pneu sur le schéma pour renseigner pression et profondeur. L’app colore le pneu selon l’usure et t’alerte quand il faut agir.")
+    ]
+
+    private let thresholds: [(String, String, Color)] = [
+        ("≥ 4 mm", "Bon état, y compris pour l’hiver.", .green),
+        ("3 – 4 mm", "À surveiller ; les performances sur sol mouillé baissent déjà.", .yellow),
+        ("2 – 3 mm", "À changer bientôt, surtout avant l’hiver ou sous la pluie.", .orange),
+        ("< 2 mm", "À changer rapidement. Limite légale en France : 1,6 mm.", .red)
+    ]
+
+    var body: some View {
+        GlassCard(title: "Tutoriel", subtitle: "Contrôler l’usure des pneus") {
+            Button {
+                withAnimation(.snappy(duration: 0.3)) { open.toggle() }
+            } label: {
+                HStack {
+                    Label(open ? "Masquer le tutoriel" : "Afficher le tutoriel", systemImage: "book.fill")
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Image(systemName: "chevron.down").rotationEffect(.degrees(open ? 180 : 0))
+                }
+                .tapTarget()
+            }
+            .buttonStyle(.plain)
+            if open {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(steps) { st in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: st.icon)
+                                .font(.body.weight(.semibold)).foregroundStyle(.tint)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("\(st.id). \(st.title)").font(.subheadline.weight(.semibold))
+                                Text(st.text).font(.footnote).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Divider()
+                    Text("Que signifie la mesure ?").font(.subheadline.weight(.semibold))
+                    ForEach(thresholds, id: \.0) { t in
+                        HStack(alignment: .top, spacing: 8) {
+                            Circle().fill(t.2).frame(width: 10, height: 10).padding(.top, 4)
+                            Text(t.0 + " — ").font(.footnote.weight(.semibold)) + Text(t.1).font(.footnote).foregroundColor(.secondary)
+                        }
+                    }
+                    Divider()
+                    Text("Lire l’usure irrégulière").font(.subheadline.weight(.semibold))
+                    wearRow("Usure sur les deux bords", "Pneu sous-gonflé : vérifie la pression.")
+                    wearRow("Usure au centre", "Pneu sur-gonflé.")
+                    wearRow("Un seul bord (intérieur ou extérieur)", "Géométrie / parallélisme à faire contrôler.")
+                    wearRow("Zones plates ou en dents de scie", "Équilibrage ou amortisseurs à vérifier.")
+                    Divider()
+                    Text("À contrôler aussi")
+                        .font(.subheadline.weight(.semibold))
+                    Text("• Flancs : hernies, coupures, craquelures.\n• Corps étrangers dans la bande (clou, vis).\n• Âge : le code DOT (4 chiffres, semaine + année) ; au-delà de 6 à 10 ans, fais contrôler même si la gomme paraît bonne.\n• Les deux pneus d’un même essieu doivent avoir une usure et une marque proches.\n• Une hybride rechargeable est plus lourde et le couple électrique est immédiat : les pneus peuvent s’user plus vite.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Text("Repères généraux, à adapter aux préconisations de ton constructeur et de ton garagiste.")
+                        .font(.caption2).foregroundStyle(.tertiary)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+    }
+
+    private func wearRow(_ a: String, _ b: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(a).font(.footnote.weight(.semibold))
+            Text(b).font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }
