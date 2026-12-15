@@ -4,6 +4,7 @@ Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, 
 La version est affichée en bas de l'onglet Plus.
 
 ## 1.39.0 (build 59)
+- Même base proportionnelle partout : baisse du % en trajet, prévisions de la semaine, itinéraires et économies n'utilisent plus la réserve de 15 % (cause de l'écart 42 % = 16 km au lieu de 21 km).
 - Autonomie électrique alignée sur la voiture et la web app : le modèle de base est proportionnel au % affiché (100 % = 50 km, 42 % = 21 km) au lieu de retirer une réserve de 15 % (16 km affichés pour 21 sur la voiture à 42 %).
 - En plus, l'app apprend une courbe km = a × % + b à partir de tes relevés « % + autonomie du tableau de bord » faits à l'arrêt pour s'adapter précisément à ta voiture.
 - La courbe est ancrée sur « 100 % = 50 km », se règle dès le premier relevé (décalage) puis la pente s'affine avec 3 relevés répartis sur au moins 10 points de batterie.

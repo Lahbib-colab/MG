@@ -594,7 +594,7 @@ final class AppStore: ObservableObject {
             let r = HybridModel.rates(mode: data.settings.driveMode, soc: t.socEst, kmh: v, evFactor: t.emaFactor, kHyb: data.calib.kHyb ?? 1.0)
             t.liveKWh100 = r.kWh100; t.liveL100 = r.l100; t.liveElecShare = r.elecShare
             if r.kWh100 > 0 {
-                let kmPerPct = data.settings.evKm100 * data.calib.kRange / (100 - HybridModel.bmsPct)
+                let kmPerPct = data.settings.evKm100 * data.calib.kRange / 100.0
                 let kWhPerPct = max(0.001, HybridModel.evRefKWh100 / 100.0 * kmPerPct)
                 let pct = r.kWh100 * deltaKm / 100.0 / kWhPerPct * (data.settings.driveMode == .ev ? (data.calib.kDrain ?? 1.0) : 1.0)
                 t.socEst = max(HybridModel.bmsPct, t.socEst - pct)
