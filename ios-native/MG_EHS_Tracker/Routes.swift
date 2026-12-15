@@ -59,14 +59,13 @@ struct SavedRoute: Codable, Identifiable, Equatable {
 }
 
 enum RechargeScenario: String, CaseIterable, Identifiable {
-    case nightly, weekend, custom, never
+    case nightly, weekend, custom
     var id: String { rawValue }
     var label: String {
         switch self {
         case .nightly: return "Chaque soir"
         case .weekend: return "Week-end"
         case .custom: return "Jours choisis"
-        case .never: return "Jamais"
         }
     }
 }
@@ -144,7 +143,6 @@ enum RoutePlanner {
             case .nightly: level = 100
             case .weekend: if wd >= 6 { level = 100 } else { level = max(HybridModel.bmsPct, level) }
             case .custom: if chargeDays.contains(wd) { level = 100 } else { level = max(HybridModel.bmsPct, level) }
-            case .never: level = max(HybridModel.bmsPct, level)
             }
         }
         return out
