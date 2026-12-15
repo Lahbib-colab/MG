@@ -39,6 +39,7 @@ struct RootTabView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var backup = BackupService.shared
     @State private var width: CGFloat = 0
+    @Environment(\.verticalSizeClass) private var vSize
 
     /// En paysage, le contenu (deux colonnes) garde une largeur lisible (≈ 1 100 pt) et reste centré.
     private var sideMargin: CGFloat { max(0, (width - 1100) / 2) }
@@ -62,7 +63,7 @@ struct RootTabView: View {
                 .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
         }
         .contentMargins(.horizontal, sideMargin, for: .scrollContent)
-        .minimizeTabBarOnScroll()
+        .minimizeTabBarOnScroll(vSize == .compact)
         .background(GeometryReader { g in
             Color.clear
                 .onAppear { width = g.size.width }
@@ -85,8 +86,9 @@ struct RootTabView: View {
 
 private extension View {
     /// iOS 26+ : la barre d'onglets se réduit quand on fait défiler, ce qui libère de la hauteur en paysage.
-    @ViewBuilder func minimizeTabBarOnScroll() -> some View {
-        if #available(iOS 26.0, *) { self.tabBarMinimizeBehavior(.onScrollDown) } else { self }
+    /// Portrait : la barre reste fixe (sinon la bulle MG recouvre les boutons du bas). Paysage : elle se réduit.
+    @ViewBuilder func minimizeTabBarOnScroll(_ enabled: Bool) -> some View {
+        if #available(iOS 26.0, *) { self.tabBarMinimizeBehavior(enabled ? .onScrollDown : .never) } else { self }
     }
 }
 
