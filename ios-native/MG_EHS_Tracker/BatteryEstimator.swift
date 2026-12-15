@@ -131,9 +131,55 @@ enum BatteryEstimator {
         1.0 + max(0, f - 1.0) * (kDyn ?? 1.0)
     }
 
+    /// Courbe d'autonomie apprise à l'arrêt : km = a × % + b (déduite de tes relevés « % + autonomie du tableau de bord »).
+    struct RangeFit: Equatable {
+        var a: Double
+        var b: Double
+        var n: Int
+        func km(_ soc: Double) -> Double { max(0, a * soc + b) }
+        /// Niveau de batterie correspondant à une autonomie.
+        func soc(forKm km: Double) -> Double { a > 0.0001 ? min(100, max(0, (km - b) / a)) : 0 }
+    }
+
+    /// Courbe courante (mise à jour par l'AppStore à chaque changement des relevés).
+    static var rangeFit: RangeFit? = nil
+
+    /// Régression pondérée sur les relevés à l'arrêt, ancrée par le point (100 %, autonomie à 100 %).
+    /// Peu de points ou tous au même niveau : on garde la pente de base et on ne corrige que le décalage.
+    static func fitRange(_ readings: [SocReading], evKm100: Double, since: Date?) -> RangeFit? {
+        let pts = readings
+            .filter { $0.rangeKm != nil && ($0.rangeKm ?? 0) > 1 && $0.soc >= 5 && !$0.estimated && $0.atRest != false && $0.mode.hasPrefix("Relevé") && ($0.date >= (since ?? .distantPast)) }
+            .sorted { $0.date > $1.date }
+            .prefix(15)
+        guard pts.count >= 1, evKm100 > 0 else { return nil }
+        let s0 = evKm100 / 100.0
+        let xs = pts.map { $0.soc }, ys = pts.map { $0.rangeKm ?? 0 }
+        let spread = (xs.max() ?? 0) - (xs.min() ?? 0)
+        func clampB(_ b: Double) -> Double { min(10, max(-12, b)) }
+        if pts.count < 3 || spread < 10 {
+            let offs = zip(xs, ys).map { $1 - s0 * $0 }
+            let b = clampB(offs.reduce(0, +) / Double(offs.count))
+            return RangeFit(a: s0, b: b * Double(pts.count) / Double(pts.count + 1), n: pts.count)
+        }
+        var sw = 1.5, sx = 1.5 * 100, sy = 1.5 * evKm100, sxx = 1.5 * 100 * 100, sxy = 1.5 * 100 * evKm100
+        for (x, y) in zip(xs, ys) { sw += 1; sx += x; sy += y; sxx += x * x; sxy += x * y }
+        let den = sw * sxx - sx * sx
+        guard abs(den) > 1e-6 else { return nil }
+        var a = (sw * sxy - sx * sy) / den
+        a = min(0.8 * s0 * 2, max(0.5 * s0, a))
+        let b = clampB((sy - a * sx) / sw)
+        return RangeFit(a: a, b: b, n: pts.count)
+    }
+
     static func electricRangeKm(soc: Double, evKm100: Double, kRange: Double, dynamicFactor: Double = 1.0) -> Double {
-        // L'autonomie électrique s'étend du tampon BMS (15 %) à 100 % ; evKm100 = autonomie à 100 %.
-        max(0, soc - HybridModel.bmsPct) / (100.0 - HybridModel.bmsPct) * evKm100 * kRange / max(1.0, dynamicFactor)   // jamais plus optimiste que la base (la voiture ne gonfle pas l'autonomie à basse vitesse)
+        let base: Double
+        if let f = rangeFit {
+            base = f.km(soc) * kRange
+        } else {
+            // Modèle de base : de la réserve BMS (15 %) à 100 % ; evKm100 = autonomie à 100 %.
+            base = max(0, soc - HybridModel.bmsPct) / (100.0 - HybridModel.bmsPct) * evKm100 * kRange
+        }
+        return base / max(1.0, dynamicFactor)   // jamais plus optimiste que la base
     }
 
     // MARK: Auto-calibrage

@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.39.0 (build 59)
+- Autonomie électrique la plus précise : l'app apprend une courbe km = a × % + b à partir de tes relevés « % + autonomie du tableau de bord » faits à l'arrêt, au lieu de la formule fixe qui retirait une réserve de 15 % (16 km affichés pour 21 sur la voiture à 42 %).
+- La courbe est ancrée sur « 100 % = 50 km », se règle dès le premier relevé (décalage) puis la pente s'affine avec 3 relevés répartis sur au moins 10 points de batterie.
+- Elle s'applique à l'accueil, à l'écran verrouillé, à la Dynamic Island, à Siri et au relevé (les km fixent le % avec la même courbe). Visible dans Réglages > Véhicule et énergie ; « Réinitialiser le calibrage électrique » la remet à zéro sans effacer l'historique.
+
 ## 1.38.0 (build 58)
 - Pneus : les photos sont maintenant détourées (le fond gris texturé et les cadres blancs disparaissent). Les pneus sont mis en scène sur le fond de l'app avec un halo doux et une ombre portée, pour un rendu épuré.
 - Les repères du tutoriel (rainures, trois points de mesure) sont recalés sur les images détourées.
