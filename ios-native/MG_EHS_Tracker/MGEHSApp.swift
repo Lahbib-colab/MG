@@ -62,6 +62,7 @@ struct RootTabView: View {
                 .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
         }
         .contentMargins(.horizontal, sideMargin, for: .scrollContent)
+        .minimizeTabBarOnScroll()
         .background(GeometryReader { g in
             Color.clear
                 .onAppear { width = g.size.width }
@@ -79,6 +80,13 @@ struct RootTabView: View {
         } message: {
             Text("Une sauvegarde du \((backup.restoreOffer ?? Date()).formatted(date: .abbreviated, time: .shortened)) existe (Trousseau iCloud ou dossier iCloud Drive), et l’app est vide. La restaurer ?")
         }
+    }
+}
+
+private extension View {
+    /// iOS 26+ : la barre d'onglets se réduit quand on fait défiler, ce qui libère de la hauteur en paysage.
+    @ViewBuilder func minimizeTabBarOnScroll() -> some View {
+        if #available(iOS 26.0, *) { self.tabBarMinimizeBehavior(.onScrollDown) } else { self }
     }
 }
 

@@ -35,7 +35,7 @@ struct HomeView: View {
         let ev = store.electricKm(now) ?? 0
         let fk = store.fuelKm ?? 0
         let charging = store.isCharging
-        AdaptiveColumns(spacing: 16) {
+        AdaptiveColumns(spacing: vSize == .compact ? 12 : 16) {
             header(soc: soc).fullWidth()
             // Paysage : Brancher / Démarrer juste sous l'en-tête, visibles sans défiler.
             if vSize == .compact { actions(charging: charging).fullWidth() }
@@ -152,13 +152,14 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(total.map { f0($0) } ?? "–")
-                    .font(.system(size: 80, weight: .bold, design: .rounded))
+                    .font(.system(size: vSize == .compact ? 58 : 80, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
             }
             ChargeCarView(charging: store.isCharging, kW: store.data.charge?.powerKW ?? store.plugKW, soc: store.socNow() ?? 0)
-                .padding(.top, -6)
+                .padding(.top, vSize == .compact ? 0 : -6)
+                .frame(maxHeight: vSize == .compact ? 150 : nil)
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
                            fraction: ev / max(1, store.settings.evKm100), tint: .cyan)
@@ -221,13 +222,13 @@ struct HomeView: View {
                     Text(f0(soc))
                         .contentTransition(.numericText())
                         .animation(.snappy(duration: 0.4), value: f0(soc))
-                        .font(.system(size: 46, weight: .light, design: .rounded))
+                        .font(.system(size: vSize == .compact ? 38 : 46, weight: .light, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text("%").font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 128, height: 128)
+            .frame(width: vSize == .compact ? 104 : 128, height: vSize == .compact ? 104 : 128)
             VStack(alignment: .leading, spacing: 6) {
                 Text(charging ? "Recharge en cours" : "Batterie")
                     .font(.headline)
