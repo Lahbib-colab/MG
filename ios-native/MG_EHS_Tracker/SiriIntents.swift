@@ -128,7 +128,7 @@ struct AddReadingIntent: AppIntent {
     static let title: LocalizedStringResource = "Ajouter un relevé de batterie"
     static let description = IntentDescription("Enregistre le niveau de batterie lu sur la voiture (et calibre l'estimation).")
 
-    @Parameter(title: "Batterie (%)", inputOptions: String.IntentInputOptions(keyboardType: .numberPad)) var percent: Int
+    @Parameter(title: "Batterie (%)") var percent: Int
     @Parameter(title: "Autonomie électrique affichée (km)") var rangeKm: Int?
 
     static var parameterSummary: some ParameterSummary {
