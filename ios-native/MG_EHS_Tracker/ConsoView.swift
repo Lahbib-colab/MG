@@ -5,6 +5,7 @@ struct ConsoView: View {
     @EnvironmentObject var store: AppStore
     @State private var showFill = false
     @State private var showFuelLevel = false
+    @State private var fillToDelete: UUID? = nil
     @State private var chart = 0
     @State private var selDate: Date? = nil
 
@@ -334,7 +335,7 @@ struct ConsoView: View {
                         Text("\(f.date.formatted(date: .abbreviated, time: .omitted)) · \(f0(f.odo)) km")
                             .font(.subheadline.weight(.semibold))
                         Spacer()
-                        Button(role: .destructive) { store.deleteFill(f.id) } label: { Image(systemName: "trash") }
+                        Button(role: .destructive) { fillToDelete = f.id } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless)
                             .accessibilityLabel("Supprimer ce plein")
                     }
@@ -350,6 +351,13 @@ struct ConsoView: View {
                 Divider()
             }
         }
+        .confirmationDialog("Supprimer ce plein ?", isPresented: Binding(get: { fillToDelete != nil }, set: { if !$0 { fillToDelete = nil } }), titleVisibility: .visible) {
+            Button("Supprimer", role: .destructive) {
+                if let id = fillToDelete { store.deleteFill(id) }
+                fillToDelete = nil
+            }
+            Button("Annuler", role: .cancel) { fillToDelete = nil }
+        } message: { Text("La consommation sera recalculée sans ce plein.") }
     }
 }
 
@@ -389,6 +397,7 @@ struct FillForm: View {
                 Toggle("Plein complet", isOn: $full)
                 Text("Total : \(f2(liters * price)) €").foregroundStyle(.secondary)
             }
+        .keyboardDone()
             .navigationTitle("Nouveau plein")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -472,6 +481,7 @@ struct FuelLevelForm: View {
                     }
                 }
             }
+        .keyboardDone()
             .navigationTitle("Relevé carburant")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

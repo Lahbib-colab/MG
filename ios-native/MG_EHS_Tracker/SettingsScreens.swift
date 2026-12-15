@@ -23,6 +23,7 @@ struct ParkingTripScreen: View {
             parkingSection
             tripSection
         }
+        .keyboardDone()
         .settingsScreen("Stationnement et trajets")
     }
 
@@ -104,6 +105,7 @@ struct VehicleSettingsScreen: View {
             vehicleSection
             energySection
         }
+        .keyboardDone()
         .settingsScreen("Véhicule et énergie")
     }
 
@@ -157,6 +159,7 @@ struct FuelSettingsScreen: View {
 
     var body: some View {
         Form { fuelSection }
+        .keyboardDone()
             .settingsScreen("Prix du carburant")
     }
 
@@ -185,6 +188,7 @@ struct AppearanceScreen: View {
 
     var body: some View {
         Form { appearanceSection }
+        .keyboardDone()
             .settingsScreen("Apparence")
     }
 
@@ -214,6 +218,7 @@ struct DataScreen: View {
 
     var body: some View {
         Form { dataSection; widgetSection }
+        .keyboardDone()
             .settingsScreen("Sauvegarde et données")
             .fileImporter(isPresented: $showImport, allowedContentTypes: [.json]) { result in
                 importFile(result)

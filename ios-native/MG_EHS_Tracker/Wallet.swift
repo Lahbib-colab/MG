@@ -311,6 +311,7 @@ struct WalletDetailView: View {
                         Button("Supprimer cette carte", role: .destructive) { confirmDelete = true }
                     }
                 }
+        .keyboardDone()
                 .scrollContentBackground(.hidden)
                 .navigationTitle(card.displayTitle)
             } else {

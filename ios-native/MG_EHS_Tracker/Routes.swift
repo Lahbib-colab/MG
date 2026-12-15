@@ -365,6 +365,7 @@ struct RouteForm: View {
                     }
                 }
             }
+        .keyboardDone()
             .environment(\.editMode, $editMode)
             .scrollContentBackground(.hidden)
             .background(AppBackground())

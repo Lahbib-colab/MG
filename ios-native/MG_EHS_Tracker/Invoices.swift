@@ -308,6 +308,7 @@ struct InvoiceScanView: View {
                 Section { Text(m).foregroundStyle(.secondary) }
             }
         }
+        .keyboardDone()
         .scrollContentBackground(.hidden)
         .background(AppBackground())
         .navigationTitle("Scanner une facture")
