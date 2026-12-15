@@ -242,6 +242,10 @@ struct Calibration: Codable, Equatable {
     var kFuel: Double? = nil
     /// Coefficient personnel de consommation électrique en mode hybride auto (appris de tes corrections de batterie pendant un trajet).
     var kHyb: Double? = nil
+    /// Vitesse de baisse du % de batterie par km en mode électrique (1,0 = modèle de base ; appris de tes corrections pendant et après un trajet).
+    var kDrain: Double? = nil
+    /// Poids de l'effet de la vitesse sur l'autonomie électrique affichée (1,0 = modèle de base ; appris des autonomies relevées en roulant).
+    var kDyn: Double? = nil
     /// Charges de référence (mesurées ou annoncées par la voiture) pour l'algorithme intelligent du temps de charge.
     var refs: [ChargeRef]? = nil
 }

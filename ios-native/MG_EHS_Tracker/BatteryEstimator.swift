@@ -126,6 +126,11 @@ enum BatteryEstimator {
         previous + alpha * (new - previous)
     }
 
+    /// Facteur de vitesse effectif : l'effet de la vitesse (>1) est pondéré par le coefficient appris kDyn.
+    static func effectiveFactor(_ f: Double, kDyn: Double?) -> Double {
+        1.0 + max(0, f - 1.0) * (kDyn ?? 1.0)
+    }
+
     static func electricRangeKm(soc: Double, evKm100: Double, kRange: Double, dynamicFactor: Double = 1.0) -> Double {
         // L'autonomie électrique s'étend du tampon BMS (15 %) à 100 % ; evKm100 = autonomie à 100 %.
         max(0, soc - HybridModel.bmsPct) / (100.0 - HybridModel.bmsPct) * evKm100 * kRange / max(1.0, dynamicFactor)   // jamais plus optimiste que la base (la voiture ne gonfle pas l'autonomie à basse vitesse)

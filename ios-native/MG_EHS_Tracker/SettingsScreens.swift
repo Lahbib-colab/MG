@@ -136,7 +136,9 @@ struct VehicleSettingsScreen: View {
             Stepper("Alerte batterie basse : \(store.settings.lowSocAlert) %", value: bind(\.lowSocAlert), in: 5...50, step: 5)
             LabeledContent("Coefficient autonomie", value: "×" + f2(store.data.calib.kRange))
             LabeledContent("Coefficient charge", value: "×" + f2(store.data.calib.kCharge))
-            if store.data.calib.samples > 0 {
+            LabeledContent("Baisse du % par km", value: "×" + f2(store.data.calib.kDrain ?? 1.0))
+            LabeledContent("Effet de la vitesse", value: "×" + f2(store.data.calib.kDyn ?? 1.0))
+            if store.data.calib.samples > 0 || store.data.calib.kDrain != nil || store.data.calib.kDyn != nil {
                 Button("Réinitialiser le calibrage électrique", role: .destructive) { askResetEV = true }
             }
         } header: {
