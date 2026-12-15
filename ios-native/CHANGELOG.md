@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.37.2 (build 57)
+- Correctif : en portrait, la barre d'onglets ne se réduit plus au défilement (la bulle MG recouvrait le bouton Brancher). La réduction reste active en paysage.
+
 ## 1.37.1 (build 56)
 - Relevé de batterie : les kilomètres affichés par la voiture fixent directement le % correspondant (et inversement) ; l'autonomie de l'app est recalée aussitôt, sans attendre plusieurs corrections.
 - Apprentissage plus rapide : les premières corrections pèsent davantage (baisse du % par km, effet de la vitesse), il en faut une ou deux au lieu de quatre.
