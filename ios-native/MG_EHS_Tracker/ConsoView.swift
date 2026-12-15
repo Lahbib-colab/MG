@@ -15,17 +15,13 @@ struct ConsoView: View {
             let c = store.consumption()
             ScrollView {
                 AdaptiveColumns(spacing: 14) {
-                    HStack(spacing: 12) {
-                        StatTile(label: "Moyenne", value: c.avg.map { f1($0) } ?? "–", unit: "L/100 km")
-                        StatTile(label: "Dernier plein", value: c.rows.last.map { f1($0.cons) } ?? "–", unit: "L/100 km")
-                    }
+                    consoHero(c)
                     HStack(spacing: 12) {
                         Button { showFill = true } label: { Label("Plein", systemImage: "plus") }
                             .buttonStyle(PrimaryButtonStyle(tint: .orange))
                         Button { showFuelLevel = true } label: { Label("Relevé carburant", systemImage: "fuelpump") }
                             .buttonStyle(SoftButtonStyle())
                     }
-                    fuelStateCard
                     FuelPriceCard()
                     if !store.data.fills.isEmpty { chartCard(c) }
                     historyCard(c.rows)
@@ -45,23 +41,40 @@ struct ConsoView: View {
         }
     }
 
-    private var fuelStateCard: some View {
+    private func consoHero(_ c: ConsData) -> some View {
         let l = store.fuelLiters
         let k = store.fuelKm
-        return GlassCard(title: "Carburant", subtitle: "Prix du litre \(f2(store.settings.fuelPrice)) €") {
+        return HeroCard(icon: "fuelpump.fill", tint: .orange, title: "Consommation moyenne",
+                        value: c.avg.map { f1($0) } ?? "–", unit: "L/100 km",
+                        caption: "Prix du litre \(f2(store.settings.fuelPrice)) €") {
             if let l = l, let k = k {
-                Gauge(value: min(1, l / store.settings.tankL)) {
-                    Text("Réservoir")
-                } currentValueLabel: {
-                    Text("\(f0(l)) L · ≈ \(f0(k)) km")
-                }
-                .gaugeStyle(.accessoryLinearCapacity)
-                .tint(.orange)
+                tankBar(min(1, max(0, l / max(1, store.settings.tankL))))
+                StatStrip(items: [
+                    .init(label: "Réservoir", value: f0(l), unit: "L"),
+                    .init(label: "Autonomie", value: f0(k), unit: "km"),
+                    .init(label: "Dernier plein", value: c.rows.last.map { f1($0.cons) } ?? "–", unit: "L/100")
+                ])
             } else {
+                StatStrip(items: [
+                    .init(label: "Dernier plein", value: c.rows.last.map { f1($0.cons) } ?? "–", unit: "L/100"),
+                    .init(label: "Coût", value: c.cost100.map { f1($0) } ?? "–", unit: "€/100")
+                ])
                 Text("Enregistre un plein ou un relevé carburant pour estimer l’autonomie thermique.")
-                    .foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func tankBar(_ frac: Double) -> some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule()
+                    .fill(LinearGradient(colors: [Color.orange.opacity(0.65), Color.orange], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(8, g.size.width * frac))
+            }
+        }
+        .frame(height: 8)
     }
 
     typealias ConsData = (rows: [AppStore.ConsRow], avg: Double?, cost100: Double?)

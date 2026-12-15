@@ -22,10 +22,10 @@ struct FuelPriceCard: View {
                 if let m = fp.median {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(f3(m) + " €")
-                            .font(.system(size: 40, weight: .semibold, design: .rounded))
+                            .font(.system(size: 30, weight: .semibold, design: .rounded))
                             .monospacedDigit()
                             .contentTransition(.numericText())
-                        Text("/ litre").foregroundStyle(.secondary)
+                        Text("/ litre").font(.subheadline).foregroundStyle(.secondary)
                         if let d = delta(kind, current: m) {
                             Text((d >= 0 ? "+" : "−") + f3(abs(d)))
                                 .font(.caption.weight(.semibold))
@@ -89,27 +89,22 @@ struct FuelPriceCard: View {
                         .interpolationMethod(.catmullRom)
                     LineMark(x: .value("Date", p.date), y: .value("Prix", p.price))
                         .foregroundStyle(Color.orange)
-                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                         .interpolationMethod(.catmullRom)
                     PointMark(x: .value("Date", p.date), y: .value("Prix", p.price))
                         .foregroundStyle(Color.orange)
-                        .symbolSize(28)
+                        .symbolSize(0)
                 }
                 .chartYScale(domain: (lo - 0.02)...(hi + 0.02))
                 .chartPlotStyle { $0.clipped() }
                 .chartXAxis {
-                    AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-                        AxisGridLine()
+                    AxisMarks(values: .automatic(desiredCount: 3)) { _ in
                         AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+                            .font(.caption2)
                     }
                 }
-                .chartYAxis {
-                    AxisMarks(position: .trailing) { v in
-                        AxisGridLine()
-                        AxisValueLabel { if let d = v.as(Double.self) { Text(f3(d)) } }
-                    }
-                }
-                .frame(height: 150)
+                .chartYAxis(.hidden)
+                .frame(height: 78)
                 .clipped()
             }
         } else {
@@ -129,9 +124,9 @@ struct FuelPriceCard: View {
                     .chartYScale(domain: ((prices.first ?? 0) - 0.01)...((prices.last ?? 0) + 0.01))
                     .chartPlotStyle { $0.clipped() }
                     .chartXAxis(.hidden)
-                    .frame(height: 110)
+                    .frame(height: 70)
                     .clipped()
-                    Text("La courbe d’évolution dans le temps se construit à chaque jour d’ouverture de l’app.")
+                    Text("L’évolution se construit chaque jour d’ouverture de l’app.")
                         .font(.caption2).foregroundStyle(.tertiary)
                 }
             }
@@ -142,36 +137,33 @@ struct FuelPriceCard: View {
         let sorted: [FuelStation] = sortByDistance
             ? fp.stations.sorted { ($0.distKm ?? 1e9) < ($1.distKm ?? 1e9) }
             : fp.stations.sorted { $0.price < $1.price }
-        let shown = showAll ? Array(sorted.prefix(15)) : Array(sorted.prefix(3))
+        let shown = showAll ? Array(sorted.prefix(15)) : Array(sorted.prefix(2))
         let best = fp.cheapest ?? 0
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Moins chères").font(.subheadline.weight(.semibold))
+                Text("Moins chères").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
                 Picker("Tri", selection: $sortByDistance) {
                     Text("Prix").tag(false)
                     Text("Distance").tag(true)
                 }
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 170)
+                .frame(maxWidth: 150)
             }
-            ForEach(shown) { st in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { idx, st in
                 let cheap = abs(st.price - best) < 0.0005
+                if idx > 0 { HairlineDivider() }
                 HStack(spacing: 12) {
+                    Circle().fill(cheap ? Color.green : Color.primary.opacity(0.18)).frame(width: 8, height: 8)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(f3(st.price) + " €")
-                                .font(.system(.headline, design: .rounded)).monospacedDigit()
+                                .font(.system(.subheadline, design: .rounded).weight(.semibold)).monospacedDigit()
                                 .foregroundStyle(cheap ? Color.green : Color.primary)
-                            if cheap {
-                                Text("Le moins cher").font(.caption2.weight(.bold))
-                                    .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(Color.green.opacity(0.2), in: Capsule())
-                                    .foregroundStyle(Color.green)
-                            }
+                            if cheap { StatusPill(text: "Le moins cher", color: .green) }
                         }
                         Text(st.address + (st.city.isEmpty ? "" : " · " + st.city) + (st.distKm.map { " · " + String(format: "%.1f", $0).replacingOccurrences(of: ".", with: ",") + " km" } ?? ""))
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     if let la = st.lat, let lo = st.lon {
@@ -182,20 +174,18 @@ struct FuelPriceCard: View {
                             }
                         } label: {
                             Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
-                                .frame(width: 40, height: 40)
+                                .font(.footnote)
+                                .frame(width: 36, height: 36)
                                 .glassCapsule(interactive: true)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Itinéraire vers cette station")
                     }
                 }
-                .padding(12)
-                .background(cheap ? Color.green.opacity(0.10) : Color.primary.opacity(0.05),
-                            in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
-            if sorted.count > 3 {
-                Button(showAll ? "Afficher moins" : "Afficher plus") { withAnimation { showAll.toggle() } }
-                    .font(.subheadline)
+            if sorted.count > 2 {
+                Button(showAll ? "Voir moins" : "Voir plus de stations") { withAnimation { showAll.toggle() } }
+                    .font(.footnote.weight(.semibold))
             }
         }
     }

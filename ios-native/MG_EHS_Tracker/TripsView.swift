@@ -31,30 +31,30 @@ struct TripsView: View {
         let socUsed = weekTrips.reduce(0.0) { $0 + max(0, $1.socStart - $1.socEnd) }
         ScrollView {
             VStack(spacing: 14) {
-                GlassCard(title: "Cette semaine") {
-                    HStack(spacing: 10) {
-                        StatTile(label: "Distance", value: f1(weekKm), unit: "km")
-                        StatTile(label: "Trajets", value: "\(weekTrips.count)")
-                    }
-                    HStack(spacing: 10) {
-                        StatTile(label: "Batterie utilisée", value: f0(socUsed), unit: "%")
-                        StatTile(label: "Vitesse moy.", value: weekTrips.isEmpty ? "–" : f0(weekTrips.reduce(0.0) { $0 + $1.avgKmh } / Double(weekTrips.count)), unit: "km/h")
-                    }
+                HeroCard(icon: "road.lanes", tint: .cyan, title: "Cette semaine",
+                         value: f1(weekKm), unit: "km", caption: "7 derniers jours") {
+                    StatStrip(items: [
+                        .init(label: "Trajets", value: "\(weekTrips.count)"),
+                        .init(label: "Batterie", value: f0(socUsed), unit: "%"),
+                        .init(label: "Vitesse moy.", value: weekTrips.isEmpty ? "–" : f0(weekTrips.reduce(0.0) { $0 + $1.avgKmh } / Double(weekTrips.count)), unit: "km/h")
+                    ])
                     Chart(week) { d in
-                        BarMark(x: .value("Jour", d.day, unit: .day), y: .value("km", d.km))
+                        BarMark(x: .value("Jour", d.day, unit: .day), y: .value("km", d.km), width: .fixed(18))
                             .foregroundStyle(Color.cyan.gradient)
                             .cornerRadius(6)
                     }
                     .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
-                    .frame(height: 140)
+                    .chartYAxis(.hidden)
+                    .frame(height: 100)
                 }
                 GlassCard(title: "Historique", subtitle: "\(trips.count)") {
                     if trips.isEmpty {
                         Text("Aucun trajet. Appuie sur « Démarrer » sur l’accueil au départ.")
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(trips.prefix(40)) { t in
-                        VStack(alignment: .leading, spacing: 3) {
+                    ForEach(Array(trips.prefix(40).enumerated()), id: \.element.id) { idx, t in
+                        if idx > 0 { HairlineDivider() }
+                        VStack(alignment: .leading, spacing: 4) {
                             HStack {
                                 Text(t.start.formatted(date: .abbreviated, time: .shortened))
                                     .font(.subheadline.weight(.semibold))
@@ -74,6 +74,7 @@ struct TripsView: View {
                             Text("moy. \(f0(t.avgKmh)) km/h · max \(f0(t.maxKmh)) km/h · batterie \(f0(t.socStart)) → \(f0(t.socEnd)) %")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                        .padding(.vertical, 8)
                         .contentShape(Rectangle())
                         .contextMenu {
                             Button(role: .destructive) {
@@ -83,7 +84,6 @@ struct TripsView: View {
                         .swipeDelete("Supprimer ce trajet", message: "Les statistiques de la semaine seront recalculées.") {
                             store.data.trips.removeAll { $0.id == t.id }
                         }
-                        Divider()
                     }
                     if !trips.isEmpty {
                         Text("Glisse un trajet vers la gauche (ou appui long) pour le supprimer.").font(.caption).foregroundStyle(.tertiary)
@@ -109,22 +109,20 @@ struct ChargeLogView: View {
         let cost = log.reduce(0.0) { $0 + $1.cost }
         ScrollView {
             VStack(spacing: 14) {
-                GlassCard(title: "Total") {
-                    HStack(spacing: 10) {
-                        StatTile(label: "Recharges", value: "\(log.count)")
-                        StatTile(label: "Énergie", value: f1(kwh), unit: "kWh")
-                    }
-                    HStack(spacing: 10) {
-                        StatTile(label: "Coût estimé", value: f2(cost), unit: "€")
-                        StatTile(label: "Coût moyen", value: log.isEmpty ? "–" : f2(cost / Double(log.count)), unit: "€")
-                    }
+                HeroCard(icon: "bolt.fill", tint: .green, title: "Recharges",
+                         value: f1(kwh), unit: "kWh", caption: "\(log.count) session\(log.count > 1 ? "s" : "")") {
+                    StatStrip(items: [
+                        .init(label: "Coût estimé", value: f2(cost), unit: "€"),
+                        .init(label: "Coût moyen", value: log.isEmpty ? "–" : f2(cost / Double(log.count)), unit: "€")
+                    ])
                     if log.count >= 2 {
                         Chart(log.reversed()) { e in
                             BarMark(x: .value("Date", e.start, unit: .day), y: .value("kWh", e.kWh))
                                 .foregroundStyle(Color.green.gradient)
                                 .cornerRadius(5)
                         }
-                        .frame(height: 140)
+                        .chartYAxis(.hidden)
+                        .frame(height: 100)
                     }
                 }
                 GlassCard(title: "Sessions", subtitle: "\(log.count)") {
@@ -132,7 +130,8 @@ struct ChargeLogView: View {
                         Text("Aucune recharge enregistrée. Utilise « Brancher » puis « Arrêter » (ou laisse la charge se terminer).")
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(log.prefix(50)) { e in
+                    ForEach(Array(log.prefix(50).enumerated()), id: \.element.id) { idx, e in
+                        if idx > 0 { HairlineDivider() }
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
                                 Text(e.start.formatted(date: .abbreviated, time: .shortened))
@@ -143,10 +142,10 @@ struct ChargeLogView: View {
                             Text("\(e.place) · \(f1(e.kw)) kW · \(f0(e.soc0)) → \(f0(e.soc1)) % · \(hoursMinutes(e.end.timeIntervalSince(e.start) / 60))")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                        .padding(.vertical, 8)
                         .swipeDelete("Supprimer cette recharge", message: "Les totaux seront recalculés.") {
                             store.data.chargeLog.removeAll { $0.id == e.id }
                         }
-                        Divider()
                     }
                 }
             }

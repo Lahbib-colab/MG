@@ -239,7 +239,7 @@ struct TyresView: View {
             switch w { case .ok: return ("checkmark.seal.fill", .green); case .yel: return ("eye.fill", .yellow); default: return ("exclamationmark.triangle.fill", .orange) }
         }()
         return HStack(spacing: 14) {
-            Image(systemName: icon).font(.title).foregroundStyle(color)
+            IconBadge(icon: icon, tint: color, size: 46)
                 .symbolEffect(.pulse, options: .repeating, isActive: w == .warn || w == .bad)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.tyreSummary).font(.headline)
@@ -250,12 +250,12 @@ struct TyresView: View {
                     Text("Touche un pneu pour commencer").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(color.opacity(0.35), lineWidth: 1))
+        .glass(radius: 30)
+        .cardMotion()
     }
 
     var body: some View {
@@ -277,20 +277,22 @@ struct TyresView: View {
                     }
                 }
                 if let p = selected { quickCard(p) }
-                GlassCard(title: "Pression visée") {
-                    Stepper(value: Binding(get: { store.data.tyres.target }, set: { store.data.tyres.target = $0 }),
-                            in: 1.5...4.0, step: 0.1) {
+                GlassCard(title: "Réglages", subtitle: s.ts.map { "relevé du " + $0.formatted(date: .abbreviated, time: .omitted) }) {
+                    HStack {
+                        Text("Pression visée").font(.subheadline.weight(.semibold))
+                        Spacer()
                         Text(f2(s.target) + " bar").font(.title3.weight(.semibold)).monospacedDigit()
+                        RoundStepButton(label: "−") { store.data.tyres.target = max(1.5, ((store.data.tyres.target - 0.1) * 10).rounded() / 10) }.frame(width: 52)
+                        RoundStepButton(label: "+") { store.data.tyres.target = min(4.0, ((store.data.tyres.target + 0.1) * 10).rounded() / 10) }.frame(width: 52)
                     }
-                    if let ts = s.ts {
-                        Text("Dernier relevé le \(ts.formatted(date: .abbreviated, time: .omitted))" +
-                             (s.isStale(days: store.settings.tyreDays) ? " · contrôle conseillé" : ""))
-                            .font(.footnote).foregroundStyle(.secondary)
+                    HairlineDivider()
+                    HStack {
+                        Text("Contrôle conseillé").font(.subheadline.weight(.semibold))
+                        Spacer()
+                        Text("tous les \(store.settings.tyreDays) j").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                        RoundStepButton(label: "−") { store.data.settings.tyreDays = max(7, store.data.settings.tyreDays - 7) }.frame(width: 52)
+                        RoundStepButton(label: "+") { store.data.settings.tyreDays = min(90, store.data.settings.tyreDays + 7) }.frame(width: 52)
                     }
-                    Stepper("Contrôle conseillé tous les \(store.settings.tyreDays) j",
-                            value: Binding(get: { store.data.settings.tyreDays }, set: { store.data.settings.tyreDays = $0 }),
-                            in: 7...90, step: 7)
-                        .font(.subheadline)
                 }
                 TyreReferenceCard(editing: $editing)
                 TyreWearGuide(editing: $editing)
@@ -337,8 +339,8 @@ struct TyresView: View {
             }
             .frame(width: 74, height: 62)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .background(lv.color.opacity(0.22), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(lv.color.opacity(0.9), lineWidth: selected == p ? 3 : 1.5))
+            .background(lv.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(lv.color.opacity(selected == p ? 0.95 : 0.55), lineWidth: selected == p ? 2.5 : 1))
             .scaleEffect(selected == p ? 1.1 : 1)
             .shadow(color: selected == p ? lv.color.opacity(0.6) : .clear, radius: 10)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selected)

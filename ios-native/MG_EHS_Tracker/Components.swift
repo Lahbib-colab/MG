@@ -466,3 +466,126 @@ extension View {
         frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
 }
+
+// MARK: - Design premium harmonisé (Conso, Entretien, Trajets, Pneus)
+
+/// Bandeau de chiffres épuré : valeurs alignées, séparées par un filet fin, sans cases.
+struct StatStrip: View {
+    struct Item: Identifiable {
+        let id = UUID()
+        var label: String
+        var value: String
+        var unit: String = ""
+        var tint: Color = .primary
+    }
+    var items: [Item]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
+                if i > 0 {
+                    Rectangle().fill(Color.primary.opacity(0.10)).frame(width: 1, height: 36)
+                        .padding(.horizontal, 12)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(it.label)
+                        .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                        .textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text(it.value)
+                            .font(.system(.title3, design: .rounded).weight(.semibold))
+                            .monospacedDigit().foregroundStyle(it.tint)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        if !it.unit.isEmpty {
+                            Text(it.unit).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+/// Petite pastille d'état (texte coloré sur fond teinté).
+struct StatusPill: View {
+    var text: String
+    var color: Color
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.bold))
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(color.opacity(0.16), in: Capsule())
+            .foregroundStyle(color)
+            .lineLimit(1)
+    }
+}
+
+/// Pastille ronde avec icône (en-tête de carte, ligne de liste).
+struct IconBadge: View {
+    var icon: String
+    var tint: Color
+    var size: CGFloat = 38
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size * 0.44, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(tint.opacity(0.15), in: Circle())
+    }
+}
+
+/// Filet de séparation discret pour les listes.
+struct HairlineDivider: View {
+    var body: some View { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
+}
+
+/// Carte « héros » d'un onglet : icône, grand chiffre, légende, puis contenu libre.
+struct HeroCard<Content: View>: View {
+    var icon: String
+    var tint: Color
+    var title: String
+    var value: String
+    var unit: String
+    var caption: String?
+    let content: Content
+
+    init(icon: String, tint: Color, title: String, value: String, unit: String = "", caption: String? = nil,
+         @ViewBuilder content: () -> Content) {
+        self.icon = icon
+        self.tint = tint
+        self.title = title
+        self.value = value
+        self.unit = unit
+        self.caption = caption
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                IconBadge(icon: icon, tint: tint)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    if let c = caption {
+                        Text(c).font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(value)
+                    .font(.system(size: 38, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                if !unit.isEmpty { Text(unit).font(.callout).foregroundStyle(.secondary) }
+            }
+            content
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(radius: 30)
+        .cardMotion()
+    }
+}
