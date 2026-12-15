@@ -48,9 +48,7 @@ struct VehicleView: View {
                         MoreRow(icon: "bell.badge.fill", tint: .orange, title: "Notifications, sons et vibreur",
                                 subtitle: notifSummary) { NotificationSettingsView() }
                         MoreRow(icon: "car.fill", tint: .blue, title: "Véhicule et énergie",
-                                subtitle: "Kilométrage, prix, autonomie, calibrage") { VehicleSettingsScreen() }
-                        MoreRow(icon: "fuelpump.fill", tint: .orange, title: "Prix du carburant",
-                                subtitle: store.settings.fuelKind.label + (store.settings.fuelByPostcode ? " · code postal" : " · \(store.settings.fuelRadiusKm) km")) { FuelSettingsScreen() }
+                                subtitle: "Électrique, hybride et carburant, calibrage") { VehicleSettingsScreen() }
                         MoreRow(icon: "circle.lefthalf.filled", tint: .purple, title: "Apparence",
                                 subtitle: store.settings.appearance.label) { AppearanceScreen() }
                     }
