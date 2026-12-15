@@ -216,3 +216,4 @@ La version est affichée en bas de l'onglet Plus.
 
 ## 1.0.0
 - Première version native.
+
