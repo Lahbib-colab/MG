@@ -5,8 +5,7 @@ struct BatteryView: View {
     @EnvironmentObject var store: AppStore
     @State private var showReading = false
     @State private var readingToDelete: UUID? = nil
-    @State private var manualSoc: Double = 50
-    @State private var manualRange: Int = 0
+    @State private var askResetEV = false
 
     var body: some View {
         NavigationStack {
@@ -44,9 +43,6 @@ struct BatteryView: View {
                 }
             }
             .sheet(isPresented: $showReading) { ReadingForm() }
-            .onAppear {
-                manualSoc = (store.socNow() ?? 50).rounded()
-            }
         }
     }
 
@@ -144,18 +140,11 @@ struct BatteryView: View {
 
     private var adjustCard: some View {
         let cal = store.data.calib
-        return GlassCard(title: "Ajuster", subtitle: cal.samples == 0 ? "Calibrage : aucun" : "Calibrage : \(cal.samples) relevé(s)") {
-            HStack {
-                Text("% réel").font(.subheadline)
-                Spacer()
-                Text("\(f0(manualSoc)) %").font(.system(.title3, design: .rounded).weight(.semibold))
-            }
-            Slider(value: $manualSoc, in: 0...100, step: 1)
-            Stepper(manualRange == 0 ? "Autonomie constatée : non renseignée" : "Autonomie constatée : \(manualRange) km",
-                    value: $manualRange, in: 0...80)
-            Button("Enregistrer et calibrer") {
-                store.addReading(soc: manualSoc, rangeKm: manualRange > 0 ? Double(manualRange) : nil, fuelKm: nil, mode: "Relevé")
-                manualRange = 0
+        return GlassCard(title: "Calibrage électrique", subtitle: cal.samples == 0 ? "Aucun relevé" : "\(cal.samples) relevé(s)") {
+            Text("Compare le % et l’autonomie affichés par la voiture à l’estimation de l’app pour l’affiner. Ne concerne que le mode électrique.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Button { showReading = true } label: {
+                Label("Nouveau relevé de batterie", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
             }
             .buttonStyle(SoftButtonStyle())
             HStack {
@@ -163,11 +152,16 @@ struct BatteryView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 Spacer()
                 if cal.samples > 0 {
-                    Button("Réinitialiser", role: .destructive) { store.resetCalibration() }
+                    Button("Réinitialiser", role: .destructive) { askResetEV = true }
                         .font(.footnote)
+                        .tapTarget()
                 }
             }
         }
+        .confirmationDialog("Réinitialiser le calibrage électrique ?", isPresented: $askResetEV, titleVisibility: .visible) {
+            Button("Réinitialiser", role: .destructive) { store.resetEVCalibration() }
+            Button("Annuler", role: .cancel) {}
+        } message: { Text("L’apprentissage hybride et carburant n’est pas touché.") }
     }
 
     // MARK: Relevés

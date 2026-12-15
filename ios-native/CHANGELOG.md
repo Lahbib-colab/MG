@@ -3,6 +3,12 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.30.0 (build 46)
+- Électrique et hybride séparés : le relevé de batterie ne contient plus l'autonomie carburant (elle se saisit dans Conso > Relevé carburant).
+- Doublon supprimé : la carte « Ajuster » de l'onglet Batterie refaisait le formulaire « Nouveau relevé » ; elle devient « Calibrage électrique » et ouvre ce formulaire.
+- Réglages « Véhicule et énergie » scindés en « Mode électrique » (kWh, autonomie à 100 %, coefficients autonomie/charge) et « Mode hybride et carburant » (prix du litre, L/100 km, coefficients carburant et hybride).
+- Deux réinitialisations distinctes, avec confirmation : calibrage électrique / apprentissage hybride (l'un ne touche plus l'autre).
+
 ## 1.29.0 (build 45)
 - Glisser vers la gauche pour supprimer : relevés, pleins, trajets suivis, factures (corbeille rouge ; confirmation pour trajets et factures).
 - Confirmation avant suppression d'un entretien, d'un itinéraire et d'une mesure d'usure de pneu.
