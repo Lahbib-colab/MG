@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.38.0 (build 58)
+- Pneus : les photos sont maintenant détourées (le fond gris texturé et les cadres blancs disparaissent). Les pneus sont mis en scène sur le fond de l'app avec un halo doux et une ombre portée, pour un rendu épuré.
+- Les repères du tutoriel (rainures, trois points de mesure) sont recalés sur les images détourées.
+
 ## 1.37.2 (build 57)
 - Correctif : en portrait, la barre d'onglets ne se réduit plus au défilement (la bulle MG recouvrait le bouton Brancher). La réduction reste active en paysage.
 
