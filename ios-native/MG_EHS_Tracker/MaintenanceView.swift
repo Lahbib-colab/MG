@@ -11,13 +11,17 @@ struct MaintenanceView: View {
             let budget = Maintenance.yearBudget(items, odo: s.odo, reg: s.regDate)
             ScrollView {
                 AdaptiveColumns(spacing: 14) {
-                    GlassCard(title: "Budget entretien estimé") {
-                        Text("\(f0(budget.low)) – \(f0(budget.high)) €")
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                        Text("pour l’année à venir, hors pneus et pannes · indicatif")
-                            .font(.footnote).foregroundStyle(.secondary)
+                    HeroCard(icon: "wrench.and.screwdriver.fill", tint: .teal, title: "Budget entretien estimé",
+                             value: "\(f0(budget.low)) – \(f0(budget.high))", unit: "€",
+                             caption: "année à venir · hors pneus et pannes · indicatif") {
+                        let states = items.map { Maintenance.status($0, odo: s.odo, reg: s.regDate).state }
+                        StatStrip(items: [
+                            .init(label: "À jour", value: "\(states.filter { $0 == .ok }.count)", tint: .green),
+                            .init(label: "Bientôt", value: "\(states.filter { $0 == .soon }.count)", tint: .orange),
+                            .init(label: "En retard", value: "\(states.filter { $0 == .overdue }.count)", tint: .red)
+                        ])
                     }
-                    Button { showAdd = true } label: { Label("Ajouter", systemImage: "plus") }
+                    Button { showAdd = true } label: { Label("Ajouter un entretien", systemImage: "plus") }
                         .buttonStyle(SoftButtonStyle())
                     group("Importants", "Sécurité, moteur, garantie ou obligation légale", items.filter { $0.important })
                     group("Facultatifs", "Préventif et confort", items.filter { !$0.important })
@@ -34,14 +38,22 @@ struct MaintenanceView: View {
     private func group(_ title: String, _ sub: String, _ list: [MaintItem]) -> some View {
         GlassCard(title: title, subtitle: "\(list.count)") {
             Text(sub).font(.footnote).foregroundStyle(.secondary)
-            ForEach(list) { m in
-                NavigationLink {
-                    MaintDetail(itemId: m.id)
-                } label: {
-                    MaintRow(item: m)
+            VStack(spacing: 0) {
+                ForEach(Array(list.enumerated()), id: \.element.id) { idx, m in
+                    if idx > 0 { HairlineDivider() }
+                    NavigationLink {
+                        MaintDetail(itemId: m.id)
+                    } label: {
+                        HStack(spacing: 10) {
+                            MaintRow(item: m)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 12)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                Divider()
             }
         }
     }
@@ -54,24 +66,33 @@ struct MaintRow: View {
     var body: some View {
         let s = store.settings
         let st = Maintenance.status(item, odo: s.odo, reg: s.regDate)
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .top) {
-                Text(item.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
-                Spacer()
-                Text(st.state.label)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(color(st.state).opacity(0.2), in: Capsule())
-                    .foregroundStyle(color(st.state))
+        HStack(alignment: .top, spacing: 12) {
+            IconBadge(icon: icon(st.state), tint: color(st.state), size: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(item.name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    StatusPill(text: st.state.label, color: color(st.state))
+                }
+                let r = rule()
+                if !r.isEmpty { Text(r).font(.caption).foregroundStyle(.secondary) }
+                if let k = st.nextKm, let d = st.remKm {
+                    Text(nextText(k, d)).font(.caption).foregroundStyle(d < 0 ? Color.red : Color.secondary)
+                }
+                if let due = st.dueDate {
+                    Text("Échéance : \(due.formatted(date: .abbreviated, time: .omitted))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
-            Text(rule()).font(.caption).foregroundStyle(.secondary)
-            if let k = st.nextKm, let d = st.remKm {
-                Text(nextText(k, d)).font(.caption).foregroundStyle(.secondary)
-            }
-            if let due = st.dueDate {
-                Text("Échéance : \(due.formatted(date: .abbreviated, time: .omitted))")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+        }
+    }
+
+    private func icon(_ s: MaintState) -> String {
+        switch s {
+        case .ok: return "checkmark"
+        case .soon: return "clock.fill"
+        case .overdue: return "exclamationmark"
+        case .unknown: return "questionmark"
         }
     }
 

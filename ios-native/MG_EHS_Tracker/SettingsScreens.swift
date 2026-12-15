@@ -19,16 +19,20 @@ struct ParkingTripScreen: View {
     @EnvironmentObject var store: AppStore
 
     var body: some View {
-        Form {
-            parkingSection
-            tripSection
+        ScrollView {
+            AdaptiveColumns(spacing: 14) {
+                parkingCard
+                tripCard
+                recentCard
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
         }
-        .keyboardDone()
         .settingsScreen("Stationnement et trajets")
     }
 
-    private var parkingSection: some View {
-        Section("Voiture garée") {
+    private var parkingCard: some View {
+        GlassCard(title: "Voiture garée", subtitle: store.data.parking.map { $0.date.formatted(date: .abbreviated, time: .shortened) }) {
             if let p = store.data.parking {
                 let c = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
                 Map(initialPosition: .region(MKCoordinateRegion(center: c, latitudinalMeters: 300, longitudinalMeters: 300))) {
@@ -36,17 +40,24 @@ struct ParkingTripScreen: View {
                     if let a = p.accuracy, a > 3 { MapCircle(center: c, radius: a).foregroundStyle(.blue.opacity(0.15)).stroke(.blue.opacity(0.5), lineWidth: 1) }
                 }
                 .id(p.date)
-                .frame(height: 180)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-                Text("Garée le \(p.date.formatted(date: .abbreviated, time: .shortened))")
-                if let a = p.address { Text(a).foregroundStyle(.secondary) }
-                if let acc = p.accuracy { Text("Précision GPS ± \(f0(acc)) m").font(.caption).foregroundStyle(.secondary) }
-                Button("Ouvrir dans Plans") {
+                .frame(height: 170)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                HStack(alignment: .top, spacing: 10) {
+                    IconBadge(icon: "mappin.and.ellipse", tint: .red, size: 34)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.address ?? "Adresse non disponible").font(.subheadline.weight(.semibold))
+                        if let acc = p.accuracy {
+                            Text("Précision GPS ± \(f0(acc)) m").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                Button {
                     if let url = URL(string: "http://maps.apple.com/?ll=\(p.lat),\(p.lon)&q=MG%20EHS") {
                         UIApplication.shared.open(url)
                     }
-                }
+                } label: { Label("Ouvrir dans Plans", systemImage: "map") }
+                    .buttonStyle(SoftButtonStyle())
             } else {
                 Text("Un geste quand tu te gares, un geste quand tu repars : l’app retient l’emplacement.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -55,47 +66,73 @@ struct ParkingTripScreen: View {
                 store.park()
             } label: {
                 if store.parkingInProgress {
-                    HStack { ProgressView(); Text("  Localisation précise en cours…") }
+                    HStack { ProgressView(); Text("Localisation précise en cours…") }
                 } else {
                     Label(store.data.parking == nil ? "Je me gare ici" : "Je me gare ici (mettre à jour)", systemImage: "mappin.and.ellipse")
                 }
             }
+            .buttonStyle(PrimaryButtonStyle(tint: .red))
             .disabled(store.parkingInProgress)
             if !store.location.isAuthorized {
                 Button("Autoriser la localisation") { store.location.requestAuthorization() }
+                    .font(.footnote.weight(.semibold))
             }
         }
     }
 
-    private var tripSection: some View {
-        Section("Trajet GPS") {
+    private var tripCard: some View {
+        GlassCard(title: "Trajet GPS", subtitle: store.trip == nil ? "à l’arrêt" : "en cours") {
             if let t = store.trip {
-                LabeledContent("Distance", value: f1(t.km) + " km")
-                LabeledContent("Vitesse", value: f0(store.location.speedKmh) + " km/h")
-                LabeledContent("Facteur de consommation", value: "×" + f2(t.emaFactor))
-                Button("Je me gare (terminer le trajet)", role: .destructive) { store.park() }
+                StatStrip(items: [
+                    .init(label: "Distance", value: f1(t.km), unit: "km"),
+                    .init(label: "Vitesse", value: f0(store.location.speedKmh), unit: "km/h"),
+                    .init(label: "Conso", value: "×" + f2(t.emaFactor))
+                ])
+                Button(role: .destructive) { store.park() } label: { Label("Je me gare (terminer le trajet)", systemImage: "flag.checkered") }
+                    .buttonStyle(SoftButtonStyle())
             } else {
                 Button { store.startTrip() } label: { Label("Démarrer un trajet", systemImage: "location.fill") }
-            }
-            ForEach(store.data.trips.sorted { $0.start > $1.start }.prefix(5)) { tr in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(tr.start.formatted(date: .abbreviated, time: .shortened)) · \(f1(tr.km)) km")
-                        .font(.subheadline.weight(.semibold))
-                    Text("moy. \(f0(tr.avgKmh)) km/h · max \(f0(tr.maxKmh)) km/h · batterie \(f0(tr.socStart)) → \(f0(tr.socEnd)) %")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button("Supprimer", role: .destructive) { store.data.trips.removeAll { $0.id == tr.id } }
-                }
-            }
-            if store.data.trips.count > 0 {
-                NavigationLink { TripsView() } label: {
-                    Label("Tous les trajets suivis (\(store.data.trips.count))", systemImage: "road.lanes")
-                }
+                    .buttonStyle(PrimaryButtonStyle(tint: .cyan))
             }
         }
     }
 
+    @ViewBuilder
+    private var recentCard: some View {
+        let recent = Array(store.data.trips.sorted { $0.start > $1.start }.prefix(5))
+        if !recent.isEmpty {
+            GlassCard(title: "Derniers trajets", subtitle: "\(store.data.trips.count)") {
+                VStack(spacing: 0) {
+                    ForEach(Array(recent.enumerated()), id: \.element.id) { idx, tr in
+                        if idx > 0 { HairlineDivider() }
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack {
+                                Text(tr.start.formatted(date: .abbreviated, time: .shortened))
+                                    .font(.subheadline.weight(.semibold))
+                                Spacer()
+                                Text(f1(tr.km) + " km").font(.subheadline.weight(.semibold)).monospacedDigit()
+                            }
+                            Text("moy. \(f0(tr.avgKmh)) km/h · max \(f0(tr.maxKmh)) km/h · batterie \(f0(tr.socStart)) → \(f0(tr.socEnd)) %")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .swipeDelete("Supprimer ce trajet", message: "Les statistiques seront recalculées.") {
+                            store.data.trips.removeAll { $0.id == tr.id }
+                        }
+                    }
+                }
+                NavigationLink { TripsView() } label: {
+                    HStack {
+                        Label("Tous les trajets suivis", systemImage: "road.lanes")
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Véhicule et énergie

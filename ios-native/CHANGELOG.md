@@ -3,6 +3,13 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.40.0 (build 62)
+- Design premium harmonisé sur Conso, Entretien, Stationnement et trajets, Trajets, Recharges et Pneus : même carte « héros » (icône, grand chiffre, bandeau de chiffres sans cases), listes à filets fins, pastilles d'état.
+- Conso : carte « Prix du litre » réduite (prix plus compact, courbe basse, 2 stations puis « Voir plus »), consommation et réservoir regroupés en haut.
+- Entretien : budget + compteurs À jour / Bientôt / En retard, lignes avec pastille d'état et chevron.
+- Stationnement et trajets : écran refait en cartes (voiture garée avec carte, trajet GPS en direct, derniers trajets avec glissement pour supprimer).
+- Pneus : bandeau d'état en verre, réglages (pression visée, fréquence de contrôle) fusionnés en une carte.
+
 ## 1.39.2 (build 61)
 - App Group : les fichiers de droits de l'app et du widget (group.com.lahbib.mgehstracker) sont maintenant déclarés dans le projet (CODE_SIGN_ENTITLEMENTS) pour les deux cibles, en plus de la signature ad hoc du script de build. Le widget et l'app partagent ainsi le même groupe quand Xcode ou un outil de re-signature reprend les droits.
 
