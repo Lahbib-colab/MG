@@ -35,6 +35,7 @@
 		349FE5BD102BA884C251EC9E /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41A602AD594C6E7A05599E1 /* NotificationService.swift */; };
 		C5956C68A65C4CFA7C56E334 /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E15CA599DAABC321B7C29AB /* NotificationSettingsView.swift */; };
 		FDAACEC3D923E35726FD85A3 /* ReadingForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD930757D37A7DA6DB7727BF /* ReadingForm.swift */; };
+		3282B41983A6B3F4521CB3AA /* ReadingKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56CD031E2BD9D84E12169717 /* ReadingKit.swift */; };
 		B649E35DF0DD3564E8B76405 /* Reliability.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3CDF9D38080C40936EEA72D /* Reliability.swift */; };
 		CAEE65BC53947711CF418F26 /* RouteServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07313E61E83226AE07BABC02 /* RouteServices.swift */; };
 		2EBBD5E5856C35CDBF12A9A4 /* Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DFFECCD49301AEB6049DCA5 /* Routes.swift */; };
@@ -113,6 +114,7 @@
 		C41A602AD594C6E7A05599E1 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		7E15CA599DAABC321B7C29AB /* NotificationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsView.swift; sourceTree = "<group>"; };
 		BD930757D37A7DA6DB7727BF /* ReadingForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingForm.swift; sourceTree = "<group>"; };
+		56CD031E2BD9D84E12169717 /* ReadingKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingKit.swift; sourceTree = "<group>"; };
 		E3CDF9D38080C40936EEA72D /* Reliability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reliability.swift; sourceTree = "<group>"; };
 		07313E61E83226AE07BABC02 /* RouteServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteServices.swift; sourceTree = "<group>"; };
 		2DFFECCD49301AEB6049DCA5 /* Routes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Routes.swift; sourceTree = "<group>"; };
@@ -197,6 +199,7 @@
 				C41A602AD594C6E7A05599E1 /* NotificationService.swift */,
 				7E15CA599DAABC321B7C29AB /* NotificationSettingsView.swift */,
 				BD930757D37A7DA6DB7727BF /* ReadingForm.swift */,
+				56CD031E2BD9D84E12169717 /* ReadingKit.swift */,
 				E3CDF9D38080C40936EEA72D /* Reliability.swift */,
 				07313E61E83226AE07BABC02 /* RouteServices.swift */,
 				2DFFECCD49301AEB6049DCA5 /* Routes.swift */,
@@ -358,6 +361,7 @@
 				349FE5BD102BA884C251EC9E /* NotificationService.swift in Sources */,
 				C5956C68A65C4CFA7C56E334 /* NotificationSettingsView.swift in Sources */,
 				FDAACEC3D923E35726FD85A3 /* ReadingForm.swift in Sources */,
+				3282B41983A6B3F4521CB3AA /* ReadingKit.swift in Sources */,
 				B649E35DF0DD3564E8B76405 /* Reliability.swift in Sources */,
 				CAEE65BC53947711CF418F26 /* RouteServices.swift in Sources */,
 				2EBBD5E5856C35CDBF12A9A4 /* Routes.swift in Sources */,
@@ -437,14 +441,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.33.0;
+				MARKETING_VERSION = 1.34.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -457,14 +461,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.33.0;
+				MARKETING_VERSION = 1.34.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -476,7 +480,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -485,7 +489,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.33.0;
+				MARKETING_VERSION = 1.34.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -498,7 +502,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 50;
+				CURRENT_PROJECT_VERSION = 51;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -507,7 +511,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.33.0;
+				MARKETING_VERSION = 1.34.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

@@ -1,5 +1,6 @@
 import SwiftUI
 import Charts
+import UIKit
 
 struct ConsoView: View {
     @EnvironmentObject var store: AppStore
@@ -439,65 +440,84 @@ struct FuelLevelForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Autonomie carburant affichée au tableau de bord") {
-                    HStack(alignment: .firstTextBaseline) {
-                        TextField("0", text: $text)
-                            .keyboardType(.numberPad)
-                            .focused($focus)
-                            .font(.system(size: 44, weight: .bold, design: .rounded))
-                            .multilineTextAlignment(.leading)
-                            .onChange(of: text) { _, t in
-                                if let v = Double(t.filter { $0.isNumber }) { km = min(store.maxFuelKm, v) }
-                            }
-                        Text("km").font(.title3).foregroundStyle(.secondary)
-                    }
-                    Slider(value: Binding(get: { km }, set: { set($0) }), in: 0...store.maxFuelKm, step: 5)
-                    HStack(spacing: 8) {
-                        ForEach([-10.0, -1.0, 1.0, 10.0], id: \.self) { d in
-                            Button(d > 0 ? "+\(f0(d))" : "−\(f0(-d))") { set(km + d) }
-                                .buttonStyle(.bordered)
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    HStack(spacing: 8) {
-                        ForEach([("Vide", 0.0), ("¼", 0.25), ("½", 0.5), ("¾", 0.75), ("Plein", 1.0)], id: \.0) { q in
-                            Button(q.0) { set(store.maxFuelKm * q.1) }
-                                .buttonStyle(.bordered)
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
+            ScrollView {
+                VStack(spacing: 14) {
+                    heroCard
+                    equivalentCard
                 }
-                Section("Équivalent") {
-                    LabeledContent("Dans le réservoir", value: f1(liters) + " L sur " + f0(store.settings.tankL) + " L")
-                    LabeledContent("Remplissage", value: f0(liters / store.settings.tankL * 100) + " %")
-                    if let est = store.fuelKm {
-                        LabeledContent("Estimation de l’app", value: "≈ " + f0(est) + " km")
-                        let d = km - est
-                        LabeledContent("Écart", value: (d >= 0 ? "+" : "−") + f0(abs(d)) + " km")
-                        Text("En enregistrant, l’app corrige son estimation et apprend ta consommation réelle pour être plus précise ensuite.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if let k = store.data.calib.kFuel {
-                        LabeledContent("Coefficient appris", value: "× " + f2(k))
-                    }
-                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-        .keyboardDone()
+            .keyboardDone()
+            .background(AppBackground())
+            .safeAreaInset(edge: .bottom) {
+                Button("Enregistrer le relevé") {
+                    let soc = store.socNow() ?? 0
+                    store.addReading(soc: soc, rangeKm: nil, fuelKm: km, mode: "Relevé carburant")
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    dismiss()
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.horizontal, 16).padding(.vertical, 8)
+            }
             .navigationTitle("Relevé carburant")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") {
-                        let soc = store.socNow() ?? 0
-                        store.addReading(soc: soc, rangeKm: nil, fuelKm: km, mode: "Relevé carburant")
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .keyboard) { Button("OK") { focus = false } }
             }
             .onAppear { set(store.fuelKm ?? 300) }
+        }
+    }
+
+    private var fillRatio: Double { store.maxFuelKm > 0 ? km / store.maxFuelKm : 0 }
+
+    private var heroCard: some View {
+        GlassCard(title: "Autonomie carburant", subtitle: "tableau de bord") {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                TextField("0", text: $text)
+                    .keyboardType(.numberPad)
+                    .focused($focus)
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.leading)
+                    .onChange(of: text) { _, t in
+                        if let v = Double(t.filter { $0.isNumber }) { km = min(store.maxFuelKm, v) }
+                    }
+                Text("km").font(.title2.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            LevelBar(value: fillRatio,
+                     colors: fillRatio < 0.15 ? [.red, .orange] : (fillRatio < 0.3 ? [.orange, .yellow] : [.cyan, .blue]),
+                     icon: "fuelpump.fill")
+            Slider(value: Binding(get: { km }, set: { set($0) }), in: 0...store.maxFuelKm, step: 5)
+            HStack(spacing: 8) {
+                RoundStepButton(label: "−10") { set(km - 10) }
+                RoundStepButton(label: "−1") { set(km - 1) }
+                RoundStepButton(label: "+1") { set(km + 1) }
+                RoundStepButton(label: "+10") { set(km + 10) }
+            }
+            HStack(spacing: 6) {
+                ForEach([("Vide", 0.0), ("¼", 0.25), ("½", 0.5), ("¾", 0.75), ("Plein", 1.0)], id: \.0) { q in
+                    QuickChip(label: q.0, selected: abs(fillRatio - q.1) < 0.01) { set(store.maxFuelKm * q.1) }
+                }
+            }
+        }
+    }
+
+    private var equivalentCard: some View {
+        GlassCard(title: "Équivalent") {
+            CompareRow(title: "Dans le réservoir", value: f1(liters) + " L sur " + f0(store.settings.tankL) + " L")
+            CompareRow(title: "Remplissage", value: f0(liters / store.settings.tankL * 100) + " %")
+            if let est = store.fuelKm {
+                Divider()
+                let d = km - est
+                CompareRow(title: "Estimation de l’app", value: "≈ " + f0(est) + " km")
+                CompareRow(title: "Écart", value: (d >= 0 ? "+" : "−") + f0(abs(d)) + " km", emphasis: deltaColor(d, tolerance: 8))
+                Text("En enregistrant, l’app corrige son estimation et apprend ta consommation réelle pour être plus précise ensuite.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if let k = store.data.calib.kFuel {
+                CompareRow(title: "Coefficient appris", value: "× " + f2(k))
+            }
         }
     }
 }

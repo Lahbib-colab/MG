@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.34.0 (build 51)
+- Formulaires de relevé redessinés (batterie et carburant) : grand chiffre animé, jauge capsule colorée selon le niveau, boutons −/+ arrondis avec retour haptique, puces de valeurs rapides (la valeur courante est mise en évidence), cartes en verre et bouton « Enregistrer le relevé » toujours visible en bas.
+- Comparaison immédiate avec l'estimation de l'app (écart coloré vert / orange / rouge) pour le % de batterie, l'autonomie électrique et l'autonomie carburant.
+- Relevé carburant : doublon de bouton « OK » du clavier retiré (il reste « Terminé »).
+
 ## 1.33.0 (build 50)
 - Pneus : tes photos illustrent le tutoriel (bande de roulement avec les 3 points de mesure, flanc avec dimension, DOT et repère TWI).
 - Nouvelle carte « Dimensions et références » : lecture d'une dimension (235/50 R18 97W), et récapitulatif de chaque pneu avec marque, référence/modèle, dimension et DOT.
