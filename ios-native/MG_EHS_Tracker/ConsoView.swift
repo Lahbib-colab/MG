@@ -336,10 +336,6 @@ struct ConsoView: View {
                         Text("\(f.date.formatted(date: .abbreviated, time: .omitted)) · \(f0(f.odo)) km")
                             .font(.subheadline.weight(.semibold))
                         Spacer()
-                        Button(role: .destructive) { fillToDelete = f.id } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless)
-                            .tapTarget()
-                            .accessibilityLabel("Supprimer ce plein")
                     }
                     Text("\(f2(f.liters)) L à \(String(format: "%.3f", f.price).replacingOccurrences(of: ".", with: ",")) €/L = \(f2(f.liters * f.price)) €" + (f.full ? "" : " · plein partiel"))
                         .font(.caption).foregroundStyle(.secondary)

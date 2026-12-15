@@ -143,6 +143,9 @@ struct ChargeLogView: View {
                             Text("\(e.place) · \(f1(e.kw)) kW · \(f0(e.soc0)) → \(f0(e.soc1)) % · \(hoursMinutes(e.end.timeIntervalSince(e.start) / 60))")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                        .swipeDelete("Supprimer cette recharge", message: "Les totaux seront recalculés.") {
+                            store.data.chargeLog.removeAll { $0.id == e.id }
+                        }
                         Divider()
                     }
                 }

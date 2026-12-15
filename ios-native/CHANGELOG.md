@@ -3,6 +3,15 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.37.0 (build 55)
+- Suppression par glissement harmonisée dans tout l'historique (relevés, pleins, recharges, trajets, factures, références de charge) : action « Supprimer » en texte rouge, sans icône corbeille permanente sur les lignes.
+- Onglet Pneus : bandeau d'état, schéma où l'on touche un pneu pour ouvrir une fiche rapide (pression et profondeur par boutons −/+, Enregistrer), pastille sélectionnée mise en évidence.
+- Tutoriel de contrôle d'usure interactif et animé en 7 étapes : préparation animée, rainures en surbrillance, simulateur de profondeur avec coupe de la rainure, trois points de mesure animés, usure du témoin TWI animée, profils d'usure irrégulière à toucher, accès direct à la saisie.
+
+## 1.36.0 (build 54)
+- Carte « Algorithme intelligent » redessinée : en-tête avec pastille de fiabilité, grand temps de charge complète avec jauge et heure de fin, tuiles Prise / Vitesse apprise (écart vs modèle) / Références, indicateur de confiance en 4 niveaux, calage sur le temps annoncé par la voiture avec boutons ±5 min / ±1 h, références avec icônes (chrono ou voiture).
+- « Corriger la charge » : même style que les relevés (grand %, jauge, boutons −/+, écart avec l'estimation, bouton Valider en bas).
+
 ## 1.35.1 (build 53)
 - Correctif : les corrections de batterie faites en roulant ou une fois garé n'étaient plus prises en compte en mode électrique (le coefficient d'autonomie est verrouillé à 100 % = 50 km depuis la 1.24.1).
 - Deux coefficients électriques appris séparément : vitesse de baisse du % par km (corrections pendant et après un trajet, dès 2 points d'écart au lieu de 5) et poids de l'effet de la vitesse sur l'autonomie (autonomie lue au tableau de bord en roulant).

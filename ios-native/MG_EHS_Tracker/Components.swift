@@ -408,7 +408,7 @@ private struct SwipeDelete: ViewModifier {
     @State private var offset: CGFloat = 0
     @State private var open = false
     @State private var asking = false
-    private let reveal: CGFloat = 76
+    private let reveal: CGFloat = 100
 
     func body(content: Content) -> some View {
         content
@@ -417,9 +417,10 @@ private struct SwipeDelete: ViewModifier {
                 Button {
                     if confirm { asking = true } else { close(); action() }
                 } label: {
-                    Image(systemName: "trash.fill").font(.body.weight(.semibold)).foregroundStyle(.white)
-                        .frame(width: 60, height: 44)
-                        .background(Color.red, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Text("Supprimer").font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(width: 84, height: 40)
+                        .background(Color.red, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(title)
