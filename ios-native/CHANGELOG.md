@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.42.0 (build 64)
+- Tutoriel pneus animé avec la vue en coupe du pneu : nouvelle étape « Anatomie » (bande de roulement, rainures, ceintures d'acier, carcasse) qui se met en surbrillance en boucle et au toucher, rainures repérées sur la vraie image, trois points de mesure qui apparaissent un à un, carte de chaleur de l'usure irrégulière qui change avec le profil choisi.
+- Entrée animée de l'image (bascule 3D + zoom), halo et ombre. 8 étapes au lieu de 7.
+
 ## 1.41.0 (build 63)
 - Nouvelle notification « Recharge prévue » : quand la prévision électrique de la semaine prévoit une recharge un de tes jours choisis (Chaque soir, Week-end ou Jours choisis), l'app te rappelle de brancher à l'heure réglée (18 h par défaut) avec la batterie prévue et les km du jour. Pas de rappel si la batterie prévue est encore au-dessus de 90 %.
 - Si la batterie devient insuffisante ce jour-là, le titre devient « Recharge nécessaire ce soir ».

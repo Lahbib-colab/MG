@@ -592,10 +592,12 @@ struct TyreWearGuide: View {
     @State private var pulse = false
     @State private var pattern = 0
     @State private var started = false
+    @State private var anatomy = 0
 
     private struct Step { let icon: String; let title: String }
     private let steps: [Step] = [
         Step(icon: "car.fill", title: "Préparer"),
+        Step(icon: "square.3.layers.3d", title: "Anatomie"),
         Step(icon: "arrow.up.and.down.text.horizontal", title: "Rainure"),
         Step(icon: "ruler", title: "Mesurer"),
         Step(icon: "3.circle", title: "3 points"),
@@ -603,6 +605,13 @@ struct TyreWearGuide: View {
         Step(icon: "waveform.path.ecg", title: "Usure"),
         Step(icon: "checkmark.seal", title: "Noter")
     ]
+    private let layers: [(name: String, chip: String, text: String, tint: Color)] = [
+        ("Bande de roulement", "Gomme", "La gomme qui touche la route : elle s’use, c’est elle que tu mesures.", .blue),
+        ("Rainures", "Rainures", "Elles évacuent l’eau. Profondeur neuve ≈ 8 mm, minimum légal 1,6 mm.", .cyan),
+        ("Ceintures d’acier", "Ceintures", "Nappes d’acier croisées qui stabilisent la bande. Si elles se voient, change le pneu tout de suite.", .orange),
+        ("Carcasse textile", "Carcasse", "L’armature qui porte la charge et retient la pression.", .purple)
+    ]
+    private let grooveXs: [Double] = [0.272, 0.432, 0.565, 0.726]
     private let patterns: [(String, [Double], String)] = [
         ("Deux bords", [0.35, 0.85, 1, 0.85, 0.35], "Pneu sous-gonflé : vérifie la pression."),
         ("Centre", [0.85, 0.6, 0.3, 0.6, 0.85], "Pneu sur-gonflé : baisse la pression à la valeur visée."),
@@ -676,7 +685,7 @@ struct TyreWearGuide: View {
     }
 
     private func resetAnimations() {
-        pointsShown = 0; checks = 0; autoDepth = 8.0; pulse = false
+        pointsShown = 0; checks = 0; autoDepth = 8.0; pulse = false; anatomy = 0
     }
 
     @MainActor private func runAnimation(for s: Int) async {
@@ -688,11 +697,21 @@ struct TyreWearGuide: View {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { checks = i }
             }
         case 1:
+            var tick = 0
+            while !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 0.9)) { pulse.toggle() }
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                tick += 1
+                if tick % 3 == 0 {
+                    withAnimation(.easeInOut(duration: 0.5)) { anatomy = (anatomy + 1) % 4 }
+                }
+            }
+        case 2:
             while !Task.isCancelled {
                 withAnimation(.easeInOut(duration: 0.9)) { pulse.toggle() }
                 try? await Task.sleep(nanoseconds: 900_000_000)
             }
-        case 3:
+        case 4:
             while !Task.isCancelled {
                 for i in 1...3 {
                     try? await Task.sleep(nanoseconds: 700_000_000)
@@ -702,7 +721,7 @@ struct TyreWearGuide: View {
                 try? await Task.sleep(nanoseconds: 1_400_000_000)
                 withAnimation(.easeOut(duration: 0.3)) { pointsShown = 0 }
             }
-        case 4:
+        case 5:
             while !Task.isCancelled {
                 withAnimation(.easeInOut(duration: 0.4)) { autoDepth = 8 }
                 try? await Task.sleep(nanoseconds: 700_000_000)
@@ -718,11 +737,12 @@ struct TyreWearGuide: View {
     @ViewBuilder private var content: some View {
         switch step {
         case 0: prepStep
-        case 1: grooveStep
-        case 2: measureStep
-        case 3: pointsStep
-        case 4: twiStep
-        case 5: wearStep
+        case 1: anatomyStep
+        case 2: grooveStep
+        case 3: measureStep
+        case 4: pointsStep
+        case 5: twiStep
+        case 6: wearStep
         default: saveStep
         }
     }
@@ -760,20 +780,68 @@ struct TyreWearGuide: View {
             .tyreStage()
     }
 
-    private var grooveStep: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            head("Repère la rainure principale", "Les grandes rainures longitudinales (en surbrillance).")
-            ZStack {
-                treadImage
-                GeometryReader { g in
-                    ForEach([0.348, 0.446, 0.545, 0.643], id: \.self) { x in
-                        Capsule().fill(Color.accentColor.opacity(pulse ? 0.75 : 0.2))
-                            .frame(width: 5, height: g.size.height * 0.86)
-                            .position(x: g.size.width * x, y: g.size.height * 0.5)
+    private var anatomyStep: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            head("Comprendre le pneu", "Vue en coupe : touche une couche pour la mettre en surbrillance.")
+            TyreCutaway { size in anatomyOverlay(size) }
+            HStack(spacing: 6) {
+                ForEach(0..<layers.count, id: \.self) { i in
+                    QuickChip(label: layers[i].chip, selected: anatomy == i) {
+                        withAnimation(.easeInOut(duration: 0.4)) { anatomy = i }
                     }
                 }
             }
-            .frame(height: 220)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(layers[anatomy].name).font(.subheadline.weight(.bold)).foregroundStyle(layers[anatomy].tint)
+                Text(layers[anatomy].text).font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .id(anatomy)
+            .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder private func anatomyOverlay(_ s: CGSize) -> some View {
+        let w = s.width, h = s.height
+        ZStack {
+            switch anatomy {
+            case 0:
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Color.blue.opacity(pulse ? 0.34 : 0.18))
+                    .frame(width: w * 0.88, height: h * 0.55)
+                    .position(x: w * 0.5, y: h * 0.28)
+            case 1:
+                ForEach(grooveXs, id: \.self) { x in
+                    Capsule().fill(Color.cyan.opacity(pulse ? 0.85 : 0.35))
+                        .frame(width: 7, height: h * 0.5)
+                        .position(x: w * x, y: h * 0.27)
+                }
+            case 2:
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.orange.opacity(pulse ? 0.42 : 0.22))
+                    .frame(width: w * 0.8, height: h * 0.19)
+                    .position(x: w * 0.5, y: h * 0.67)
+            default:
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.purple.opacity(pulse ? 0.45 : 0.25))
+                    .frame(width: w * 0.9, height: h * 0.13)
+                    .position(x: w * 0.5, y: h * 0.83)
+            }
+        }
+        .id(anatomy)
+        .transition(.opacity)
+    }
+
+    private var grooveStep: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            head("Repère la rainure principale", "Les grandes rainures longitudinales (en surbrillance).")
+            TyreCutaway { size in
+                ForEach(grooveXs, id: \.self) { x in
+                    Capsule().fill(Color.accentColor.opacity(pulse ? 0.85 : 0.25))
+                        .frame(width: 7, height: size.height * 0.5)
+                        .position(x: size.width * x, y: size.height * 0.27)
+                }
+            }
             Text("Mesure dans une de ces rainures, pas sur le bord des blocs ni sur un ergot (témoin d’usure).")
                 .font(.footnote).foregroundStyle(.secondary)
         }
@@ -808,22 +876,18 @@ struct TyreWearGuide: View {
     private var pointsStep: some View {
         VStack(alignment: .leading, spacing: 12) {
             head("Mesure en trois points", "Bord intérieur, centre, bord extérieur — garde la plus faible valeur.")
-            ZStack {
-                treadImage
-                GeometryReader { g in
-                    ForEach(Array([(0.277, "1"), (0.5, "2"), (0.723, "3")].enumerated()), id: \.offset) { i, pt in
-                        Text(pt.1).font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                            .frame(width: 30, height: 30)
-                            .background(Color.accentColor, in: Circle())
-                            .overlay(Circle().stroke(.white, lineWidth: 2))
-                            .shadow(radius: 4)
-                            .scaleEffect(pointsShown > i ? 1 : 0.01)
-                            .opacity(pointsShown > i ? 1 : 0)
-                            .position(x: g.size.width * pt.0, y: g.size.height * 0.5)
-                    }
+            TyreCutaway { size in
+                ForEach(Array([(0.2, "1"), (0.5, "2"), (0.8, "3")].enumerated()), id: \.offset) { i, pt in
+                    Text(pt.1).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(Color.accentColor, in: Circle())
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                        .shadow(radius: 4)
+                        .scaleEffect(pointsShown > i ? 1 : 0.01)
+                        .opacity(pointsShown > i ? 1 : 0)
+                        .position(x: size.width * pt.0, y: size.height * 0.3)
                 }
             }
-            .frame(height: 220)
             Text("Répète sur chaque pneu. Une grande différence entre les points signale une usure irrégulière (étape suivante).")
                 .font(.footnote).foregroundStyle(.secondary)
         }
@@ -847,8 +911,18 @@ struct TyreWearGuide: View {
     private var wearStep: some View {
         VStack(alignment: .leading, spacing: 10) {
             head("Lire l’usure irrégulière", "Touche un profil pour voir la cause probable.")
-            WearProfile(heights: patterns[pattern].1)
-                .padding(.vertical, 6)
+            TyreCutaway { size in
+                HStack(spacing: 0) {
+                    ForEach(0..<5, id: \.self) { i in
+                        Rectangle().fill(Color.red.opacity((1 - patterns[pattern].1[i]) * 0.75))
+                    }
+                }
+                .frame(width: size.width * 0.8, height: size.height * 0.55)
+                .blur(radius: 12)
+                .position(x: size.width * 0.5, y: size.height * 0.28)
+                .animation(.easeInOut(duration: 0.6), value: pattern)
+                .allowsHitTesting(false)
+            }
             HStack(spacing: 6) {
                 ForEach(0..<patterns.count, id: \.self) { i in
                     QuickChip(label: patterns[i].0, selected: pattern == i) { pattern = i }
@@ -911,6 +985,29 @@ private struct TyreStage: ViewModifier {
 extension View {
     /// Met en scène une image détourée (halo + ombre portée) au lieu d'un fond uni.
     func tyreStage() -> some View { modifier(TyreStage()) }
+}
+
+/// Pneu en coupe (bande, rainures, ceintures, carcasse) avec entrée animée ; `overlay` reçoit la taille de l'image.
+struct TyreCutaway<Overlay: View>: View {
+    let overlay: (CGSize) -> Overlay
+    @State private var appear = false
+
+    init(@ViewBuilder overlay: @escaping (CGSize) -> Overlay) {
+        self.overlay = overlay
+    }
+
+    var body: some View {
+        Image("TyreCutaway").resizable()
+            .aspectRatio(900.0 / 530.0, contentMode: .fit)
+            .tyreStage()
+            .overlay { GeometryReader { g in overlay(g.size) } }
+            .rotation3DEffect(.degrees(appear ? 0 : 16), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
+            .scaleEffect(appear ? 1 : 0.92)
+            .opacity(appear ? 1 : 0)
+            .onAppear { withAnimation(.spring(response: 0.7, dampingFraction: 0.8)) { appear = true } }
+            .padding(.vertical, 4)
+            .accessibilityHidden(true)
+    }
 }
 
 struct TyreFigure: View {
