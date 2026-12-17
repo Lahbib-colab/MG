@@ -39,13 +39,33 @@ enum WalletOCR {
 
     private static let permisLabels: [String: String] = [
         "1": "Nom", "2": "Prénom", "3": "Naissance", "4a": "Délivré le", "4b": "Valable jusqu’au",
-        "4c": "Autorité", "5": "N° du permis", "9": "Catégories"
+        "4c": "Autorité", "4d": "N° administratif", "5": "N° du permis", "9": "Catégories"
     ]
-    private static let griseLabels: [String: String] = [
-        "A": "Immatriculation", "B": "1re immatriculation", "C.1": "Titulaire", "D.1": "Marque", "D.2": "Type",
-        "D.3": "Modèle", "E": "N° de série (VIN)", "F.1": "PTAC (kg)", "G": "Poids à vide (kg)", "J": "Catégorie",
-        "P.1": "Cylindrée (cm³)", "P.2": "Puissance (kW)", "P.3": "Énergie", "P.6": "Puissance fiscale (CV)"
+    /// Toutes les rubriques du certificat d'immatriculation (ordre d'affichage).
+    static let griseOrder: [(String, String)] = [
+        ("A", "Immatriculation"), ("B", "1re immatriculation"), ("C.1", "Titulaire"), ("C.2", "Nom d’usage"),
+        ("C.3", "Adresse"), ("C.4", "Statut du titulaire"), ("C.4a", "Propriétaire"), ("C.4.1", "Co-titulaire"),
+        ("D.1", "Marque"), ("D.2", "Type"), ("D.2.1", "Code national (CNIT)"), ("D.3", "Modèle"),
+        ("E", "N° de série (VIN)"), ("F.1", "PTAC (kg)"), ("F.2", "PTAC en service (kg)"), ("F.3", "PTRA (kg)"),
+        ("G", "Poids à vide (kg)"), ("G.1", "Poids à vide national (kg)"), ("H", "Durée de validité"),
+        ("I", "Date du certificat"), ("J", "Catégorie"), ("J.1", "Genre national"), ("J.2", "Carrosserie CE"),
+        ("J.3", "Carrosserie nationale"), ("K", "N° de réception"), ("L", "Nombre d’essieux"), ("M", "Empattement (mm)"),
+        ("N.1", "Charge essieu 1 (kg)"), ("N.2", "Charge essieu 2 (kg)"), ("N.3", "Charge essieu 3 (kg)"),
+        ("O.1", "Remorque freinée (kg)"), ("O.2", "Remorque non freinée (kg)"),
+        ("P.1", "Cylindrée (cm³)"), ("P.2", "Puissance (kW)"), ("P.3", "Énergie"), ("P.4", "Régime moteur"),
+        ("P.5", "N° d’identification moteur"), ("P.6", "Puissance fiscale (CV)"), ("Q", "Rapport puissance/masse (kW/kg)"),
+        ("R", "Couleur"), ("S.1", "Places assises"), ("S.2", "Places debout"), ("T", "Vitesse maximale"),
+        ("U.1", "Niveau sonore (dB)"), ("U.2", "Régime moteur (tr/min)"), ("V.7", "CO₂ (g/km)"),
+        ("V.9", "Classe environnementale"), ("W", "Capacité du réservoir"), ("X.1", "Visite technique"),
+        ("Y.1", "Taxe régionale"), ("Y.2", "Taxe formation professionnelle"), ("Y.3", "Malus écologique"),
+        ("Y.4", "Taxe de gestion"), ("Y.5", "Redevance d’acheminement"), ("Y.6", "Total des taxes"),
+        ("Z.1", "Mention spécifique 1"), ("Z.2", "Mention spécifique 2"), ("Z.3", "Mention spécifique 3"), ("Z.4", "Mention spécifique 4")
     ]
+    private static let griseLabels: [String: String] = Dictionary(uniqueKeysWithValues: WalletOCR.griseOrder)
+    /// Code de la rubrique pour un intitulé (ex. « Marque » → « D.1 »).
+    static func griseCode(for label: String) -> String {
+        griseOrder.first { $0.1 == label }?.0 ?? "·"
+    }
 
     private static func matches(_ pattern: String, _ s: String) -> [String]? {
         guard let re = try? NSRegularExpression(pattern: pattern),
@@ -72,10 +92,16 @@ enum WalletOCR {
             var key: String? = nil
             var rest = ""
             if type == .grise {
-                if let g = matches("^([A-Z]\\.\\d(?:\\.\\d)?)\\s*[.:]?\\s*(.*)$", line) { key = g[0]; rest = g[1] }
-                else if let g = matches("^([A-Z])\\s*[.:]\\s*(.*)$", line) { key = g[0]; rest = g[1] }
+                if let g = matches("^([A-Z]\\.\\d{1,2}(?:\\.\\d)?[a-zA-Z]?)\\s*[.:)]?\\s*(.*)$", line) {
+                    var k = g[0]
+                    if labels[k] == nil, let last = k.last, last.isLetter, k.contains(".") {
+                        k = String(k.dropLast()) + String(last).lowercased()
+                    }
+                    key = k; rest = g[1]
+                }
+                else if let g = matches("^([A-Z])\\s*[.:)]\\s*(.*)$", line) { key = g[0]; rest = g[1] }
             } else {
-                if let g = matches("^(\\d{1,2}\\s?[abcABC]?)\\s*[.):]\\s*(.*)$", line) {
+                if let g = matches("^(\\d{1,2}\\s?[abcdABCD]?)\\s*[.):]\\s*(.*)$", line) {
                     key = g[0].replacingOccurrences(of: " ", with: "").lowercased(); rest = g[1]
                 }
             }
@@ -85,9 +111,20 @@ enum WalletOCR {
             if !v.isEmpty { found[k] = v }
         }
         var p = Parsed()
-        let order = type == .grise ? ["A", "B", "C.1", "D.1", "D.2", "D.3", "E", "J", "P.3", "P.6", "P.1", "P.2", "F.1", "G"]
-                                   : ["1", "2", "3", "4a", "4b", "4c", "5", "9"]
+        let order = type == .grise ? griseOrder.map { $0.0 } : ["1", "2", "3", "4a", "4b", "4c", "4d", "5", "9"]
         for k in order { if let v = found[k], let l = labels[k] { p.fields.append(WalletField(label: l, value: v)) } }
+        if type != .grise {
+            let cats = "AM|A1|A2|A|B1|BE|B|C1E|C1|CE|C|D1E|D1|DE|D"
+            for raw in lines {
+                let line = raw.trimmingCharacters(in: .whitespaces).uppercased()
+                guard let g = matches("^(" + cats + ")\\s+(\\d{2}[./\\-]\\d{2}[./\\-]\\d{2,4})(?:\\s+(\\d{2}[./\\-]\\d{2}[./\\-]\\d{2,4}))?", line) else { continue }
+                let label = "Cat. " + g[0]
+                if p.fields.contains(where: { $0.label == label }) { continue }
+                let d1 = g[1].replacingOccurrences(of: ".", with: "/").replacingOccurrences(of: "-", with: "/")
+                let d2 = g.count > 2 ? g[2].replacingOccurrences(of: ".", with: "/").replacingOccurrences(of: "-", with: "/") : ""
+                p.fields.append(WalletField(label: label, value: d2.isEmpty ? d1 : d1 + " → " + d2))
+            }
+        }
         if type == .grise {
             p.holder = found["C.1"]
             p.num = found["A"]
@@ -124,7 +161,7 @@ struct WalletExportFace: View {
         var out = card.fields.filter { !$0.value.isEmpty }
         if card.type == .permis { out.removeAll { $0.label == "Nom" || $0.label == "Prénom" } }
         if card.type == .grise { out.removeAll { $0.label == "Titulaire" } }
-        return Array(out.prefix(8))
+        return Array(out.prefix(14))
     }
 
     private var validity: String {
