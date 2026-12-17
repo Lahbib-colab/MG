@@ -198,7 +198,7 @@ struct WalletView: View {
                 }
                 ForEach(store.data.wallet) { c in
                     NavigationLink { WalletDetailView(cardId: c.id) } label: {
-                        if c.type == .autre { WalletCardFace(card: c) } else { WalletDocScaled(card: c) }
+                        if c.type == .autre { WalletCardFace(card: c) } else { WalletDocScaled(card: c, maxHeight: c.type == .grise ? 380 : .infinity) }
                     }
                         .buttonStyle(.plain)
                 }
