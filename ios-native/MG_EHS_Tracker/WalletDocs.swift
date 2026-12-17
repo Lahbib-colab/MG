@@ -171,6 +171,32 @@ struct WalletDocFace: View {
             .filter { !$0.isEmpty }
     }
 
+    private var catRows: [(String, String, String)] {
+        card.fields.filter { $0.label.hasPrefix("Cat. ") }.map { f in
+            let parts = f.value.components(separatedBy: " → ")
+            return (String(f.label.dropFirst(5)), parts.first ?? "", parts.count > 1 ? parts[1] : "")
+        }
+    }
+
+    private var catTable: some View {
+        VStack(spacing: 6) {
+            HStack {
+                Text("9").frame(width: 90, alignment: .leading)
+                Text("10 · 1re délivrance").frame(maxWidth: .infinity, alignment: .leading)
+                Text("11 · fin de validité").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(.system(size: 14, weight: .heavy)).foregroundStyle(ink.opacity(0.5))
+            ForEach(Array(catRows.prefix(7).enumerated()), id: \.offset) { _, r in
+                HStack {
+                    Text(r.0).font(.system(size: 26, weight: .heavy, design: .rounded)).frame(width: 90, alignment: .leading)
+                    Text(r.1.isEmpty ? "—" : r.1).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(r.2.isEmpty ? "—" : r.2).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .font(.system(size: 22, weight: .semibold, design: .rounded)).foregroundStyle(ink)
+            }
+        }
+    }
+
     private var permisBack: some View {
         VStack(alignment: .leading, spacing: 0) {
             header("PERMIS DE CONDUIRE", "CATÉGORIES")
@@ -179,7 +205,9 @@ struct WalletDocFace: View {
                     Text("9").font(.system(size: 20, weight: .heavy)).foregroundStyle(accent)
                     Text("CATÉGORIES").font(.system(size: 15, weight: .semibold)).foregroundStyle(ink.opacity(0.55))
                 }
-                if categories.isEmpty {
+                if !catRows.isEmpty {
+                    catTable
+                } else if categories.isEmpty {
                     Text("Catégories non renseignées").font(.system(size: 26, weight: .medium)).foregroundStyle(ink.opacity(0.5))
                 } else {
                     let cols = [GridItem(.adaptive(minimum: 96), spacing: 14)]
@@ -209,6 +237,9 @@ struct WalletDocFace: View {
 
     // MARK: Carte grise
 
+    private static let griseRecto: [String] = ["Immatriculation", "1re immatriculation", "Titulaire", "Adresse",
+        "Marque", "Type", "Modèle", "N° de série (VIN)", "Date du certificat", "Catégorie", "N° de réception"]
+
     private var griseFront: some View {
         let immat = v("Immatriculation").isEmpty ? card.num : v("Immatriculation")
         let titulaire = v("Titulaire").isEmpty ? card.holder : v("Titulaire")
@@ -221,19 +252,27 @@ struct WalletDocFace: View {
                     row("C.1", "Titulaire", titulaire, size: 26)
                 }
             }
-            .padding(.top, 20)
+            .padding(.top, 18)
+            if !v("Adresse").isEmpty {
+                row("C.3", "Adresse", v("Adresse"), size: 22).padding(.top, 10)
+            }
             HStack(spacing: 22) {
                 row("D.1", "Marque", v("Marque"), size: 26)
                 row("D.2", "Type", v("Type"), size: 26)
                 row("D.3", "Modèle", v("Modèle"), size: 26)
             }
-            .padding(.top, 16)
-            row("E", "N° de série (VIN)", v("N° de série (VIN)"), size: 30)
-                .padding(.top, 14)
+            .padding(.top, 12)
+            row("E", "N° de série (VIN)", v("N° de série (VIN)"), size: 28).padding(.top, 10)
+            HStack(spacing: 22) {
+                if !v("Date du certificat").isEmpty { row("I", "Date du certificat", v("Date du certificat"), size: 22) }
+                if !v("Catégorie").isEmpty { row("J", "Catégorie", v("Catégorie"), size: 22) }
+                if !v("N° de réception").isEmpty { row("K", "N° de réception", v("N° de réception"), size: 22) }
+            }
+            .padding(.top, 10)
             Spacer(minLength: 0)
             footer
         }
-        .padding(36)
+        .padding(34)
     }
 
     private func plate(_ text: String) -> some View {
@@ -251,38 +290,32 @@ struct WalletDocFace: View {
     }
 
     private var griseBack: some View {
-        let known: Set<String> = ["Immatriculation", "1re immatriculation", "Titulaire", "Marque", "Type", "Modèle", "N° de série (VIN)"]
-        let extra = card.fields.filter { !known.contains($0.label) && !$0.value.isEmpty }
-        let items = Array(extra.prefix(8))
+        let known = Set(Self.griseRecto)
+        let items = Array(card.fields.filter { !known.contains($0.label) && !$0.value.isEmpty }.prefix(30))
+        let size: CGFloat = items.count <= 9 ? 24 : (items.count <= 15 ? 20 : 17)
+        let rows = stride(from: 0, to: items.count, by: 3).map { Array(items[$0..<min($0 + 3, items.count)]) }
         return VStack(alignment: .leading, spacing: 0) {
             header("CERTIFICAT D’IMMATRICULATION", "CARACTÉRISTIQUES")
-            let rows = stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: items.count > 15 ? 6 : 10) {
                 if items.isEmpty {
                     Text("Scanne le verso ou ajoute des informations (puissance, énergie, poids…).")
                         .font(.system(size: 24, weight: .medium)).foregroundStyle(ink.opacity(0.5))
                 }
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
-                    HStack(spacing: 22) {
-                        ForEach(r) { f in row(code(for: f.label), f.label, f.value, size: 26) }
-                        if r.count == 1 { Spacer().frame(maxWidth: .infinity) }
+                    HStack(spacing: 18) {
+                        ForEach(r) { f in row(WalletOCR.griseCode(for: f.label), f.label, f.value, size: size) }
+                        ForEach(0..<(3 - r.count), id: \.self) { _ in Spacer().frame(maxWidth: .infinity) }
                     }
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 16)
             if !card.note.isEmpty {
-                Text(card.note).font(.system(size: 20, weight: .medium)).foregroundStyle(ink.opacity(0.7)).padding(.top, 14).lineLimit(2)
+                Text(card.note).font(.system(size: 18, weight: .medium)).foregroundStyle(ink.opacity(0.7)).padding(.top, 8).lineLimit(1)
             }
             Spacer(minLength: 0)
             footer
         }
-        .padding(36)
-    }
-
-    private func code(for label: String) -> String {
-        let map = ["PTAC (kg)": "F.1", "Poids à vide (kg)": "G", "Catégorie": "J", "Cylindrée (cm³)": "P.1",
-                   "Puissance (kW)": "P.2", "Énergie": "P.3", "Puissance fiscale (CV)": "P.6"]
-        return map[label] ?? "·"
+        .padding(34)
     }
 
     // MARK: Rendu image (export Wallet)

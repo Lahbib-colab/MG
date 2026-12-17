@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.45.0 (build 67)
+- Wallet, carte grise : la lecture du scan reconnaît maintenant toutes les rubriques du certificat d'immatriculation (A, B, C.1 à C.4, D.1 à D.3, E, F.1 à F.3, G, H, I, J, K, L, M, N, O, P.1 à P.6, Q, R, S, T, U, V, W, X, Y, Z) et les place sur la carte dématérialisée : identité, adresse, VIN, date et catégorie au recto ; poids, moteur, énergie, CO₂, taxes et autres au verso (mise en page qui s'adapte au nombre d'informations).
+- Wallet, permis : lecture des lignes de catégories du verso (catégorie, date de 1re délivrance, fin de validité) affichées en tableau (champs 9, 10, 11), plus le champ 4d.
+- Le partage vers Wallet reprend aussi ces informations.
+
 ## 1.44.0 (build 66)
 - Rappel « Recharge prévue » plus précis : choix du moment (Soir, Matin ou Matin + soir) et heure exacte à la minute pour chacun (soir 18:30 et matin 07:30 par défaut).
 - Le rappel du matin donne un aperçu : batterie prévue en fin de journée, km du jour et recharge à faire le soir. Celui du soir te dit de brancher.
