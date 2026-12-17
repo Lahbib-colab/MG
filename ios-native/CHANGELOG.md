@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.44.0 (build 66)
+- Rappel « Recharge prévue » plus précis : choix du moment (Soir, Matin ou Matin + soir) et heure exacte à la minute pour chacun (soir 18:30 et matin 07:30 par défaut).
+- Le rappel du matin donne un aperçu : batterie prévue en fin de journée, km du jour et recharge à faire le soir. Celui du soir te dit de brancher.
+- Le texte de la carte « Prévision électrique » affiche les heures réglées.
+
 ## 1.43.0 (build 65)
 - Wallet : le permis et la carte grise sont maintenant des documents dématérialisés recto / verso. Permis au format carte (85,6 × 54 mm) avec champs numérotés 1, 2, 3, 4a, 4b, 4c, 5, photo et signature au recto, catégories (9) au verso. Carte grise au format document paysage (2:1) : plaque, B, C.1, D.1 à D.3, E au recto, caractéristiques (F.1, G, J, P.1 à P.6) au verso.
 - Couleurs inspirées des vrais documents (permis rose, lilas et bleu clair ; carte grise rose, beige et vert d'eau) avec fond guilloché, sans emblème officiel ni élément de sécurité, et la mention « Copie personnelle · non officielle » sur chaque face.
@@ -250,6 +255,7 @@ La version est affichée en bas de l'onglet Plus.
 
 ## 1.0.0
 - Première version native.
+
 
 
 
