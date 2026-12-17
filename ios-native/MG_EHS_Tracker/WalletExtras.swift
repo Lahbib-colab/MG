@@ -39,7 +39,7 @@ enum WalletOCR {
 
     private static let permisLabels: [String: String] = [
         "1": "Nom", "2": "Prénom", "3": "Naissance", "4a": "Délivré le", "4b": "Valable jusqu’au",
-        "4c": "Autorité", "4d": "N° administratif", "5": "N° du permis", "9": "Catégories"
+        "4c": "Autorité", "4d": "N° administratif", "5": "N° du permis", "8": "Depuis le", "9": "Catégories", "12": "Mentions (codes)"
     ]
     /// Toutes les rubriques du certificat d'immatriculation (ordre d'affichage).
     static let griseOrder: [(String, String)] = [
@@ -83,35 +83,111 @@ enum WalletOCR {
         return Calendar(identifier: .gregorian).date(from: c)
     }
 
-    static func parse(_ lines: [String], type: WalletType) -> Parsed {
-        let labels = type == .grise ? griseLabels : permisLabels
+    // MARK: Analyse par jetons (plusieurs rubriques par ligne, valeurs sur plusieurs lignes)
+
+    private static let griseKeys: Set<String> = Set(griseOrder.map { $0.0 })
+    private static let continuation: [String: Int] = ["C.1": 1, "C.3": 3]
+    private static let fallbackNext: Set<String> = ["C.2", "C.4a", "C.4.1", "D.1", "D.2", "D.3", "E", "J", "K", "A", "B"]
+
+    private static func griseToken(_ w: String) -> String? {
+        var t = w
+        while let l = t.last, l == "." || l == ":" || l == ")" { t.removeLast() }
+        if griseKeys.contains(t) { return t }
+        if t.contains("."), let l = t.last, l.isLetter {
+            let alt = String(t.dropLast()) + String(l).lowercased()
+            if griseKeys.contains(alt) { return alt }
+        }
+        return nil
+    }
+
+    private static func parseGrise(_ lines: [String]) -> [String: String] {
         var found: [String: String] = [:]
-        let n = lines.count
-        for (i, raw) in lines.enumerated() {
+        var pending: (key: String, left: Int)? = nil
+        for raw in lines {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            var key: String? = nil
-            var rest = ""
-            if type == .grise {
-                if let g = matches("^([A-Z]\\.\\d{1,2}(?:\\.\\d)?[a-zA-Z]?)\\s*[.:)]?\\s*(.*)$", line) {
-                    var k = g[0]
-                    if labels[k] == nil, let last = k.last, last.isLetter, k.contains(".") {
-                        k = String(k.dropLast()) + String(last).lowercased()
-                    }
-                    key = k; rest = g[1]
+            if line.isEmpty { continue }
+            let words = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            let dotted = words.contains { w in griseToken(w)?.contains(".") ?? false }
+            var marks: [(Int, String)] = []
+            for (i, w) in words.enumerated() {
+                guard let k = griseToken(w) else { continue }
+                if k.contains(".") { marks.append((i, k)); continue }
+                let next = i + 1 < words.count ? words[i + 1] : ""
+                let isDate = matches("^\\d{2}[./\\-]\\d{2}[./\\-]\\d{4}$", next) != nil
+                if i == 0 || dotted || ((k == "B" || k == "I") && isDate) { marks.append((i, k)) }
+            }
+            if marks.isEmpty {
+                if var p = pending, p.left > 0 {
+                    let sep = p.key == "C.3" ? ", " : " "
+                    found[p.key] = (found[p.key].map { $0 + sep } ?? "") + line
+                    p.left -= 1
+                    pending = p.left > 0 ? p : nil
                 }
-                else if let g = matches("^([A-Z])\\s*[.:)]\\s*(.*)$", line) { key = g[0]; rest = g[1] }
-            } else {
-                if let g = matches("^(\\d{1,2}\\s?[abcdABCD]?)\\s*[.):]\\s*(.*)$", line) {
-                    key = g[0].replacingOccurrences(of: " ", with: "").lowercased(); rest = g[1]
+                continue
+            }
+            pending = nil
+            for (n, m) in marks.enumerated() {
+                let end = n + 1 < marks.count ? marks[n + 1].0 : words.count
+                let val = words[(m.0 + 1)..<end].joined(separator: " ")
+                if (found[m.1] ?? "").isEmpty && !val.isEmpty { found[m.1] = val }
+                if n == marks.count - 1 {
+                    if let c = continuation[m.1] { pending = (m.1, c) }
+                    else if val.isEmpty, fallbackNext.contains(m.1), found[m.1] == nil { pending = (m.1, 1) }
                 }
             }
-            guard let k = key, labels[k] != nil, found[k] == nil else { continue }
-            var v = rest.trimmingCharacters(in: .whitespaces)
-            if v.isEmpty, i + 1 < n { v = lines[i + 1].trimmingCharacters(in: .whitespaces) }   // valeur sur la ligne suivante
-            if !v.isEmpty { found[k] = v }
         }
+        return found
+    }
+
+    private static func categoryLike(_ w: String) -> Bool {
+        let u = w.uppercased()
+        if matches("^[A-Z0-9]{1,3}(/[A-Z0-9]{1,3})+", u) != nil { return true }
+        return ["AM", "A1", "A2", "A", "B", "B1", "BE", "C", "C1", "D", "D1"].contains(u)
+    }
+
+    private static func permisToken(_ w: String, next: String) -> String? {
+        let lower = w.lowercased()
+        if let g = matches("^(4[a-d]|12|1|2|3|5|7|8)([.:)])?$", lower) {
+            let k = g[0]
+            if k.count == 2, k.hasPrefix("4") { return k }
+            return g[1].isEmpty ? nil : k
+        }
+        if lower == "9", categoryLike(next) { return "9" }
+        return nil
+    }
+
+    private static func parsePermis(_ lines: [String]) -> [String: String] {
+        var found: [String: String] = [:]
+        var pending: String? = nil
+        for raw in lines {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty { continue }
+            let words = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+            var marks: [(Int, String)] = []
+            for (i, w) in words.enumerated() {
+                if let k = permisToken(w, next: i + 1 < words.count ? words[i + 1] : "") { marks.append((i, k)) }
+            }
+            if marks.isEmpty {
+                if let k = pending, (found[k] ?? "").isEmpty { found[k] = line }
+                pending = nil
+                continue
+            }
+            pending = nil
+            for (n, m) in marks.enumerated() {
+                let end = n + 1 < marks.count ? marks[n + 1].0 : words.count
+                let val = words[(m.0 + 1)..<end].joined(separator: " ")
+                if (found[m.1] ?? "").isEmpty && !val.isEmpty { found[m.1] = val }
+                if n == marks.count - 1, val.isEmpty, found[m.1] == nil { pending = m.1 }
+            }
+        }
+        return found
+    }
+
+    static func parse(_ lines: [String], type: WalletType) -> Parsed {
+        let labels = type == .grise ? griseLabels : permisLabels
+        let found = type == .grise ? parseGrise(lines) : parsePermis(lines)
         var p = Parsed()
-        let order = type == .grise ? griseOrder.map { $0.0 } : ["1", "2", "3", "4a", "4b", "4c", "4d", "5", "9"]
+        let order = type == .grise ? griseOrder.map { $0.0 } : ["1", "2", "3", "4a", "4b", "4c", "4d", "5", "8", "9", "12"]
         for k in order { if let v = found[k], let l = labels[k] { p.fields.append(WalletField(label: l, value: v)) } }
         if type != .grise {
             let cats = "AM|A1|A2|A|B1|BE|B|C1E|C1|CE|C|D1E|D1|DE|D"
