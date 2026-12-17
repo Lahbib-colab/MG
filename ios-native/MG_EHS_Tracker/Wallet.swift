@@ -197,7 +197,9 @@ struct WalletView: View {
                     }
                 }
                 ForEach(store.data.wallet) { c in
-                    NavigationLink { WalletDetailView(cardId: c.id) } label: { WalletCardFace(card: c) }
+                    NavigationLink { WalletDetailView(cardId: c.id) } label: {
+                        if c.type == .autre { WalletCardFace(card: c) } else { WalletDocScaled(card: c) }
+                    }
                         .buttonStyle(.plain)
                 }
                 Text("Les scans sont enregistrés uniquement sur l’iPhone (chiffrés tant qu’il est verrouillé) et ne sont pas inclus dans la sauvegarde cloud.")
@@ -241,6 +243,7 @@ struct WalletDetailView: View {
     @State private var confirmDelete = false
     @State private var readInfo: String? = nil
     @State private var exportImg: UIImage? = nil
+    @State private var exportBack: UIImage? = nil
     @Environment(\.openURL) private var openURL
 
     private var idx: Int? { store.data.wallet.firstIndex(where: { $0.id == cardId }) }
@@ -250,7 +253,12 @@ struct WalletDetailView: View {
             if let i = idx {
                 let card = store.data.wallet[i]
                 Form {
-                    Section { WalletCardFace(card: card).listRowBackground(Color.clear).listRowInsets(EdgeInsets()) }
+                    Section {
+                        Group {
+                            if card.type == .autre { WalletCardFace(card: card) } else { WalletFlipCard(card: card) }
+                        }
+                        .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                    }
                     Section("Informations") {
                         if card.type == .autre {
                             TextField("Nom du document", text: bind(i, \.title))
@@ -293,19 +301,38 @@ struct WalletDetailView: View {
                             ShareLink(item: Image(uiImage: img), preview: SharePreview(card.displayTitle, image: Image(uiImage: img))) {
                                 Label("Partager / enregistrer l’image", systemImage: "square.and.arrow.up")
                             }
-                            Button { UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil); readInfo = "Image enregistrée dans Photos." } label: {
-                                Label("Enregistrer dans Photos", systemImage: "photo.badge.plus")
+                            if let b = exportBack {
+                                Image(uiImage: b).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 14))
+                                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                                ShareLink(item: Image(uiImage: b), preview: SharePreview(card.displayTitle + " (verso)", image: Image(uiImage: b))) {
+                                    Label("Partager le verso", systemImage: "square.and.arrow.up")
+                                }
+                            }
+                            Button {
+                                UIImageWriteToSavedPhotosAlbum(img, nil, nil, nil)
+                                if let b = exportBack { UIImageWriteToSavedPhotosAlbum(b, nil, nil, nil) }
+                                readInfo = exportBack == nil ? "Image enregistrée dans Photos." : "Recto et verso enregistrés dans Photos."
+                            } label: {
+                                Label(exportBack == nil ? "Enregistrer dans Photos" : "Enregistrer recto et verso dans Photos", systemImage: "photo.badge.plus")
                             }
                             Button { if let u = URL(string: "shoebox://") { openURL(u) } } label: { Label("Ouvrir Wallet", systemImage: "wallet.pass") }
                         } else {
                             Button {
                                 BiometricGate.unlock(reason: "Préparer la carte pour Wallet") { ok in
-                                    if ok { exportImg = WalletExportFace.render(store.data.wallet[i]) }
+                                    if ok {
+                                        let c = store.data.wallet[i]
+                                        if c.type == .autre {
+                                            exportImg = WalletExportFace.render(c)
+                                        } else {
+                                            exportImg = WalletDocFace.render(c, .front)
+                                            exportBack = WalletDocFace.render(c, .back)
+                                        }
+                                    }
                                 }
                             } label: { Label("Préparer la carte pour Wallet", systemImage: "wallet.pass.fill") }
                         }
                     } header: { Text("Apple Wallet") } footer: {
-                        Text("Dans Wallet : + > Créer un pass > choisis cette image (photo), ou crée le pass manuellement et utilise-la comme fond. Copie personnelle : elle ne remplace pas le document officiel.")
+                        Text("Le recto et le verso sont préparés au format du document (permis : format carte). Dans Wallet : + > Créer un pass > choisis l’image du recto, puis ajoute le verso comme seconde image ou garde-le dans Photos. Copie personnelle : elle ne remplace pas le document officiel.")
                     }
                     Section {
                         Button("Supprimer cette carte", role: .destructive) { confirmDelete = true }
@@ -320,7 +347,7 @@ struct WalletDetailView: View {
         }
         .background(AppBackground())
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: store.data.wallet) { _, _ in exportImg = nil }
+        .onChange(of: store.data.wallet) { _, _ in exportImg = nil; exportBack = nil }
         .confirmationDialog("Supprimer cette carte et ses scans ?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
                 WalletImages.delete(cardId, .front); WalletImages.delete(cardId, .back)
@@ -330,7 +357,7 @@ struct WalletDetailView: View {
         }
         .sheet(item: Binding(get: { showScan.map { SideBox(side: $0) } }, set: { showScan = $0?.side })) { box in
             DocumentCamera { imgs in
-                if let first = imgs.first { WalletImages.save(first, cardId, box.side); tick += 1; exportImg = nil; readScans() }
+                if let first = imgs.first { WalletImages.save(first, cardId, box.side); tick += 1; exportImg = nil; exportBack = nil; readScans() }
                 showScan = nil
             }
             .ignoresSafeArea()
@@ -366,7 +393,7 @@ struct WalletDetailView: View {
                 var c = store.data.wallet[k]
                 let n = WalletOCR.apply(parsed, to: &c)
                 store.data.wallet[k] = c
-                exportImg = nil
+                exportImg = nil; exportBack = nil
                 readInfo = n == 0 ? "Aucune donnée reconnue : vérifie que le scan est net et à plat, ou saisis les informations à la main."
                                   : "\(n) information(s) lue(s) : vérifie-les, la lecture n’est pas toujours exacte."
             }

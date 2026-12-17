@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.43.0 (build 65)
+- Wallet : le permis et la carte grise sont maintenant des documents dématérialisés recto / verso. Permis au format carte (85,6 × 54 mm) avec champs numérotés 1, 2, 3, 4a, 4b, 4c, 5, photo et signature au recto, catégories (9) au verso. Carte grise au format document paysage (2:1) : plaque, B, C.1, D.1 à D.3, E au recto, caractéristiques (F.1, G, J, P.1 à P.6) au verso.
+- Couleurs inspirées des vrais documents (permis rose, lilas et bleu clair ; carte grise rose, beige et vert d'eau) avec fond guilloché, sans emblème officiel ni élément de sécurité, et la mention « Copie personnelle · non officielle » sur chaque face.
+- Carte à retourner au toucher (animation 3D) dans le détail ; recto dans la liste ; export Wallet en deux images (recto et verso), partage et enregistrement dans Photos.
+
 ## 1.42.0 (build 64)
 - Tutoriel pneus animé avec la vue en coupe du pneu : nouvelle étape « Anatomie » (bande de roulement, rainures, ceintures d'acier, carcasse) qui se met en surbrillance en boucle et au toucher, rainures repérées sur la vraie image, trois points de mesure qui apparaissent un à un, carte de chaleur de l'usure irrégulière qui change avec le profil choisi.
 - Entrée animée de l'image (bascule 3D + zoom), halo et ombre. 8 étapes au lieu de 7.

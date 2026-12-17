@@ -1,0 +1,339 @@
+import SwiftUI
+import UIKit
+
+// MARK: - Documents dématérialisés (recto / verso) pour le permis et la carte grise
+// Copies personnelles : couleurs et mise en page inspirées des vrais documents, sans emblème officiel ni élément de sécurité,
+// avec la mention « Copie personnelle · non officielle » sur chaque face.
+
+enum WalletDocStyle {
+    /// Permis : format carte ID-1 (85,6 × 54 mm). Carte grise : format document paysage 2:1.
+    static func size(_ t: WalletType) -> CGSize {
+        t == .grise ? CGSize(width: 1000, height: 500) : CGSize(width: 1000, height: 630)
+    }
+    static let ink = Color(red: 0.10, green: 0.13, blue: 0.30)
+    static let accent = Color(red: 0.16, green: 0.30, blue: 0.62)
+
+    static func palette(_ t: WalletType) -> [Color] {
+        switch t {
+        case .grise:
+            return [Color(red: 0.96, green: 0.85, blue: 0.87), Color(red: 0.93, green: 0.91, blue: 0.80), Color(red: 0.80, green: 0.90, blue: 0.85)]
+        default:
+            return [Color(red: 0.96, green: 0.80, blue: 0.88), Color(red: 0.83, green: 0.79, blue: 0.93), Color(red: 0.75, green: 0.87, blue: 0.96)]
+        }
+    }
+}
+
+private struct Guilloche: View {
+    var tint: Color
+    var body: some View {
+        Canvas { ctx, size in
+            let n = 30
+            for i in 0..<n {
+                var p = Path()
+                let y0 = size.height * CGFloat(i) / CGFloat(n)
+                p.move(to: CGPoint(x: 0, y: y0))
+                var x: CGFloat = 0
+                while x <= size.width {
+                    let wave = CGFloat(sin(Double(x) / 55 + Double(i) * 0.45)) * 13
+                    p.addLine(to: CGPoint(x: x, y: y0 + wave))
+                    x += 8
+                }
+                ctx.stroke(p, with: .color(tint.opacity(0.09)), lineWidth: 1.2)
+            }
+        }
+    }
+}
+
+struct WalletDocFace: View {
+    let card: WalletCard
+    let side: WalletSide
+
+    private var ink: Color { WalletDocStyle.ink }
+    private var accent: Color { WalletDocStyle.accent }
+
+    private func v(_ label: String) -> String {
+        card.fields.first { $0.label == label }?.value.trimmingCharacters(in: .whitespaces) ?? ""
+    }
+
+    private var expText: String {
+        guard let e = card.exp else { return "" }
+        let f = DateFormatter(); f.locale = Locale(identifier: "fr_FR"); f.dateFormat = "dd/MM/yyyy"
+        return f.string(from: e)
+    }
+
+    var body: some View {
+        let sz = WalletDocStyle.size(card.type)
+        let radius: CGFloat = card.type == .grise ? 30 : 40
+        ZStack {
+            LinearGradient(colors: WalletDocStyle.palette(card.type), startPoint: .topLeading, endPoint: .bottomTrailing)
+            Guilloche(tint: accent)
+            RadialGradient(colors: [Color.white.opacity(0.55), Color.clear], center: .topLeading, startRadius: 10, endRadius: sz.width * 0.7)
+            content
+        }
+        .frame(width: sz.width, height: sz.height)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.6), lineWidth: 3))
+    }
+
+    @ViewBuilder private var content: some View {
+        switch (card.type, side) {
+        case (.grise, .front): griseFront
+        case (.grise, .back): griseBack
+        case (_, .front): permisFront
+        default: permisBack
+        }
+    }
+
+    // MARK: Éléments communs
+
+    private func header(_ title: String, _ sub: String) -> some View {
+        HStack(spacing: 14) {
+            Text("F")
+                .font(.system(size: 30, weight: .heavy, design: .rounded)).foregroundStyle(.white)
+                .frame(width: 50, height: 64)
+                .background(accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 32, weight: .heavy)).tracking(1.5).foregroundStyle(ink)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(sub).font(.system(size: 17, weight: .semibold)).tracking(2).foregroundStyle(ink.opacity(0.6))
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func row(_ code: String, _ label: String, _ value: String, size: CGFloat = 28) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 6) {
+                Text(code).font(.system(size: 17, weight: .heavy)).foregroundStyle(accent)
+                Text(label.uppercased()).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink.opacity(0.55))
+                    .lineLimit(1)
+            }
+            Text(value.isEmpty ? "—" : value)
+                .font(.system(size: size, weight: .semibold, design: .rounded)).foregroundStyle(ink)
+                .lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var footer: some View {
+        HStack {
+            Text("Copie personnelle · non officielle")
+                .font(.system(size: 16, weight: .medium)).foregroundStyle(ink.opacity(0.55))
+            Spacer()
+            Text(side == .front ? "RECTO" : "VERSO")
+                .font(.system(size: 14, weight: .heavy)).tracking(2).foregroundStyle(ink.opacity(0.4))
+        }
+    }
+
+    // MARK: Permis
+
+    private var permisFront: some View {
+        let nom = v("Nom").isEmpty ? card.holder.uppercased() : v("Nom")
+        let numero = card.num.isEmpty ? v("N° du permis") : card.num
+        let valide = v("Valable jusqu’au").isEmpty ? expText : v("Valable jusqu’au")
+        return VStack(alignment: .leading, spacing: 0) {
+            header("PERMIS DE CONDUIRE", "FRANCE")
+            HStack(alignment: .top, spacing: 30) {
+                VStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.55))
+                        Image(systemName: "person.fill").font(.system(size: 110)).foregroundStyle(ink.opacity(0.18))
+                    }
+                    .frame(width: 220, height: 280)
+                    HStack(spacing: 6) {
+                        Text("7").font(.system(size: 16, weight: .heavy)).foregroundStyle(accent)
+                        Rectangle().fill(ink.opacity(0.35)).frame(height: 1.5)
+                    }
+                    .frame(width: 220)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    row("1", "Nom", nom)
+                    row("2", "Prénom", v("Prénom"))
+                    row("3", "Naissance", v("Naissance"), size: 26)
+                    HStack(spacing: 18) {
+                        row("4a", "Délivré le", v("Délivré le"), size: 26)
+                        row("4b", "Valable jusqu’au", valide, size: 26)
+                    }
+                    row("4c", "Autorité", v("Autorité"), size: 24)
+                    row("5", "N° du permis", numero, size: 28)
+                }
+            }
+            .padding(.top, 22)
+            Spacer(minLength: 0)
+            footer
+        }
+        .padding(40)
+    }
+
+    private var categories: [String] {
+        v("Catégories").uppercased()
+            .split(whereSeparator: { " ,;/.".contains($0) }).map(String.init)
+            .filter { !$0.isEmpty }
+    }
+
+    private var permisBack: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header("PERMIS DE CONDUIRE", "CATÉGORIES")
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 6) {
+                    Text("9").font(.system(size: 20, weight: .heavy)).foregroundStyle(accent)
+                    Text("CATÉGORIES").font(.system(size: 15, weight: .semibold)).foregroundStyle(ink.opacity(0.55))
+                }
+                if categories.isEmpty {
+                    Text("Catégories non renseignées").font(.system(size: 26, weight: .medium)).foregroundStyle(ink.opacity(0.5))
+                } else {
+                    let cols = [GridItem(.adaptive(minimum: 96), spacing: 14)]
+                    LazyVGrid(columns: cols, alignment: .leading, spacing: 14) {
+                        ForEach(categories, id: \.self) { c in
+                            Text(c).font(.system(size: 34, weight: .heavy, design: .rounded)).foregroundStyle(ink)
+                                .frame(width: 96, height: 72)
+                                .background(Color.white.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                }
+            }
+            .padding(.top, 28)
+            HStack(alignment: .top, spacing: 18) {
+                row("5", "N° du permis", card.num.isEmpty ? v("N° du permis") : card.num, size: 26)
+                row("4b", "Valable jusqu’au", v("Valable jusqu’au").isEmpty ? expText : v("Valable jusqu’au"), size: 26)
+            }
+            .padding(.top, 26)
+            Text("10 · date de 1re délivrance de la catégorie     11 · date de fin de validité     12 · restrictions et mentions")
+                .font(.system(size: 14, weight: .medium)).foregroundStyle(ink.opacity(0.5))
+                .padding(.top, 20).lineLimit(2)
+            Spacer(minLength: 0)
+            footer
+        }
+        .padding(40)
+    }
+
+    // MARK: Carte grise
+
+    private var griseFront: some View {
+        let immat = v("Immatriculation").isEmpty ? card.num : v("Immatriculation")
+        let titulaire = v("Titulaire").isEmpty ? card.holder : v("Titulaire")
+        return VStack(alignment: .leading, spacing: 0) {
+            header("CERTIFICAT D’IMMATRICULATION", "CARTE GRISE")
+            HStack(alignment: .top, spacing: 26) {
+                plate(immat)
+                VStack(alignment: .leading, spacing: 8) {
+                    row("B", "1re immatriculation", v("1re immatriculation"), size: 26)
+                    row("C.1", "Titulaire", titulaire, size: 26)
+                }
+            }
+            .padding(.top, 20)
+            HStack(spacing: 22) {
+                row("D.1", "Marque", v("Marque"), size: 26)
+                row("D.2", "Type", v("Type"), size: 26)
+                row("D.3", "Modèle", v("Modèle"), size: 26)
+            }
+            .padding(.top, 16)
+            row("E", "N° de série (VIN)", v("N° de série (VIN)"), size: 30)
+                .padding(.top, 14)
+            Spacer(minLength: 0)
+            footer
+        }
+        .padding(36)
+    }
+
+    private func plate(_ text: String) -> some View {
+        HStack(spacing: 0) {
+            Text("F").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+                .frame(width: 44, height: 92).background(accent)
+            Text(text.isEmpty ? "AA-123-AA" : text.uppercased())
+                .font(.system(size: 50, weight: .heavy, design: .monospaced)).foregroundStyle(Color.black.opacity(0.85))
+                .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity)
+        }
+        .frame(width: 380, height: 92)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.black.opacity(0.55), lineWidth: 3))
+    }
+
+    private var griseBack: some View {
+        let known: Set<String> = ["Immatriculation", "1re immatriculation", "Titulaire", "Marque", "Type", "Modèle", "N° de série (VIN)"]
+        let extra = card.fields.filter { !known.contains($0.label) && !$0.value.isEmpty }
+        let items = Array(extra.prefix(8))
+        return VStack(alignment: .leading, spacing: 0) {
+            header("CERTIFICAT D’IMMATRICULATION", "CARACTÉRISTIQUES")
+            let rows = stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
+            VStack(alignment: .leading, spacing: 12) {
+                if items.isEmpty {
+                    Text("Scanne le verso ou ajoute des informations (puissance, énergie, poids…).")
+                        .font(.system(size: 24, weight: .medium)).foregroundStyle(ink.opacity(0.5))
+                }
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
+                    HStack(spacing: 22) {
+                        ForEach(r) { f in row(code(for: f.label), f.label, f.value, size: 26) }
+                        if r.count == 1 { Spacer().frame(maxWidth: .infinity) }
+                    }
+                }
+            }
+            .padding(.top, 24)
+            if !card.note.isEmpty {
+                Text(card.note).font(.system(size: 20, weight: .medium)).foregroundStyle(ink.opacity(0.7)).padding(.top, 14).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            footer
+        }
+        .padding(36)
+    }
+
+    private func code(for label: String) -> String {
+        let map = ["PTAC (kg)": "F.1", "Poids à vide (kg)": "G", "Catégorie": "J", "Cylindrée (cm³)": "P.1",
+                   "Puissance (kW)": "P.2", "Énergie": "P.3", "Puissance fiscale (CV)": "P.6"]
+        return map[label] ?? "·"
+    }
+
+    // MARK: Rendu image (export Wallet)
+
+    @MainActor
+    static func render(_ card: WalletCard, _ side: WalletSide) -> UIImage? {
+        let r = ImageRenderer(content: WalletDocFace(card: card, side: side))
+        r.scale = 2
+        return r.uiImage
+    }
+}
+
+/// Document mis à l'échelle de la largeur disponible.
+struct WalletDocScaled: View {
+    let card: WalletCard
+    var side: WalletSide = .front
+
+    var body: some View {
+        let sz = WalletDocStyle.size(card.type)
+        GeometryReader { g in
+            let k = g.size.width / sz.width
+            WalletDocFace(card: card, side: side)
+                .frame(width: sz.width, height: sz.height)
+                .scaleEffect(k, anchor: .topLeading)
+                .frame(width: g.size.width, height: sz.height * k, alignment: .topLeading)
+        }
+        .aspectRatio(sz.width / sz.height, contentMode: .fit)
+        .shadow(color: .black.opacity(0.3), radius: 10, y: 6)
+    }
+}
+
+/// Carte à retourner au toucher : recto puis verso.
+struct WalletFlipCard: View {
+    let card: WalletCard
+    @State private var flipped = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ZStack {
+                WalletDocScaled(card: card, side: .front).opacity(flipped ? 0 : 1)
+                WalletDocScaled(card: card, side: .back)
+                    .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                    .opacity(flipped ? 1 : 0)
+            }
+            .rotation3DEffect(.degrees(flipped ? 180 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+            .onTapGesture {
+                UISelectionFeedbackGenerator().selectionChanged()
+                withAnimation(.spring(response: 0.65, dampingFraction: 0.82)) { flipped.toggle() }
+            }
+            Label(flipped ? "Verso · touche pour revenir au recto" : "Recto · touche pour voir le verso", systemImage: "arrow.triangle.2.circlepath")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
