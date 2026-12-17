@@ -42,12 +42,36 @@ extension AppStore {
             case .custom: isChargeDay = chosen.contains(wd)
             }
             guard isChargeDay, d.socEnd <= 90 else { continue }
-            guard let at = cal.date(bySettingHour: s.planHour, minute: 0, second: 0, of: d.date) else { continue }
-            var body = "Batterie prévue ≈ \(f0(d.socEnd)) % ce soir"
-            if d.km > 0 { body += " après \(f0(d.km)) km" }
-            body += d.short ? " : recharge nécessaire." : ". Pense à brancher la voiture."
-            let title = d.short ? "Recharge nécessaire ce soir" : "Pense à brancher ce soir"
-            svc.scheduleCalendar(id: "plan-\(Int(d.date.timeIntervalSince1970))", title: title, body: body, at: at, sound: s.soundPlan)
+            let day = Int(d.date.timeIntervalSince1970)
+            let kmText = d.km > 0 ? " après \(f0(d.km)) km" : ""
+            if s.planWhen != "morning" {
+                let m = s.planEveningMin
+                if let at = cal.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: d.date) {
+                    let body = "Batterie prévue ≈ \(f0(d.socEnd)) % ce soir" + kmText + (d.short ? " : recharge nécessaire." : ". Pense à brancher la voiture.")
+                    let title = d.short ? "Recharge nécessaire ce soir" : "Pense à brancher ce soir"
+                    svc.scheduleCalendar(id: "plan-\(day)-soir", title: title, body: body, at: at, sound: s.soundPlan)
+                }
+            }
+            if s.planWhen != "evening" {
+                let m = s.planMorningMin
+                if let at = cal.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: d.date) {
+                    let body = "Batterie prévue ≈ \(f0(d.socEnd)) % ce soir" + kmText + (d.short ? " : prévois une recharge dès ce soir." : " : une recharge est prévue ce soir.")
+                    let title = d.short ? "Recharge nécessaire aujourd’hui" : "Recharge prévue ce soir"
+                    svc.scheduleCalendar(id: "plan-\(day)-matin", title: title, body: body, at: at, sound: s.soundPlan)
+                }
+            }
+        }
+    }
+}
+
+extension WeekForecastCard {
+    fileprivate var planReminderText: String {
+        let s = store.data.settings
+        func t(_ m: Int) -> String { String(format: "%02d:%02d", m / 60, m % 60) }
+        switch s.planWhen {
+        case "morning": return "Rappel à \(t(s.planMorningMin)) les jours de recharge prévus."
+        case "both": return "Rappels à \(t(s.planMorningMin)) et \(t(s.planEveningMin)) les jours de recharge prévus."
+        default: return "Rappel à \(t(s.planEveningMin)) les soirs de recharge prévus."
         }
     }
 }
@@ -95,7 +119,7 @@ struct WeekForecastCard: View {
                 .font(.footnote)
                 if scenario == .custom { ChargeDaysPicker(raw: $chargeDaysRaw) }
                 if store.data.settings.notifPlan {
-                    Label("Rappel à \(store.data.settings.planHour) h les soirs de recharge prévus.", systemImage: "bell.fill")
+                    Label(planReminderText, systemImage: "bell.fill")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let f = fc.first(where: { $0.short }) {

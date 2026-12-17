@@ -3,6 +3,19 @@ import UserNotifications
 
 extension AppStore {
     /// Binding vers un réglage du véhicule.
+    /// Heure (en minutes depuis minuit) ↔ Date pour un sélecteur d'heure précis.
+    func planTime(_ kp: WritableKeyPath<VehicleSettings, Int>) -> Binding<Date> {
+        Binding(
+            get: {
+                let m = self.data.settings[keyPath: kp]
+                return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+            },
+            set: {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                self.data.settings[keyPath: kp] = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            })
+    }
+
     func bind<T>(_ kp: WritableKeyPath<VehicleSettings, T>) -> Binding<T> {
         Binding(get: { self.data.settings[keyPath: kp] }, set: { self.data.settings[keyPath: kp] = $0 })
     }
@@ -32,7 +45,9 @@ struct NotificationSettingsView: View {
         .onChange(of: store.data.settings.notifMaint) { _, _ in store.refreshNotifications() }
         .onChange(of: store.data.settings.notifPlan) { _, _ in store.refreshNotifications() }
         .onChange(of: store.data.settings.soundPlan) { _, _ in store.refreshNotifications() }
-        .onChange(of: store.data.settings.planHour) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.data.settings.planWhen) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.data.settings.planEveningMin) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.data.settings.planMorningMin) { _, _ in store.refreshNotifications() }
     }
 
     private func refreshStatus() {
@@ -88,10 +103,19 @@ struct NotificationSettingsView: View {
                     }
                 }
                 if kind == .plan {
-                    Stepper(value: store.bind(\.planHour), in: 6...23) {
-                        LabeledContent("Heure du rappel", value: "\(store.data.settings.planHour) h")
+                    Picker("Moment du rappel", selection: store.bind(\.planWhen)) {
+                        Text("Soir").tag("evening")
+                        Text("Matin").tag("morning")
+                        Text("Matin + soir").tag("both")
                     }
-                    Text("Le rappel suit les jours de recharge choisis dans la prévision électrique de la semaine, et seulement si la batterie prévue le justifie.")
+                    .pickerStyle(.segmented)
+                    if store.data.settings.planWhen != "morning" {
+                        DatePicker("Rappel du soir", selection: planTime(\.planEveningMin), displayedComponents: .hourAndMinute)
+                    }
+                    if store.data.settings.planWhen != "evening" {
+                        DatePicker("Rappel du matin", selection: planTime(\.planMorningMin), displayedComponents: .hourAndMinute)
+                    }
+                    Text("Le soir : « pense à brancher ». Le matin : un aperçu de la batterie prévue et de la recharge du soir. Les rappels suivent les jours de recharge choisis dans la prévision électrique, et seulement si la batterie prévue le justifie.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button {
