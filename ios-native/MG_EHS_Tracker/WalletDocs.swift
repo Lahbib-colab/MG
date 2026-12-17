@@ -127,38 +127,54 @@ struct WalletDocFace: View {
 
     // MARK: Permis
 
+    /// Ligne numérotée façon permis : « 1. DUPONT ».
+    private func line(_ code: String, _ value: String, size: CGFloat = 30, weight: Font.Weight = .bold) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(code + ".").font(.system(size: size * 0.62, weight: .heavy)).foregroundStyle(accent)
+                .frame(minWidth: 40, alignment: .leading)
+            Text(value.isEmpty ? "—" : value).font(.system(size: size, weight: weight)).foregroundStyle(ink)
+                .lineLimit(1).minimumScaleFactor(0.5)
+        }
+    }
+
     private var permisFront: some View {
         let nom = v("Nom").isEmpty ? card.holder.uppercased() : v("Nom")
         let numero = card.num.isEmpty ? v("N° du permis") : card.num
         let valide = v("Valable jusqu’au").isEmpty ? expText : v("Valable jusqu’au")
         return VStack(alignment: .leading, spacing: 0) {
             header("PERMIS DE CONDUIRE", "FRANCE")
-            HStack(alignment: .top, spacing: 30) {
-                VStack(spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.55))
-                        Image(systemName: "person.fill").font(.system(size: 110)).foregroundStyle(ink.opacity(0.18))
+            HStack(alignment: .top, spacing: 28) {
+                VStack(spacing: 10) {
+                    ZStack(alignment: .bottomTrailing) {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.5))
+                        Image(systemName: "person.fill").font(.system(size: 120)).foregroundStyle(ink.opacity(0.2))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Image(systemName: "person.fill").font(.system(size: 34)).foregroundStyle(ink.opacity(0.22))
+                            .frame(width: 58, height: 70)
+                            .background(Color.white.opacity(0.35), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .padding(8)
                     }
-                    .frame(width: 220, height: 280)
+                    .frame(width: 230, height: 290)
                     HStack(spacing: 6) {
-                        Text("7").font(.system(size: 16, weight: .heavy)).foregroundStyle(accent)
+                        Text("7.").font(.system(size: 16, weight: .heavy)).foregroundStyle(accent)
                         Rectangle().fill(ink.opacity(0.35)).frame(height: 1.5)
                     }
-                    .frame(width: 220)
+                    .frame(width: 230)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    row("1", "Nom", nom)
-                    row("2", "Prénom", v("Prénom"))
-                    row("3", "Naissance", v("Naissance"), size: 26)
-                    HStack(spacing: 18) {
-                        row("4a", "Délivré le", v("Délivré le"), size: 26)
-                        row("4b", "Valable jusqu’au", valide, size: 26)
+                VStack(alignment: .leading, spacing: 11) {
+                    line("1", nom, size: 34)
+                    line("2", v("Prénom"), size: 30, weight: .semibold)
+                    line("3", v("Naissance"), size: 25, weight: .semibold)
+                    HStack(spacing: 24) {
+                        line("4a", v("Délivré le"), size: 25, weight: .semibold)
+                        line("4b", valide, size: 25, weight: .semibold)
                     }
-                    row("4c", "Autorité", v("Autorité"), size: 24)
-                    row("5", "N° du permis", numero, size: 28)
+                    line("4c", v("Autorité"), size: 22, weight: .medium)
+                    if !v("N° administratif").isEmpty { line("4d", v("N° administratif"), size: 22, weight: .medium) }
+                    line("5", numero, size: 30)
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 20)
             Spacer(minLength: 0)
             footer
         }
@@ -240,35 +256,47 @@ struct WalletDocFace: View {
     private static let griseRecto: [String] = ["Immatriculation", "1re immatriculation", "Titulaire", "Adresse",
         "Marque", "Type", "Modèle", "N° de série (VIN)", "Date du certificat", "Catégorie", "N° de réception"]
 
+    /// Case du certificat : filet fin, code et intitulé en petit, valeur en dessous.
+    private func cell(_ code: String, _ label: String, _ value: String, size: CGFloat = 24, mono: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                Text(code).font(.system(size: 13, weight: .heavy)).foregroundStyle(accent)
+                Text(label.uppercased()).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(ink.opacity(0.5)).lineLimit(1)
+            }
+            Text(value.isEmpty ? " " : value.uppercased())
+                .font(.system(size: size, weight: .semibold, design: mono ? .monospaced : .default)).foregroundStyle(ink)
+                .lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .padding(.horizontal, 9).padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(Rectangle().stroke(ink.opacity(0.28), lineWidth: 1))
+    }
+
     private var griseFront: some View {
         let immat = v("Immatriculation").isEmpty ? card.num : v("Immatriculation")
         let titulaire = v("Titulaire").isEmpty ? card.holder : v("Titulaire")
         return VStack(alignment: .leading, spacing: 0) {
             header("CERTIFICAT D’IMMATRICULATION", "CARTE GRISE")
-            HStack(alignment: .top, spacing: 26) {
-                plate(immat)
-                VStack(alignment: .leading, spacing: 8) {
-                    row("B", "1re immatriculation", v("1re immatriculation"), size: 26)
-                    row("C.1", "Titulaire", titulaire, size: 26)
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    cell("A", "Immatriculation", immat, size: 30, mono: true).frame(width: 300)
+                    cell("B", "1re immatriculation", v("1re immatriculation"))
+                }
+                cell("C.1", "Titulaire", titulaire)
+                if !v("Adresse").isEmpty { cell("C.3", "Adresse", v("Adresse"), size: 20) }
+                HStack(spacing: 0) {
+                    cell("D.1", "Marque", v("Marque"))
+                    cell("D.2", "Type", v("Type"))
+                    cell("D.3", "Modèle", v("Modèle"))
+                }
+                cell("E", "N° de série (VIN)", v("N° de série (VIN)"), size: 26, mono: true)
+                HStack(spacing: 0) {
+                    cell("I", "Date du certificat", v("Date du certificat"), size: 20)
+                    cell("J", "Catégorie", v("Catégorie"), size: 20)
+                    cell("K", "N° de réception", v("N° de réception"), size: 20)
                 }
             }
-            .padding(.top, 18)
-            if !v("Adresse").isEmpty {
-                row("C.3", "Adresse", v("Adresse"), size: 22).padding(.top, 10)
-            }
-            HStack(spacing: 22) {
-                row("D.1", "Marque", v("Marque"), size: 26)
-                row("D.2", "Type", v("Type"), size: 26)
-                row("D.3", "Modèle", v("Modèle"), size: 26)
-            }
-            .padding(.top, 12)
-            row("E", "N° de série (VIN)", v("N° de série (VIN)"), size: 28).padding(.top, 10)
-            HStack(spacing: 22) {
-                if !v("Date du certificat").isEmpty { row("I", "Date du certificat", v("Date du certificat"), size: 22) }
-                if !v("Catégorie").isEmpty { row("J", "Catégorie", v("Catégorie"), size: 22) }
-                if !v("N° de réception").isEmpty { row("K", "N° de réception", v("N° de réception"), size: 22) }
-            }
-            .padding(.top, 10)
+            .padding(.top, 14)
             Spacer(minLength: 0)
             footer
         }
@@ -291,26 +319,28 @@ struct WalletDocFace: View {
 
     private var griseBack: some View {
         let known = Set(Self.griseRecto)
-        let items = Array(card.fields.filter { !known.contains($0.label) && !$0.value.isEmpty }.prefix(30))
-        let size: CGFloat = items.count <= 9 ? 24 : (items.count <= 15 ? 20 : 17)
+        let all = card.fields.filter { !known.contains($0.label) && !$0.value.isEmpty }
+        let items = Array(all.prefix(24))
+        let size: CGFloat = items.count <= 9 ? 23 : (items.count <= 15 ? 19 : 16)
         let rows = stride(from: 0, to: items.count, by: 3).map { Array(items[$0..<min($0 + 3, items.count)]) }
         return VStack(alignment: .leading, spacing: 0) {
             header("CERTIFICAT D’IMMATRICULATION", "CARACTÉRISTIQUES")
-            VStack(alignment: .leading, spacing: items.count > 15 ? 6 : 10) {
+            VStack(spacing: 0) {
                 if items.isEmpty {
                     Text("Scanne le verso ou ajoute des informations (puissance, énergie, poids…).")
-                        .font(.system(size: 24, weight: .medium)).foregroundStyle(ink.opacity(0.5))
+                        .font(.system(size: 22, weight: .medium)).foregroundStyle(ink.opacity(0.5)).padding(.top, 10)
                 }
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, r in
-                    HStack(spacing: 18) {
-                        ForEach(r) { f in row(WalletOCR.griseCode(for: f.label), f.label, f.value, size: size) }
-                        ForEach(0..<(3 - r.count), id: \.self) { _ in Spacer().frame(maxWidth: .infinity) }
+                    HStack(spacing: 0) {
+                        ForEach(r) { f in cell(WalletOCR.griseCode(for: f.label), f.label, f.value, size: size) }
+                        ForEach(0..<(3 - r.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                     }
                 }
             }
-            .padding(.top, 16)
-            if !card.note.isEmpty {
-                Text(card.note).font(.system(size: 18, weight: .medium)).foregroundStyle(ink.opacity(0.7)).padding(.top, 8).lineLimit(1)
+            .padding(.top, 14)
+            if all.count > items.count {
+                Text("+ \(all.count - items.count) autres informations dans l’app")
+                    .font(.system(size: 15, weight: .medium)).foregroundStyle(ink.opacity(0.5)).padding(.top, 6)
             }
             Spacer(minLength: 0)
             footer
