@@ -110,10 +110,10 @@ struct NotificationSettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     if store.data.settings.planWhen != "morning" {
-                        DatePicker("Rappel du soir", selection: planTime(\.planEveningMin), displayedComponents: .hourAndMinute)
+                        DatePicker("Rappel du soir", selection: store.planTime(\.planEveningMin), displayedComponents: .hourAndMinute)
                     }
                     if store.data.settings.planWhen != "evening" {
-                        DatePicker("Rappel du matin", selection: planTime(\.planMorningMin), displayedComponents: .hourAndMinute)
+                        DatePicker("Rappel du matin", selection: store.planTime(\.planMorningMin), displayedComponents: .hourAndMinute)
                     }
                     Text("Le soir : « pense à brancher ». Le matin : un aperçu de la batterie prévue et de la recharge du soir. Les rappels suivent les jours de recharge choisis dans la prévision électrique, et seulement si la batterie prévue le justifie.")
                         .font(.footnote).foregroundStyle(.secondary)
