@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.46.0 (build 68)
+- Wallet : rendu des cartes plus proche des vrais documents. Permis : lignes numérotées « 1. NOM », « 2. Prénom », « 3. », « 4a. », « 4b. », « 4c. », « 5. », photo avec petite photo fantôme et ligne de signature (7). Carte grise : certificat en cases à filets fins, chaque case avec son code (A, B, C.1, C.3, D.1 à D.3, E, I, J, K au recto ; toutes les autres rubriques au verso).
+- Toujours sans emblème officiel ni élément de sécurité, avec la mention « Copie personnelle · non officielle ».
+
 ## 1.45.0 (build 67)
 - Wallet, carte grise : la lecture du scan reconnaît maintenant toutes les rubriques du certificat d'immatriculation (A, B, C.1 à C.4, D.1 à D.3, E, F.1 à F.3, G, H, I, J, K, L, M, N, O, P.1 à P.6, Q, R, S, T, U, V, W, X, Y, Z) et les place sur la carte dématérialisée : identité, adresse, VIN, date et catégorie au recto ; poids, moteur, énergie, CO₂, taxes et autres au verso (mise en page qui s'adapte au nombre d'informations).
 - Wallet, permis : lecture des lignes de catégories du verso (catégorie, date de 1re délivrance, fin de validité) affichées en tableau (champs 9, 10, 11), plus le champ 4d.
