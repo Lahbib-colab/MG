@@ -97,6 +97,12 @@ struct VehicleSettings: Codable, Equatable {
     var driveMode: DriveMode = .ev
     var lowSocAlert: Int = 20
     var place: PlaceKind = .home
+    var autoPlace = true            // lieu de charge choisi automatiquement par GPS
+    var placeRadius = 150.0         // rayon (m) autour du domicile / du travail
+    var homeLat: Double? = nil
+    var homeLon: Double? = nil
+    var workLat: Double? = nil
+    var workLon: Double? = nil
     var homePreset = PlugPreset(plug: .domestic, domesticAmps: 10, cableGreenUp: true, stationKW: 3.7)
     var workPreset = PlugPreset(plug: .reinforced, domesticAmps: 10, cableGreenUp: true, stationKW: 3.7)
     var notifCharge = true
@@ -147,6 +153,12 @@ struct VehicleSettings: Codable, Equatable {
         driveMode = (try? c.decodeIfPresent(DriveMode.self, forKey: .driveMode)) ?? driveMode
         lowSocAlert = (try? c.decodeIfPresent(Int.self, forKey: .lowSocAlert)) ?? lowSocAlert
         place = (try? c.decodeIfPresent(PlaceKind.self, forKey: .place)) ?? place
+        autoPlace = (try? c.decodeIfPresent(Bool.self, forKey: .autoPlace)) ?? autoPlace
+        placeRadius = (try? c.decodeIfPresent(Double.self, forKey: .placeRadius)) ?? placeRadius
+        homeLat = try? c.decodeIfPresent(Double.self, forKey: .homeLat)
+        homeLon = try? c.decodeIfPresent(Double.self, forKey: .homeLon)
+        workLat = try? c.decodeIfPresent(Double.self, forKey: .workLat)
+        workLon = try? c.decodeIfPresent(Double.self, forKey: .workLon)
         homePreset = (try? c.decodeIfPresent(PlugPreset.self, forKey: .homePreset)) ?? homePreset
         workPreset = (try? c.decodeIfPresent(PlugPreset.self, forKey: .workPreset)) ?? workPreset
         notifCharge = (try? c.decodeIfPresent(Bool.self, forKey: .notifCharge)) ?? notifCharge

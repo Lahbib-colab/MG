@@ -101,6 +101,7 @@ struct BatteryView: View {
                 }
             }
             .disabled(store.isCharging)
+            placeAutoRow
             Picker("Source de charge", selection: binding(\.plug)) {
                 ForEach(PlugType.allCases) { Text($0.label).tag($0) }
             }
@@ -129,6 +130,39 @@ struct BatteryView: View {
             }
             Text("Temps de charge calculé en deux phases (courant constant jusqu’à 97 %, puis fin plus lente) et calibré sur tes charges de référence.")
                 .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Détection automatique du lieu de charge par GPS.
+    private var placeAutoRow: some View {
+        let s = store.settings
+        let homeOK = store.savedPlace(.home) != nil
+        let workOK = store.savedPlace(.work) != nil
+        return VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: Binding(get: { store.data.settings.autoPlace }, set: { store.data.settings.autoPlace = $0; if $0 { store.refreshPlace() } })) {
+                Label("Lieu choisi automatiquement (GPS)", systemImage: "location.fill").font(.subheadline.weight(.semibold))
+            }
+            if s.autoPlace {
+                HStack(spacing: 8) {
+                    StatusPill(text: homeOK ? "Domicile ✓" : "Domicile à définir", color: homeOK ? .green : .orange)
+                    StatusPill(text: workOK ? "Travail ✓" : "Travail à définir", color: workOK ? .green : .orange)
+                    Spacer(minLength: 0)
+                    Menu {
+                        Button { store.saveCurrentPlace(.home) } label: { Label("Ici = Domicile", systemImage: "house.fill") }
+                        Button { store.saveCurrentPlace(.work) } label: { Label("Ici = Travail", systemImage: "building.2.fill") }
+                    } label: {
+                        Label("Définir ici", systemImage: "mappin.and.ellipse").font(.footnote.weight(.semibold))
+                    }
+                }
+                Text(store.hasSavedPlaces
+                     ? "Près du domicile ou du travail (\(f0(s.placeRadius)) m) : lieu et puissance choisis tout seuls. Ailleurs : Autre. Si tu choisis un lieu à la main, il est gardé jusqu’à ce que tu changes de zone."
+                     : "Va à ton domicile ou à ton travail et touche « Définir ici », ou choisis simplement Domicile / Travail une première fois sur place : la position est mémorisée.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if !store.location.isAuthorized {
+                    Button("Autoriser la localisation") { store.location.requestAuthorization() }
+                        .font(.footnote.weight(.semibold))
+                }
+            }
         }
     }
 

@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.48.0 (build 70)
+- Lieu de charge automatique par GPS : près du domicile l'app choisit « Domicile », près du travail « Travail », partout ailleurs « Autre », avec la source de charge et la puissance associées à chaque lieu. La détection se fait au lancement, quand ta position change de zone et au moment de brancher.
+- Position du domicile et du travail mémorisée en touchant « Définir ici » (onglet Batterie > Lieu de charge) ou automatiquement la première fois que tu choisis Domicile / Travail sur place. Rayon de 150 m.
+- Un choix manuel est conservé jusqu'à ce que tu changes de zone. Le lieu n'est jamais modifié pendant une charge. Désactivable avec « Lieu choisi automatiquement (GPS) ».
+
 ## 1.47.0 (build 69)
 - Wallet, rendu d'après les spécimens : le permis reprend les couleurs rose, lilas et bleu clair, le titre bleu, les lignes « 1. », « 2. », « 3. », « 4a. / 4c. », « 4b. », « 5. », la signature et la ligne des catégories (9) ; son verso devient le tableau complet des catégories (AM à DE) avec colonnes 9, 10, 11, 12 et la légende verticale. La carte grise passe au format portrait du certificat, papier crème et pêche, police machine à écrire, toutes les rubriques imprimées dans l'ordre du certificat (A, B, C.1, C.4a, C.4.1, C.3 dans un cadre pointillé, D.1 à E, F, G, J, K, P, Q, S, U, V, X.1, Y, H, I, Z) ; verso avec les rubriques supplémentaires et le coupon de rappel.
 - Lecture des scans refaite : plusieurs rubriques par ligne (ex. « F.1 1915 F.2 1915 F.3 1915 »), valeurs sur plusieurs lignes (nom et prénom, adresse C.3 sur 3 lignes), rubriques sans valeur, permis « 4a. … 4c. … » sur une ligne et catégories « 9 AM/A/A1/B… ». Chaque rubrique lue sur le scan est reportée sur la carte, pas les images d'exemple.
