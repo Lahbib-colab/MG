@@ -38,11 +38,18 @@ final class AppStore: ObservableObject {
         NotificationService.shared.status { st in
             if st == .notDetermined { NotificationService.shared.requestAuthorization() }
         }
+        location.$lastLocation.compactMap { $0 }
+            .debounce(for: .seconds(3), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.autoSelectPlace() }
+            .store(in: &bag)
         scheduleRefresh()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.refreshPlace() }
     }
     private var refreshWork: DispatchWorkItem?
     private var fuelBusy = false
     private var fuelRetried = false
+    private var startingCharge = false
+    private var lastDetected: PlaceKind? = nil
 
     // MARK: Persistance
 
@@ -244,7 +251,22 @@ final class AppStore: ObservableObject {
 
     // MARK: Charge
 
+    /// Branche : choisit d'abord le lieu de charge par GPS (domicile / travail / autre), puis démarre.
     func startCharge() {
+        guard data.charge == nil, !startingCharge else { return }
+        guard data.settings.autoPlace, location.isAuthorized, hasSavedPlaces else { beginCharge(); return }
+        if freshLocation() { autoSelectPlace(force: true); beginCharge(); return }
+        startingCharge = true
+        location.requestOnce()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self else { return }
+            self.startingCharge = false
+            self.autoSelectPlace(force: true)
+            self.beginCharge()
+        }
+    }
+
+    private func beginCharge() {
         guard data.charge == nil else { return }
         let soc0 = socNow() ?? 0
         let kw = plugKW
@@ -684,7 +706,83 @@ final class AppStore: ObservableObject {
 
     // MARK: Lieux de charge
 
-    func selectPlace(_ p: PlaceKind) {
+    var hasSavedPlaces: Bool {
+        let s = data.settings
+        return (s.homeLat != nil && s.homeLon != nil) || (s.workLat != nil && s.workLon != nil)
+    }
+
+    func savedPlace(_ k: PlaceKind) -> CLLocation? {
+        let s = data.settings
+        switch k {
+        case .home: if let la = s.homeLat, let lo = s.homeLon { return CLLocation(latitude: la, longitude: lo) }
+        case .work: if let la = s.workLat, let lo = s.workLon { return CLLocation(latitude: la, longitude: lo) }
+        case .other: break
+        }
+        return nil
+    }
+
+    private func freshLocation() -> Bool {
+        guard let l = location.lastLocation else { return false }
+        return abs(l.timestamp.timeIntervalSinceNow) < 120 && l.horizontalAccuracy >= 0 && l.horizontalAccuracy < 100
+    }
+
+    /// Lieu correspondant à une position : domicile ou travail si on est dans le rayon, sinon « Autre ».
+    func detectPlace(at loc: CLLocation) -> PlaceKind? {
+        guard hasSavedPlaces else { return nil }
+        let r = max(data.settings.placeRadius, loc.horizontalAccuracy)
+        var best: (PlaceKind, Double)? = nil
+        for k in [PlaceKind.home, .work] {
+            guard let p = savedPlace(k) else { continue }
+            let d = loc.distance(from: p)
+            if d <= r, best == nil || d < best!.1 { best = (k, d) }
+        }
+        return best?.0 ?? .other
+    }
+
+    /// Enregistre la position actuelle comme domicile ou travail.
+    func saveCurrentPlace(_ k: PlaceKind) {
+        guard k != .other else { return }
+        guard let l = location.lastLocation, l.horizontalAccuracy >= 0, l.horizontalAccuracy < 100,
+              abs(l.timestamp.timeIntervalSinceNow) < 300 else {
+            location.requestOnce()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in
+                guard let self, let l2 = self.location.lastLocation, l2.horizontalAccuracy >= 0, l2.horizontalAccuracy < 150 else { return }
+                self.storePlace(k, l2)
+            }
+            return
+        }
+        storePlace(k, l)
+    }
+
+    private func storePlace(_ k: PlaceKind, _ l: CLLocation) {
+        if k == .home { data.settings.homeLat = l.coordinate.latitude; data.settings.homeLon = l.coordinate.longitude }
+        if k == .work { data.settings.workLat = l.coordinate.latitude; data.settings.workLon = l.coordinate.longitude }
+        lastDetected = detectPlace(at: l)
+        hapticOK += 1
+    }
+
+    /// Choisit automatiquement le lieu de charge d'après la position (hors charge en cours).
+    /// Sans `force`, ne change que lorsque la zone détectée change, pour respecter un choix manuel.
+    func autoSelectPlace(force: Bool = false) {
+        guard data.settings.autoPlace, data.charge == nil, freshLocation(), let l = location.lastLocation,
+              let kind = detectPlace(at: l) else { return }
+        defer { lastDetected = kind }
+        if !force && kind == lastDetected { return }
+        if data.settings.place != kind { selectPlace(kind, manual: false) }
+    }
+
+    /// Demande une position et applique la détection (ouverture de l'onglet Batterie, lancement).
+    func refreshPlace() {
+        guard data.settings.autoPlace, location.isAuthorized, hasSavedPlaces else { return }
+        location.requestOnce()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.autoSelectPlace() }
+    }
+
+    func selectPlace(_ p: PlaceKind, manual: Bool = true) {
+        // Premier choix manuel de Domicile / Travail sur place : on mémorise la position pour la détection automatique.
+        if manual, data.settings.autoPlace, p != .other, savedPlace(p) == nil, freshLocation(), let l = location.lastLocation {
+            storePlace(p, l)
+        }
         data.settings.place = p
         let preset: PlugPreset?
         switch p {
