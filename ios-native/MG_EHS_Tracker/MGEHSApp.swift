@@ -29,7 +29,7 @@ struct MGEHSApp: App {
                         store.refreshFuelPrices()
                         store.checkAlerts()
                     }
-                    if newPhase == .background { BackupService.shared.flush() }
+                    if newPhase == .background { store.flushPersist(wait: true); BackupService.shared.flush() }
                 }
         }
     }
