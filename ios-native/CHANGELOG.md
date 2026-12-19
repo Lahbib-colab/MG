@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.50.0 (build 74)
+- Accueil : les boutons Brancher et Démarrer sont maintenant dans la carte Batterie, sous la jauge, séparés par un fin filet (portrait et paysage).
+- Autonomie totale réduite et en police fine (sans gras).
+
 ## 1.49.1 (build 73)
 - Accueil : la vue 360° est remplacée par la photo du MG EHS vue de dessus, détourée (sans fond), qui se fond dans le thème clair ou sombre.
 

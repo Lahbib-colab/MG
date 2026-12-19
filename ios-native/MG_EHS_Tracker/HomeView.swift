@@ -37,8 +37,6 @@ struct HomeView: View {
         let charging = store.isCharging
         AdaptiveColumns(spacing: vSize == .compact ? 12 : 16) {
             header(soc: soc).fullWidth()
-            // Paysage : Brancher / Démarrer juste sous l'en-tête, visibles sans défiler.
-            if vSize == .compact { actions(charging: charging).fullWidth() }
             hero(total: hasData ? ev + fk : nil, ev: ev, fk: fk)
 
             modePicker
@@ -50,8 +48,6 @@ struct HomeView: View {
             }
 
             if hasData { WeekForecastCard() }
-
-            if vSize != .compact { actions(charging: charging) }
 
             if let t = store.trip { tripCard(t, now: now) }
 
@@ -152,10 +148,10 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(total.map { f0($0) } ?? "–")
-                    .font(.system(size: vSize == .compact ? 58 : 80, weight: .bold, design: .rounded))
+                    .font(.system(size: vSize == .compact ? 42 : 54, weight: .light, design: .default))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                Text("km").font(.body.weight(.light)).foregroundStyle(.secondary)
             }
             if store.isCharging {
                 ChargeCarView(charging: true, kW: store.data.charge?.powerKW ?? store.plugKW, soc: store.socNow() ?? 0)
@@ -256,10 +252,14 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
         }
-        return top
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glass(radius: 30)
+        return VStack(spacing: 16) {
+            top
+            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5)
+            actions(charging: charging)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(radius: 30)
     }
 
 
@@ -270,6 +270,7 @@ struct HomeView: View {
                 .font(.subheadline).foregroundStyle(.secondary)
             Button { showReading = true } label: { Label("Premier relevé", systemImage: "plus") }
                 .buttonStyle(PrimaryButtonStyle(tint: .cyan))
+            actions(charging: store.isCharging)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
