@@ -47,8 +47,6 @@ struct HomeView: View {
                 emptyCard
             }
 
-            tripButton
-
             // Paysage : la prévision de la semaine est masquée pour répartir harmonieusement le reste.
             if hasData && vSize != .compact { WeekForecastCard() }
 
@@ -82,7 +80,6 @@ struct HomeView: View {
 
     private func header(soc: Double?) -> some View {
         let sub = store.settings.plate.isEmpty ? "Hybride rechargeable" : store.settings.plate
-        let status: String = store.isCharging ? "En charge" : (store.trip != nil ? "En trajet" : (soc == nil ? "Aucun relevé" : "Estimation"))
         return HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.settings.name)
@@ -90,10 +87,7 @@ struct HomeView: View {
                 Text(sub).font(.footnote).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(status)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 12).padding(.vertical, 7)
-                .glassCapsule(tint: store.isCharging ? .green : nil, interactive: false)
+            headerTripButton
             Button { showReading = true } label: {
                 Image(systemName: "plus")
                     .font(.headline)
@@ -281,14 +275,19 @@ struct HomeView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: charging)
     }
 
-    /// Démarrer / Je me gare : sous la carte batterie.
-    private var tripButton: some View {
-        Button {
-            if store.trip != nil { store.park() } else { store.startTrip() }
+    /// Démarrer / Je me gare : dans l'en-tête, à la place de l'ancien statut « Estimation ».
+    private var headerTripButton: some View {
+        let on = store.trip != nil
+        return Button {
+            if on { store.park() } else { store.startTrip() }
         } label: {
-            Label(store.trip != nil ? "Je me gare" : "Démarrer", systemImage: store.trip != nil ? "parkingsign" : "location.fill")
+            Label(on ? "Je me gare" : "Démarrer", systemImage: on ? "parkingsign" : "location.fill")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14).frame(height: 40)
+                .foregroundStyle(on ? Color.red : Color.blue)
+                .glassCapsule(tint: on ? .red : .blue, interactive: true)
         }
-        .buttonStyle(PrimaryButtonStyle(tint: store.trip != nil ? .red : .blue))
+        .buttonStyle(.plain)
     }
 
 
