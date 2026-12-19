@@ -88,7 +88,7 @@ struct WeekForecastCard: View {
         let r = store.weekForecast(scenario: scenario)
         let fc = r.days
         let any = fc.contains { $0.km > 0 }
-        GlassCard(title: "Prévision électrique · semaine", subtitle: r.fromRoutes ? "itinéraires" : (any ? "habitudes" : "")) {
+        GlassCard(title: "Prévision · semaine", subtitle: r.fromRoutes ? "itinéraires" : (any ? "habitudes" : "")) {
             if !any {
                 Text("Ajoute un itinéraire (Plus > Itinéraires) ou fais quelques trajets : l’histogramme prévoit la batterie jour par jour.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -99,7 +99,7 @@ struct WeekForecastCard: View {
                         .cornerRadius(6)
                         .annotation(position: .top, spacing: 2) {
                             if d.km > 0 {
-                                Text(f0(d.km) + " km").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                                Text(f0(d.km) + " km").font(.system(size: 8, weight: .medium)).foregroundStyle(.secondary)
                             }
                         }
                 }
@@ -111,7 +111,7 @@ struct WeekForecastCard: View {
                     }
                 }
                 .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.abbreviated)) } }
-                .frame(height: 160)
+                .frame(height: 92)
                 Picker("Recharge", selection: $scenarioRaw) {
                     ForEach(RechargeScenario.allCases) { Text("Recharge : " + $0.label.lowercased()).tag($0.rawValue) }
                 }
@@ -125,10 +125,10 @@ struct WeekForecastCard: View {
                 if let f = fc.first(where: { $0.short }) {
                     Label("Batterie insuffisante dès \(RoutePlanner.dayNames[RoutePlanner.weekday(f.date) - 1]) : recharge conseillée.",
                           systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                        .font(.caption.weight(.semibold)).foregroundStyle(.orange)
                 } else {
                     Label("Batterie suffisante toute la semaine.", systemImage: "checkmark.circle.fill")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                        .font(.caption.weight(.semibold)).foregroundStyle(.green)
                 }
             }
         }

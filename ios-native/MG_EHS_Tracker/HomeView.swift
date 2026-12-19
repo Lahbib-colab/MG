@@ -37,8 +37,6 @@ struct HomeView: View {
         let charging = store.isCharging
         AdaptiveColumns(spacing: vSize == .compact ? 12 : 16) {
             header(soc: soc).fullWidth()
-            // Paysage : Brancher / Démarrer juste sous l'en-tête, visibles sans défiler.
-            if vSize == .compact { actions(charging: charging).fullWidth() }
             hero(total: hasData ? ev + fk : nil, ev: ev, fk: fk)
 
             modePicker
@@ -49,9 +47,9 @@ struct HomeView: View {
                 emptyCard
             }
 
-            if hasData { WeekForecastCard() }
+            tripButton
 
-            if vSize != .compact { actions(charging: charging) }
+            if hasData { WeekForecastCard() }
 
             if let t = store.trip { tripCard(t, now: now) }
 
@@ -152,10 +150,10 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(total.map { f0($0) } ?? "–")
-                    .font(.system(size: vSize == .compact ? 58 : 80, weight: .bold, design: .rounded))
+                    .font(.system(size: vSize == .compact ? 40 : 52, weight: .light, design: .default))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
+                Text("km").font(.callout.weight(.light)).foregroundStyle(.secondary)
             }
             if store.isCharging {
                 ChargeCarView(charging: true, kW: store.data.charge?.powerKW ?? store.plugKW, soc: store.socNow() ?? 0)
@@ -256,10 +254,40 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
         }
-        return top
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glass(radius: 30)
+        return VStack(spacing: 14) {
+            top
+            plugButton(charging: charging)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(radius: 30)
+    }
+
+    /// Brancher / Arrêter : intégré au bas de la carte batterie.
+    private func plugButton(charging: Bool) -> some View {
+        let tint: Color = charging ? .red : .green
+        return Button {
+            if charging { store.stopCharge() } else { store.startCharge() }
+        } label: {
+            Label(charging ? "Arrêter la charge" : "Brancher", systemImage: charging ? "stop.fill" : "powerplug.fill")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 42)
+                .foregroundStyle(tint)
+                .background(Capsule().fill(tint.opacity(0.14)))
+                .overlay(Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 0.8))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .light), trigger: charging)
+    }
+
+    /// Démarrer / Je me gare : sous la carte batterie.
+    private var tripButton: some View {
+        Button {
+            if store.trip != nil { store.park() } else { store.startTrip() }
+        } label: {
+            Label(store.trip != nil ? "Je me gare" : "Démarrer", systemImage: store.trip != nil ? "parkingsign" : "location.fill")
+        }
+        .buttonStyle(PrimaryButtonStyle(tint: store.trip != nil ? .red : .blue))
     }
 
 
@@ -274,26 +302,6 @@ struct HomeView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 30)
-    }
-
-    // MARK: Actions
-
-    private func actions(charging: Bool) -> some View {
-        HStack(spacing: 12) {
-            Button {
-                if charging { store.stopCharge() } else { store.startCharge() }
-            } label: {
-                Label(charging ? "Arrêter" : "Brancher", systemImage: charging ? "stop.fill" : "powerplug.fill")
-            }
-            .buttonStyle(PrimaryButtonStyle(tint: charging ? .red : .green))
-
-            Button {
-                if store.trip != nil { store.park() } else { store.startTrip() }
-            } label: {
-                Label(store.trip != nil ? "Je me gare" : "Démarrer", systemImage: store.trip != nil ? "parkingsign" : "location.fill")
-            }
-            .buttonStyle(PrimaryButtonStyle(tint: store.trip != nil ? .red : .blue))
-        }
     }
 
     private func tripCard(_ t: TripState, now: Date) -> some View {
