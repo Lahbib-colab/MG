@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.48.1 (build 71)
+- Enregistrement des relevés plus rapide : l'app sauvegardait plusieurs fois de suite l'ensemble des données (et recalculait la courbe) à chaque relevé, sur le fil principal, ce qui faisait attendre le bouton. Les modifications sont maintenant regroupées en une seule sauvegarde, encodée et écrite en arrière-plan.
+- Sauvegarde immédiate à l'export et au passage en arrière-plan.
+
 ## 1.48.0 (build 70)
 - Lieu de charge automatique par GPS : près du domicile l'app choisit « Domicile », près du travail « Travail », partout ailleurs « Autre », avec la source de charge et la puissance associées à chaque lieu. La détection se fait au lancement, quand ta position change de zone et au moment de brancher.
 - Position du domicile et du travail mémorisée en touchant « Définir ici » (onglet Batterie > Lieu de charge) ou automatiquement la première fois que tu choisis Domicile / Travail sur place. Rayon de 150 m.

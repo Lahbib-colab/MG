@@ -64,16 +64,30 @@ final class AppStore: ObservableObject {
         return AppData()
     }
 
+    private var persistQueued = false
+    private let writeQueue = DispatchQueue(label: "mg.persist", qos: .utility)
+
+    /// Les modifications d'une même action (relevé, trajet…) sont regroupées : un seul enregistrement, encodage et écriture hors du fil principal.
     private func persist() {
+        guard !persistQueued else { return }
+        persistQueued = true
+        DispatchQueue.main.async { [weak self] in self?.flushPersist() }
+    }
+
+    /// Enregistre immédiatement (export, passage en arrière-plan).
+    func flushPersist(wait: Bool = false) {
+        persistQueued = false
         // 100 % de batterie = « Autonomie électrique à 100 % » (réglage, 50 km par défaut) : le calibrage ne le modifie plus.
-        if data.calib.kRange != 1.0 { data.calib.kRange = 1.0 }
+        if data.calib.kRange != 1.0 { data.calib.kRange = 1.0; persistQueued = false }
         refreshRangeFit()
-        let enc = JSONEncoder()
-        enc.dateEncodingStrategy = .iso8601
-        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-        if let raw = try? enc.encode(data) {
-            try? raw.write(to: fileURL, options: .atomic)
+        let snapshot = data, url = fileURL
+        let job = {
+            let enc = JSONEncoder()
+            enc.dateEncodingStrategy = .iso8601
+            enc.outputFormatting = [.sortedKeys]
+            if let raw = try? enc.encode(snapshot) { try? raw.write(to: url, options: .atomic) }
         }
+        if wait { writeQueue.sync(execute: job) } else { writeQueue.async(execute: job) }
         scheduleRefresh()
         publishWidget()
         BackupService.shared.dataChanged()
@@ -93,7 +107,7 @@ final class AppStore: ObservableObject {
     }
 
     func exportURL() -> URL? {
-        persist()
+        flushPersist(wait: true)
         return fileURL
     }
 
