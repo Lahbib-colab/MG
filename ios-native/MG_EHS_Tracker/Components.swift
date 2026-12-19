@@ -166,13 +166,15 @@ private struct CardMotion: ViewModifier {
             content
                 .opacity(shown ? 1 : 0)
                 .offset(y: shown ? 0 : 16)
-                .scrollTransition(.animated(.smooth(duration: 0.35)).threshold(.visible(0.12))) { v, phase in
-                    v.opacity(phase.isIdentity ? 1 : 0.55)
-                     .scaleEffect(phase.isIdentity ? 1 : 0.965)
+                .blur(radius: shown ? 0 : 10)
+                .scrollTransition(.animated(.smooth(duration: 0.4)).threshold(.visible(0.15))) { v, phase in
+                    v.opacity(phase.isIdentity ? 1 : 0.35)
+                     .scaleEffect(phase.isIdentity ? 1 : 0.96)
+                     .blur(radius: phase.isIdentity ? 0 : 10)
                 }
                 .onAppear {
                     guard !shown else { return }
-                    withAnimation(.spring(response: 0.55, dampingFraction: 0.86).delay(0.04)) { shown = true }
+                    withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.6).delay(0.04)) { shown = true }
                 }
         }
     }
