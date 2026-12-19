@@ -7,7 +7,12 @@ struct CarSideView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var p: Double = 1          // 0 = hors écran à gauche, 1 = à l'arrêt
     @State private var pitch: Double = 0      // tangage à l'arrêt (°)
-    @State private var shown = true
+    @EnvironmentObject private var store: AppStore
+    @State private var driveAngle: Double = 0   // rotation cumulée des roues pendant un trajet (°)
+    @State private var spin: Double = 0         // vitesse de rotation (°/s)
+    @State private var rolling = false
+    @State private var bob: Double = 0
+    private let tick = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
 
     // Géométrie du PNG recadré (1230 × 510 px) : centres des roues.
     private let srcW = 1230.0, srcH = 510.0
@@ -26,7 +31,7 @@ struct CarSideView: View {
             }
             .frame(width: srcW * s, height: srcH * s)
             .rotationEffect(.degrees(pitch), anchor: .bottom)
-            .offset(x: -(1 - p) * (g.size.width * 1.15))
+            .offset(x: -(1 - p) * (g.size.width * 1.15), y: bob)
             .blur(radius: pow(1 - p, 3) * 3)
             .opacity(min(1, p * 6))
             .shadow(color: .black.opacity(0.12), radius: 10, y: 8)
@@ -40,15 +45,39 @@ struct CarSideView: View {
                 .blur(radius: min(10, abs(phase.value) * 12))
                 .offset(y: phase.value * -14)
         }
-        .onAppear { drive() }
+        .onAppear { drive(); setRolling(store.trip != nil) }
+        .onChange(of: store.trip != nil) { _, on in setRolling(on) }
+        .onReceive(tick) { _ in rollStep(1.0 / 60.0) }
         .accessibilityLabel("MG EHS, vue de profil")
     }
 
     private func wheel(_ name: String, at c: CGPoint, s: Double) -> some View {
         Image(name).resizable()
             .frame(width: wheelBox * s, height: wheelBox * s)
-            .rotationEffect(.degrees(360 * turns * p))
+            .rotationEffect(.degrees(360 * turns * p + driveAngle))
             .position(x: c.x * s, y: c.y * s)
+    }
+
+    /// Trajet démarré : les roues tournent jusqu'à l'arrêt (vitesse GPS, bornée pour rester lisible).
+    private func setRolling(_ on: Bool) {
+        guard on != rolling else { return }
+        rolling = on
+        if !on {
+            // Arrêt : freinage doux, les roues s'immobilisent sur un tour complet (jantes dans leur position d'origine).
+            let target = ((driveAngle + spin * 0.9) / 360).rounded(.up) * 360
+            spin = 0; bob = 0
+            withAnimation(.easeOut(duration: 1.5)) { driveAngle = target }
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
+        }
+    }
+
+    private func rollStep(_ dt: Double) {
+        guard rolling, !reduceMotion else { return }
+        let v = store.location.speedKmh
+        let goal = v > 3 ? min(600, 150 + v * 5) : 280
+        spin += (goal - spin) * min(1, dt * 2.5)        // montée en vitesse progressive
+        driveAngle += spin * dt
+        bob = sin(driveAngle * .pi / 180 * 2) * 0.5 * min(1, spin / 300)
     }
 
     /// Entrée en roulant, puis arrêt : freinage en douceur, petit tangage vers l'avant et retour.

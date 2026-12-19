@@ -6,6 +6,7 @@ La version est affichée en bas de l'onglet Plus.
 ## 1.52.0 (build 76)
 - Tous les onglets : transition en fondu flou à chaque changement d'onglet (le contenu se précise en une demi-seconde). Désactivée avec « Réduire les animations ».
 - Accueil en paysage : la carte « Prévision · semaine » est masquée pour répartir le reste harmonieusement sur les deux colonnes.
+- Accueil : quand tu appuies sur Démarrer, les roues de la voiture tournent (plus vite quand tu roules vite) jusqu'à « Je me gare » ; elles freinent alors en douceur et s'arrêtent dans leur position d'origine.
 
 ## 1.51.0 (build 75)
 - Accueil : la voiture est affichée de profil (image détourée). À l'ouverture elle entre en roulant, jantes qui tournent, freine en douceur et s'arrête avec un léger tangage et un retour haptique.
