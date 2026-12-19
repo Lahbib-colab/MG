@@ -596,3 +596,27 @@ struct HeroCard<Content: View>: View {
         .cardMotion()
     }
 }
+
+
+/// Bouton d'action en pilule de verre teintée : même style pour Démarrer, Brancher, Corriger… (thème clair, sombre et noir profond).
+struct ActionPill: View {
+    var title: String
+    var icon: String
+    var tint: Color
+    var compact = false
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font((compact ? Font.footnote : Font.subheadline).weight(.semibold))
+                .lineLimit(1)
+                .padding(.horizontal, compact ? 12 : 14)
+                .frame(height: compact ? 32 : 40)
+                .foregroundStyle(tint)
+                .glassCapsule(tint: tint, interactive: true)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+    }
+}

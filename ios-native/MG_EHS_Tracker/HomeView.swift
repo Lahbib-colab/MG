@@ -128,15 +128,6 @@ struct HomeView: View {
             }
             .padding(4)
             .glassCapsule(interactive: false)
-            Text(mode == .ev
-                 ? "Électrique forcé : 100 % batterie jusqu'à 15 %, puis hybride simple."
-                 : "Hybride auto : ville ≈ 65 % électrique, route ≈ 20 %, autoroute ≈ 5 % ; sous 15 %, hybride simple.")
-                .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            if let c = store.combinedKm {
-                Text("Électrique \(f0(store.electricKm() ?? 0)) km · Thermique \(f0(store.fuelKm ?? 0)) km · Combinée \(f0(c)) km")
-                    .font(.caption.weight(.semibold)).foregroundStyle(.primary).monospacedDigit()
-                    .contentTransition(.numericText()).animation(.snappy(duration: 0.4), value: f0(c))
-            }
         }
     }
 
@@ -238,61 +229,37 @@ struct HomeView: View {
                     Text(detail).font(.caption).foregroundStyle(.secondary)
                 }
                 if charging, let c = store.data.charge {
-                    HStack(spacing: 10) {
-                        Label(f1(c.powerKW) + " kW", systemImage: "bolt.fill")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.green)
-                        Button { showCorrect = true } label: {
-                            Label("Corriger", systemImage: "slider.horizontal.3").font(.footnote.weight(.semibold))
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.mini)
+                    Label(f1(c.powerKW) + " kW", systemImage: "bolt.fill")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                }
+                HStack(spacing: 8) {
+                    ActionPill(title: charging ? "Arrêter" : "Brancher", icon: charging ? "stop.fill" : "powerplug.fill",
+                               tint: charging ? .red : .green) {
+                        if charging { store.stopCharge() } else { store.startCharge() }
+                    }
+                    if charging {
+                        ActionPill(title: "Corriger", icon: "slider.horizontal.3", tint: .secondary, compact: true) { showCorrect = true }
                     }
                 }
+                .padding(.top, 4)
+                .sensoryFeedback(.impact(weight: .light), trigger: charging)
             }
             Spacer(minLength: 0)
         }
-        return VStack(spacing: 10) {
-            top
-            plugButton(charging: charging)
-        }
+        return top
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 26)
         .cardMotion()
     }
 
-    /// Brancher / Arrêter : intégré au bas de la carte batterie.
-    private func plugButton(charging: Bool) -> some View {
-        let tint: Color = charging ? .red : .green
-        return Button {
-            if charging { store.stopCharge() } else { store.startCharge() }
-        } label: {
-            Label(charging ? "Arrêter la charge" : "Brancher", systemImage: charging ? "stop.fill" : "powerplug.fill")
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 38)
-                .foregroundStyle(tint)
-                .background(Capsule().fill(tint.opacity(0.14)))
-                .overlay(Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 0.8))
-        }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.impact(weight: .light), trigger: charging)
-    }
-
     /// Démarrer / Je me gare : dans l'en-tête, à la place de l'ancien statut « Estimation ».
     private var headerTripButton: some View {
         let on = store.trip != nil
-        return Button {
+        return ActionPill(title: on ? "Je me gare" : "Démarrer", icon: on ? "parkingsign" : "location.fill", tint: on ? .red : .blue) {
             if on { store.park() } else { store.startTrip() }
-        } label: {
-            Label(on ? "Je me gare" : "Démarrer", systemImage: on ? "parkingsign" : "location.fill")
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14).frame(height: 40)
-                .foregroundStyle(on ? Color.red : Color.blue)
-                .glassCapsule(tint: on ? .red : .blue, interactive: true)
         }
-        .buttonStyle(.plain)
     }
-
 
     private var emptyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
