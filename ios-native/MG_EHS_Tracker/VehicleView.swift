@@ -95,6 +95,7 @@ struct VehicleView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 26)
+        .cardMotion()
     }
 
     private var routesSummary: String {

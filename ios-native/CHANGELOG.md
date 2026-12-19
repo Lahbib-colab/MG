@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.53.0 (build 78)
+- Cartes : apparition en fondu flou et, au défilement, les cartes qui sortent ou entrent de l'écran se floutent et s'estompent (comme la voiture). Appliqué aux cartes de l'accueil, de Plus, des itinéraires et des bornes, en plus de celles qui l'avaient déjà.
+
 ## 1.52.1 (build 77)
 - Accueil : le bouton Démarrer / Je me gare prend la place du statut « Estimation » dans l'en-tête, à côté du bouton + ; il n'est plus sous la carte batterie.
 

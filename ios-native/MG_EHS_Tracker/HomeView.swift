@@ -59,6 +59,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                     .glass(radius: 22)
+                    .cardMotion()
             }
 
             ForEach(nextMaint()) { n in
@@ -72,6 +73,7 @@ struct HomeView: View {
                 }
                 .padding(16)
                 .glass(radius: 22)
+                .cardMotion()
             }
         }
     }
@@ -256,6 +258,7 @@ struct HomeView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 30)
+        .cardMotion()
     }
 
     /// Brancher / Arrêter : intégré au bas de la carte batterie.
@@ -302,6 +305,7 @@ struct HomeView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glass(radius: 30)
+        .cardMotion()
     }
 
     private func tripCard(_ t: TripState, now: Date) -> some View {
