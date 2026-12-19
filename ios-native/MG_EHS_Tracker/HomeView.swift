@@ -49,7 +49,8 @@ struct HomeView: View {
 
             tripButton
 
-            if hasData { WeekForecastCard() }
+            // Paysage : la prévision de la semaine est masquée pour répartir harmonieusement le reste.
+            if hasData && vSize != .compact { WeekForecastCard() }
 
             if let t = store.trip { tripCard(t, now: now) }
 

@@ -181,6 +181,7 @@ private struct CardMotion: ViewModifier {
 /// Entrée d'un onglet : fondu, montée et léger flou qui se dissipe (rejoué à chaque changement d'onglet).
 private struct ScreenEntrance: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduce
+    var active: Bool
     @State private var shown = true
 
     func body(content: Content) -> some View {
@@ -189,23 +190,27 @@ private struct ScreenEntrance: ViewModifier {
         } else {
             content
                 .opacity(shown ? 1 : 0)
-                .offset(y: shown ? 0 : 12)
-                .scaleEffect(shown ? 1 : 0.985, anchor: .top)
-                .blur(radius: shown ? 0 : 4)
-                .onAppear {
-                    var t = Transaction(); t.disablesAnimations = true
-                    withTransaction(t) { shown = false }
-                    DispatchQueue.main.async {
-                        withAnimation(.spring(response: 0.5, dampingFraction: 0.88)) { shown = true }
-                    }
-                }
+                .offset(y: shown ? 0 : 10)
+                .scaleEffect(shown ? 1 : 0.975, anchor: .top)
+                .blur(radius: shown ? 0 : 16)
+                .onChange(of: active) { _, now in if now { play() } }
+                .onAppear { if active { play() } }
+        }
+    }
+
+    /// Fondu flou à l'arrivée sur l'onglet : le contenu se précise en ~0,55 s.
+    private func play() {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { shown = false }
+        DispatchQueue.main.async {
+            withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.55)) { shown = true }
         }
     }
 }
 
 extension View {
     func cardMotion() -> some View { modifier(CardMotion()) }
-    func screenEntrance() -> some View { modifier(ScreenEntrance()) }
+    func screenEntrance(active: Bool = true) -> some View { modifier(ScreenEntrance(active: active)) }
 }
 
 // MARK: - Jauge circulaire

@@ -39,28 +39,34 @@ struct RootTabView: View {
     @EnvironmentObject var store: AppStore
     @ObservedObject private var backup = BackupService.shared
     @State private var width: CGFloat = 0
+    @State private var tab = 0
     @Environment(\.verticalSizeClass) private var vSize
 
     /// En paysage, le contenu (deux colonnes) garde une largeur lisible (≈ 1 100 pt) et reste centré.
     private var sideMargin: CGFloat { max(0, (width - 1100) / 2) }
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             HomeView()
-                .screenEntrance()
+                .screenEntrance(active: tab == 0)
                 .tabItem { Label { Text("Accueil") } icon: { Image(uiImage: TabIcon.mg()) } }
+                .tag(0)
             ConsoView()
-                .screenEntrance()
+                .screenEntrance(active: tab == 1)
                 .tabItem { Label("Conso", systemImage: "fuelpump.fill") }
+                .tag(1)
             MaintenanceView()
-                .screenEntrance()
+                .screenEntrance(active: tab == 2)
                 .tabItem { Label("Entretien", systemImage: "wrench.and.screwdriver.fill") }
+                .tag(2)
             BatteryView()
-                .screenEntrance()
+                .screenEntrance(active: tab == 3)
                 .tabItem { Label("Batterie", systemImage: "bolt.batteryblock.fill") }
+                .tag(3)
             VehicleView()
-                .screenEntrance()
+                .screenEntrance(active: tab == 4)
                 .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
+                .tag(4)
         }
         .contentMargins(.horizontal, sideMargin, for: .scrollContent)
         .minimizeTabBarOnScroll(vSize == .compact)
