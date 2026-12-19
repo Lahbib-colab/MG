@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.53.2 (build 80)
+- Boutons harmonisés : Démarrer / Je me gare, Brancher / Arrêter et Corriger utilisent le même style (pilule de verre teintée, même hauteur et même typo, adaptée aux thèmes clair, sombre et noir profond).
+- Brancher n'est plus pleine largeur : il se place dans la carte batterie, sous le texte, ce qui réduit encore la carte.
+
 ## 1.53.1 (build 79)
 - Accueil : carte batterie plus compacte (jauge 88 pt au lieu de 128, marges réduites, textes plus petits) ; le bouton Brancher / Arrêter reste pleine largeur en bas de la carte, plus fin mais toujours facile à atteindre au pouce.
 
