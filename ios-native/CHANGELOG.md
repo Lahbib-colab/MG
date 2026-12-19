@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.52.1 (build 77)
+- Accueil : le bouton Démarrer / Je me gare prend la place du statut « Estimation » dans l'en-tête, à côté du bouton + ; il n'est plus sous la carte batterie.
+
 ## 1.52.0 (build 76)
 - Tous les onglets : transition en fondu flou à chaque changement d'onglet (le contenu se précise en une demi-seconde). Désactivée avec « Réduire les animations ».
 - Accueil en paysage : la carte « Prévision · semaine » est masquée pour répartir le reste harmonieusement sur les deux colonnes.
