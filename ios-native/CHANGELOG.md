@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.51.0 (build 75)
+- Accueil : la voiture est affichée de profil (image détourée). À l'ouverture elle entre en roulant, jantes qui tournent, freine en douceur et s'arrête avec un léger tangage et un retour haptique.
+- Quand on fait défiler l'accueil vers le bas, la voiture disparaît dans un fondu flou premium (opacité, flou et léger zoom arrière).
+- Mouvement réduit (réglage iOS) : la voiture s'affiche directement à l'arrêt.
+
 ## 1.50.0 (build 74)
 - Accueil : le bouton Brancher / Arrêter est intégré au bas de la carte batterie ; Démarrer / Je me gare passe juste en dessous.
 - « Autonomie totale » plus petite, en police fine (sans gras).
