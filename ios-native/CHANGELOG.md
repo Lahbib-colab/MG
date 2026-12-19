@@ -5,6 +5,7 @@ La version est affichée en bas de l'onglet Plus.
 
 ## 1.53.2 (build 80)
 - Boutons harmonisés : Démarrer / Je me gare, Brancher / Arrêter et Corriger utilisent le même style (pilule de verre teintée, même hauteur et même typo, adaptée aux thèmes clair, sombre et noir profond).
+- Accueil : les deux lignes de texte sous le sélecteur Électrique / Hybride (explication du mode et récapitulatif des km) sont masquées.
 - Brancher n'est plus pleine largeur : il se place dans la carte batterie, sous le texte, ce qui réduit encore la carte.
 
 ## 1.53.1 (build 79)

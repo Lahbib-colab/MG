@@ -128,15 +128,6 @@ struct HomeView: View {
             }
             .padding(4)
             .glassCapsule(interactive: false)
-            Text(mode == .ev
-                 ? "Électrique forcé : 100 % batterie jusqu'à 15 %, puis hybride simple."
-                 : "Hybride auto : ville ≈ 65 % électrique, route ≈ 20 %, autoroute ≈ 5 % ; sous 15 %, hybride simple.")
-                .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            if let c = store.combinedKm {
-                Text("Électrique \(f0(store.electricKm() ?? 0)) km · Thermique \(f0(store.fuelKm ?? 0)) km · Combinée \(f0(c)) km")
-                    .font(.caption.weight(.semibold)).foregroundStyle(.primary).monospacedDigit()
-                    .contentTransition(.numericText()).animation(.snappy(duration: 0.4), value: f0(c))
-            }
         }
     }
 
@@ -268,6 +259,20 @@ struct HomeView: View {
         return ActionPill(title: on ? "Je me gare" : "Démarrer", icon: on ? "parkingsign" : "location.fill", tint: on ? .red : .blue) {
             if on { store.park() } else { store.startTrip() }
         }
+    }
+
+    private var emptyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Bienvenue").font(.title3.weight(.semibold))
+            Text("Fais un premier relevé de ta batterie pour afficher l’autonomie, ou importe ta sauvegarde de la web app depuis l’onglet Plus.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Button { showReading = true } label: { Label("Premier relevé", systemImage: "plus") }
+                .buttonStyle(PrimaryButtonStyle(tint: .cyan))
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(radius: 30)
+        .cardMotion()
     }
 
     private func tripCard(_ t: TripState, now: Date) -> some View {
