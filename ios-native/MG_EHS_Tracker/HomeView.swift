@@ -157,9 +157,15 @@ struct HomeView: View {
                     .contentTransition(.numericText())
                 Text("km").font(.title3.weight(.medium)).foregroundStyle(.secondary)
             }
-            ChargeCarView(charging: store.isCharging, kW: store.data.charge?.powerKW ?? store.plugKW, soc: store.socNow() ?? 0)
-                .padding(.top, vSize == .compact ? 0 : -6)
-                .frame(maxHeight: vSize == .compact ? 150 : nil)
+            if store.isCharging {
+                ChargeCarView(charging: true, kW: store.data.charge?.powerKW ?? store.plugKW, soc: store.socNow() ?? 0)
+                    .padding(.top, vSize == .compact ? 0 : -6)
+                    .frame(maxHeight: vSize == .compact ? 150 : nil)
+            } else {
+                Car360View()
+                    .padding(.top, 8)
+                    .frame(maxHeight: vSize == .compact ? 190 : nil)
+            }
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
                            fraction: ev / max(1, store.settings.evKm100), tint: .cyan)

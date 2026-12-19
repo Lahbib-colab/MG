@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.49.0 (build 72)
+- Accueil : vue 360° du MG EHS. Glisse au doigt pour faire tourner la voiture (avec inertie et retour haptique), elle tourne lentement toute seule au repos. Bouton « Dessus » pour la vue de dessus.
+- 8 prises de vue (face, 3/4 avant, profil, 3/4 arrière, arrière) ; le côté opposé est reconstitué par symétrie, avec les inscriptions retouchées. Pendant une charge, l'animation de charge habituelle reste affichée.
+
 ## 1.48.1 (build 71)
 - Enregistrement des relevés plus rapide : l'app sauvegardait plusieurs fois de suite l'ensemble des données (et recalculait la courbe) à chaque relevé, sur le fil principal, ce qui faisait attendre le bouton. Les modifications sont maintenant regroupées en une seule sauvegarde, encodée et écrite en arrière-plan.
 - Sauvegarde immédiate à l'export et au passage en arrière-plan.
