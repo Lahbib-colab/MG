@@ -160,9 +160,9 @@ struct HomeView: View {
                     .padding(.top, vSize == .compact ? 0 : -6)
                     .frame(maxHeight: vSize == .compact ? 150 : nil)
             } else {
-                CarTopView()
+                CarSideView()
                     .padding(.top, 4)
-                    .frame(maxHeight: vSize == .compact ? 170 : nil)
+                    .frame(maxHeight: vSize == .compact ? 150 : nil)
             }
             HStack(spacing: 12) {
                 energyTile(icon: "bolt.fill", label: "Électrique", km: total == nil ? nil : ev,
