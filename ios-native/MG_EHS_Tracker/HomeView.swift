@@ -216,26 +216,26 @@ struct HomeView: View {
                 detail = "Charge complète en ≈ " + hoursMinutes(store.chargeMinutes(from: soc, to: 100, kw: kw)) + " à " + f1(kw) + " kW"
             }
         }
-        let top = HStack(spacing: 22) {
+        let top = HStack(spacing: 16) {
             ZStack {
-                RingGauge(value: soc / 100, tint: tint, lineWidth: 14)
+                RingGauge(value: soc / 100, tint: tint, lineWidth: 10)
                 VStack(spacing: -2) {
                     Text(f0(soc))
                         .contentTransition(.numericText())
                         .animation(.snappy(duration: 0.4), value: f0(soc))
-                        .font(.system(size: vSize == .compact ? 38 : 46, weight: .light, design: .rounded))
+                        .font(.system(size: vSize == .compact ? 28 : 32, weight: .light, design: .rounded))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Text("%").font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .frame(width: vSize == .compact ? 104 : 128, height: vSize == .compact ? 104 : 128)
-            VStack(alignment: .leading, spacing: 6) {
+            .frame(width: vSize == .compact ? 76 : 88, height: vSize == .compact ? 76 : 88)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(charging ? "Recharge en cours" : "Batterie")
-                    .font(.headline)
-                Text(line).font(.subheadline.weight(charging ? .semibold : .regular)).foregroundStyle(charging ? .primary : .secondary)
+                    .font(.subheadline.weight(.semibold))
+                Text(line).font(.footnote.weight(charging ? .semibold : .regular)).foregroundStyle(charging ? .primary : .secondary)
                 if !detail.isEmpty {
-                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
                 }
                 if charging, let c = store.data.charge {
                     HStack(spacing: 10) {
@@ -251,13 +251,13 @@ struct HomeView: View {
             }
             Spacer(minLength: 0)
         }
-        return VStack(spacing: 14) {
+        return VStack(spacing: 10) {
             top
             plugButton(charging: charging)
         }
-        .padding(20)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glass(radius: 30)
+        .glass(radius: 26)
         .cardMotion()
     }
 
@@ -269,7 +269,7 @@ struct HomeView: View {
         } label: {
             Label(charging ? "Arrêter la charge" : "Brancher", systemImage: charging ? "stop.fill" : "powerplug.fill")
                 .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 42)
+                .frame(maxWidth: .infinity, minHeight: 38)
                 .foregroundStyle(tint)
                 .background(Capsule().fill(tint.opacity(0.14)))
                 .overlay(Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 0.8))

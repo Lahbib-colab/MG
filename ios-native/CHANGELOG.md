@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.53.1 (build 79)
+- Accueil : carte batterie plus compacte (jauge 88 pt au lieu de 128, marges réduites, textes plus petits) ; le bouton Brancher / Arrêter reste pleine largeur en bas de la carte, plus fin mais toujours facile à atteindre au pouce.
+
 ## 1.53.0 (build 78)
 - Cartes : apparition en fondu flou et, au défilement, les cartes qui sortent ou entrent de l'écran se floutent et s'estompent (comme la voiture). Appliqué aux cartes de l'accueil, de Plus, des itinéraires et des bornes, en plus de celles qui l'avaient déjà.
 
