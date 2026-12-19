@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.53.3 (build 81)
+- Plus : le bloc « Développé par Lahbib.AI » est centré, avec un texte en dégradé cyan–violet, le nom de l'app et la version sur des lignes séparées.
+
 ## 1.53.2 (build 80)
 - Boutons harmonisés : Démarrer / Je me gare, Brancher / Arrêter et Corriger utilisent le même style (pilule de verre teintée, même hauteur et même typo, adaptée aux thèmes clair, sombre et noir profond).
 - Accueil : les deux lignes de texte sous le sélecteur Électrique / Hybride (explication du mode et récapitulatif des km) sont masquées.
