@@ -36,6 +36,7 @@ struct BatteryView: View {
             }
             .background(AppBackground())
             .navigationTitle("Batterie")
+            .toolbar(.hidden, for: .navigationBar)   // pas de titre : plus d'espace et une transition floue plus nette
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showReading = true } label: { Image(systemName: "plus.circle.fill") }

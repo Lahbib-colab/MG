@@ -36,6 +36,7 @@ struct ConsoView: View {
                 }
             }
             .navigationTitle("Consommation")
+            .toolbar(.hidden, for: .navigationBar)   // pas de titre : plus d'espace et une transition floue plus nette
             .sheet(isPresented: $showFill) { FillForm() }
             .sheet(isPresented: $showFuelLevel) { FuelLevelForm() }
         }
