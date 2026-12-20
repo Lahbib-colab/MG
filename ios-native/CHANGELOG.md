@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.56.2 (build 89)
+- Pneus : la roue en rotation n'est plus déformée par l'ombre. Image du pneu redétourée en disque parfait, et ombre fixe et circulaire placée derrière (elle ne tourne plus avec la roue).
+
 ## 1.56.1 (build 88)
 - Pneus : la scène utilise maintenant tes vraies photos du pneu 235/50 R18 sur la jante MG, détourées. Trois vues au choix : Profil (la roue tourne, ralentit, se relance au toucher), Bande (bande de roulement avec la profondeur mesurée) et 3/4 (balancement léger, glisse pour la faire pivoter).
 
