@@ -97,6 +97,11 @@ struct TyreScene: View {
                 .rotationEffect(.degrees(-90))
                 .frame(width: d + 10, height: d + 10)
                 .shadow(color: level.color.opacity(0.6), radius: 6)
+            // Ombre fixe et circulaire (elle ne tourne pas avec la roue, donc ne la déforme pas).
+            Circle().fill(.black.opacity(0.42))
+                .frame(width: d * 0.94, height: d * 0.94)
+                .blur(radius: 12).offset(y: 12)
+                .opacity(view == .side ? 1 : 0)
             Group {
                 switch view {
                 case .side:
@@ -110,11 +115,13 @@ struct TyreScene: View {
                         .frame(height: d)
                         .rotation3DEffect(.degrees(tilt * 0.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
                         .overlay(alignment: .center) { treadMarks }
+                        .shadow(color: .black.opacity(0.4), radius: 12, y: 10)
                 case .quarter:
                     Image("TyreQuarter").resizable().scaledToFit()
                         .frame(height: d)
                         .scaleEffect(x: isRight ? -1 : 1, y: 1)
                         .rotation3DEffect(.degrees(tilt + sway), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+                        .shadow(color: .black.opacity(0.4), radius: 12, y: 10)
                 }
             }
             .id(view)
@@ -124,7 +131,6 @@ struct TyreScene: View {
                 .frame(width: d, height: d).allowsHitTesting(false)
                 .opacity(view == .side ? 1 : 0)
         }
-        .shadow(color: .black.opacity(0.45), radius: 14, y: 10)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 4)
             .onChanged { v in if view != .side { tilt = max(-40, min(40, Double(v.translation.width) * 0.4)) } }
