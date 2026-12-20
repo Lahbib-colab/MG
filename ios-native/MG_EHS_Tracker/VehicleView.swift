@@ -79,6 +79,7 @@ struct VehicleView: View {
             }
             .background(AppBackground())
             .navigationTitle("Plus")
+            .toolbar(.hidden, for: .navigationBar)   // pas de titre : plus d'espace et une transition floue plus nette
             .onAppear { NotificationService.shared.status { notifStatus = $0 } }
         }
     }

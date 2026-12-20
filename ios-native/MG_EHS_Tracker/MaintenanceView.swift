@@ -31,6 +31,7 @@ struct MaintenanceView: View {
             }
             .background(AppBackground())
             .navigationTitle("Entretien")
+            .toolbar(.hidden, for: .navigationBar)   // pas de titre : plus d'espace et une transition floue plus nette
             .sheet(isPresented: $showAdd) { AddMaintForm() }
         }
     }

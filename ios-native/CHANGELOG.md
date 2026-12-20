@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.54.0 (build 82)
+- Conso, Entretien, Batterie et Plus : le titre en en-tête est retiré pour gagner de la place ; le contenu monte sous la barre d'état et la transition floue entre onglets est plus nette.
+
 ## 1.53.3 (build 81)
 - Plus : le bloc « Développé par Lahbib.AI » est centré, avec un texte en dégradé cyan–violet, le nom de l'app et la version sur des lignes séparées.
 
