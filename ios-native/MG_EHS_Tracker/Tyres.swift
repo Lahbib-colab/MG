@@ -265,7 +265,7 @@ struct TyresView: View {
             VStack(spacing: 14) {
                 statusBanner
                 if let p = selected {
-                    VStack { TyreScene(pos: p, tyre: s.tyre(p), set: s) { editing = p }.id(p) }
+                    VStack { TyreScene(pos: p, tyre: s.tyre(p), tyres: s) { editing = p }.id(p) }
                         .id("tyre-scene")
                         .transition(.blurScale)
                 }

@@ -6,7 +6,7 @@ import UIKit
 struct TyreScene: View {
     let pos: TyrePos
     let tyre: Tyre
-    let set: TyreSet
+    let tyres: TyreSet
     var onEdit: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -18,7 +18,7 @@ struct TyreScene: View {
 
     private var isFront: Bool { pos == .fl || pos == .fr }
     private var isRight: Bool { pos == .fr || pos == .rr }
-    private var level: TyreLevel { set.level(pos) }
+    private var level: TyreLevel { tyres.level(pos) }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -120,10 +120,10 @@ struct TyreScene: View {
 
     /// Pression : arc 270° avec repère de la pression visée.
     private var pressureGauge: some View {
-        let pl = set.pressureLevel(pos)
+        let pl = tyres.pressureLevel(pos)
         let v = tyre.pressure
         let frac = min(1, max(0, (v ?? 0) / 4.0))
-        let targetFrac = min(1, set.target / 4.0)
+        let targetFrac = min(1, tyres.target / 4.0)
         return VStack(spacing: 4) {
             ZStack {
                 Circle().trim(from: 0, to: 0.75).stroke(Color.primary.opacity(0.10), style: StrokeStyle(lineWidth: 7, lineCap: .round))
@@ -142,13 +142,13 @@ struct TyreScene: View {
                 }
             }
             .frame(width: 78, height: 78)
-            Text("visée " + f2(set.target)).font(.caption2).foregroundStyle(.secondary)
+            Text("visée " + f2(tyres.target)).font(.caption2).foregroundStyle(.secondary)
         }
     }
 
     /// Profondeur de gomme : barre verticale, repère des témoins d'usure à 1,6 mm.
     private var depthBar: some View {
-        let wl = set.wearLevel(pos)
+        let wl = tyres.wearLevel(pos)
         let mm = tyre.depth
         let frac = min(1, max(0, (mm ?? 0) / 8))
         return VStack(spacing: 4) {
