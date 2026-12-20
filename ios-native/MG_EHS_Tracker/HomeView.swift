@@ -197,7 +197,7 @@ struct HomeView: View {
             } else {
                 line = "Reste " + hoursMinutes(left) + " · pleine vers " + now.addingTimeInterval(left * 60).formatted(date: .omitted, time: .shortened)
             }
-            detail = "Branchée depuis " + hoursMinutes(elapsed) + " · +" + f0(max(0, soc - c.soc0)) + " %"
+            detail = f1(c.powerKW) + " kW · branchée " + hoursMinutes(elapsed) + " · +" + f0(max(0, soc - c.soc0)) + " %"
         } else {
             if let r = store.data.readings.filter({ $0.mode != "Relevé carburant" }).max(by: { $0.date < $1.date }) {
                 line = r.mode + " · " + r.date.formatted(.relative(presentation: .named))
@@ -225,25 +225,26 @@ struct HomeView: View {
                 Text(charging ? "Recharge en cours" : "Batterie")
                     .font(.subheadline.weight(.semibold))
                 Text(line).font(.footnote.weight(charging ? .semibold : .regular)).foregroundStyle(charging ? .primary : .secondary)
-                if !detail.isEmpty {
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
-                }
-                if charging, let c = store.data.charge {
-                    Label(f1(c.powerKW) + " kW", systemImage: "bolt.fill")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.green)
-                }
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                // Ligne toujours présente : la carte garde la même hauteur en charge ou non.
+                Text(detail.isEmpty ? " " : detail).font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 HStack(spacing: 8) {
                     ActionPill(title: charging ? "Arrêter" : "Brancher", icon: charging ? "stop.fill" : "powerplug.fill",
                                tint: charging ? .red : .green) {
                         if charging { store.stopCharge() } else { store.startCharge() }
                     }
                     if charging {
-                        ActionPill(title: "Corriger", icon: "slider.horizontal.3", tint: .secondary, compact: true) { showCorrect = true }
+                        ActionPill(title: "Corriger", icon: "slider.horizontal.3", tint: .cyan) { showCorrect = true }
+                            .transition(.blurScale)
                     }
                 }
+                .frame(height: 40, alignment: .leading)
                 .padding(.top, 4)
+                .animation(.smooth(duration: 0.45), value: charging)
                 .sensoryFeedback(.impact(weight: .light), trigger: charging)
             }
+            .frame(minHeight: 104, alignment: .topLeading)
             Spacer(minLength: 0)
         }
         return top

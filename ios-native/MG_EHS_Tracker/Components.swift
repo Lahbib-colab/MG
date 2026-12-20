@@ -620,3 +620,20 @@ struct ActionPill: View {
         .fixedSize()
     }
 }
+
+
+/// Transition « flou + échelle » : l'élément apparaît en se précisant, disparaît en se floutant.
+struct BlurScaleModifier: ViewModifier {
+    var active: Bool
+    func body(content: Content) -> some View {
+        content
+            .opacity(active ? 0 : 1)
+            .scaleEffect(active ? 0.82 : 1, anchor: .leading)
+            .blur(radius: active ? 8 : 0)
+    }
+}
+extension AnyTransition {
+    static var blurScale: AnyTransition {
+        .modifier(active: BlurScaleModifier(active: true), identity: BlurScaleModifier(active: false))
+    }
+}
