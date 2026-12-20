@@ -105,6 +105,7 @@ struct FuelPriceCard: View {
                 }
                 .chartYAxis(.hidden)
                 .frame(height: 78)
+                .chartReveal(.horizontal)
                 .clipped()
             }
         } else {
@@ -125,6 +126,7 @@ struct FuelPriceCard: View {
                     .chartPlotStyle { $0.clipped() }
                     .chartXAxis(.hidden)
                     .frame(height: 70)
+                    .chartReveal(.horizontal)
                     .clipped()
                     Text("L’évolution se construit chaque jour d’ouverture de l’app.")
                         .font(.caption2).foregroundStyle(.tertiary)

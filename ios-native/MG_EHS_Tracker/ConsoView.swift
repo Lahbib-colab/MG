@@ -272,6 +272,7 @@ struct ConsoView: View {
                 .chartXSelection(value: $selDate)
                 .chartPlotStyle { $0.clipped() }
                 .frame(height: 150)
+                .chartReveal(.horizontal)
                 .clipped()
             }
         }
@@ -325,6 +326,7 @@ struct ConsoView: View {
                 .chartXSelection(value: $selDate)
                 .chartPlotStyle { $0.clipped() }
                 .frame(height: 150)
+                .chartReveal(.vertical)
                 .clipped()
             }
         }

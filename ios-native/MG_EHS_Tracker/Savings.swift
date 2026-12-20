@@ -134,6 +134,7 @@ struct SavingsCard: View {
             .chartYScale(domain: 0...(max(1, (ms.map { $0.w.saving }.max() ?? 1)) * 1.25))
             .chartPlotStyle { $0.clipped() }
             .frame(height: 150)
+            .chartReveal(.vertical)
             .chartOverlay { proxy in
                 GeometryReader { geo in
                     Rectangle().fill(.clear).contentShape(Rectangle())

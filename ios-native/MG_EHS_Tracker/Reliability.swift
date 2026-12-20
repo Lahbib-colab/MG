@@ -69,6 +69,7 @@ struct ReliabilityCard: View {
                 }
                 .chartYAxisLabel("%")
                 .frame(height: 110)
+                .chartReveal(.vertical)
             }
         }
     }
