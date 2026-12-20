@@ -260,10 +260,16 @@ struct TyresView: View {
 
     var body: some View {
         let s = store.data.tyres
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 14) {
                 statusBanner
-                GlassCard(title: "Pneus", subtitle: selected == nil ? "touche un pneu" : "touche pour fermer") {
+                if let p = selected {
+                    VStack { TyreScene(pos: p, tyre: s.tyre(p), set: s) { editing = p }.id(p) }
+                        .id("tyre-scene")
+                        .transition(.blurScale)
+                }
+                GlassCard(title: "Pneus", subtitle: selected == nil ? "touche une roue" : "touche pour fermer") {
                     diagram(s)
                     legend
                     let msgs = s.messages
@@ -299,6 +305,11 @@ struct TyresView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
+            .animation(.smooth(duration: 0.45), value: selected)
+        }
+        .onChange(of: selected) { _, new in
+            if new != nil { withAnimation(.smooth(duration: 0.5)) { proxy.scrollTo("tyre-scene", anchor: .top) } }
+        }
         }
         .background(AppBackground())
         .navigationTitle("Pneus")
