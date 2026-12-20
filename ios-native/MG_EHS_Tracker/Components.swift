@@ -651,3 +651,45 @@ extension AnyTransition {
         .modifier(active: BlurFadeModifier(active: true), identity: BlurFadeModifier(active: false))
     }
 }
+
+
+/// Animation d'apparition des graphiques : le tracé se dévoile de gauche à droite (courbes) ou de bas en haut (barres),
+/// à l'affichage et à chaque changement des données. Sans effet si « Réduire les animations » est activé.
+enum RevealAxis { case horizontal, vertical }
+
+private struct ChartReveal: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var axis: RevealAxis
+    @State private var p: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if reduce {
+            content
+        } else {
+            content
+                .mask(alignment: axis == .horizontal ? .leading : .bottom) {
+                    GeometryReader { g in
+                        Rectangle()
+                            .frame(width: axis == .horizontal ? g.size.width * p : g.size.width,
+                                   height: axis == .vertical ? g.size.height * p : g.size.height)
+                            .frame(width: g.size.width, height: g.size.height,
+                                   alignment: axis == .horizontal ? .leading : .bottom)
+                    }
+                }
+                .opacity(0.25 + 0.75 * Double(min(1, p * 2)))
+                .onAppear { play() }
+        }
+    }
+
+    private func play() {
+        var t = Transaction(); t.disablesAnimations = true
+        withTransaction(t) { p = 0 }
+        DispatchQueue.main.async {
+            withAnimation(.timingCurve(0.25, 0.8, 0.25, 1, duration: 1.0)) { p = 1 }
+        }
+    }
+}
+
+extension View {
+    func chartReveal(_ axis: RevealAxis = .horizontal) -> some View { modifier(ChartReveal(axis: axis)) }
+}

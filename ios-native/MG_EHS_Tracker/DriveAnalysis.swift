@@ -300,6 +300,7 @@ struct DriveView: View {
             }
             .chartXAxis { AxisMarks(values: .stride(by: .weekOfYear)) { _ in AxisValueLabel(format: .dateTime.day().month(.defaultDigits)) } }
             .frame(height: 150)
+            .chartReveal(.vertical)
         }
         GlassCard(title: "Conseils") {
             ForEach(Array(DriveAnalysis.tips(a, weeks: weeks).enumerated()), id: \.offset) { _, tip in

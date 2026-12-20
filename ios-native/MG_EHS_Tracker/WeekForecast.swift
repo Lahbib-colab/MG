@@ -112,6 +112,7 @@ struct WeekForecastCard: View {
                 }
                 .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.abbreviated)) } }
                 .frame(height: 92)
+                .chartReveal(.vertical)
                 Picker("Recharge", selection: $scenarioRaw) {
                     ForEach(RechargeScenario.allCases) { Text("Recharge : " + $0.label.lowercased()).tag($0.rawValue) }
                 }

@@ -206,6 +206,7 @@ struct RoutesView: View {
                         .chartYScale(domain: 0...100)
                         .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
                         .frame(height: 130)
+                        .chartReveal(.vertical)
                         ForEach(fc) { d in
                             HStack {
                                 Text(d.date.formatted(.dateTime.weekday(.wide).day())).font(.subheadline)

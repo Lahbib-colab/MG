@@ -46,6 +46,7 @@ struct TripsView: View {
                     .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
                     .chartYAxis(.hidden)
                     .frame(height: 100)
+                    .chartReveal(.vertical)
                 }
                 GlassCard(title: "Historique", subtitle: "\(trips.count)") {
                     if trips.isEmpty {
@@ -123,6 +124,7 @@ struct ChargeLogView: View {
                         }
                         .chartYAxis(.hidden)
                         .frame(height: 100)
+                        .chartReveal(.horizontal)
                     }
                 }
                 GlassCard(title: "Sessions", subtitle: "\(log.count)") {
