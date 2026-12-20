@@ -87,7 +87,16 @@ struct SavingsCard: View {
                 Text("Par année").tag(true)
             }
             .pickerStyle(.segmented)
-            if byYear { yearly } else { monthly }
+            // Hauteur fixe : mois et année ont le même format ; la liste des années défile si elle est longue.
+            ZStack(alignment: .top) {
+                if byYear {
+                    ScrollView { yearly }.scrollIndicators(.hidden).transition(.blurFade)
+                } else {
+                    monthly.transition(.blurFade)
+                }
+            }
+            .frame(height: 330, alignment: .top)
+            .animation(.smooth(duration: 0.4), value: byYear)
             Text("Estimation : km parcourus en électrique (décharge relevée) × (carburant évité − électricité).")
                 .font(.caption2).foregroundStyle(.tertiary)
         }

@@ -637,3 +637,17 @@ extension AnyTransition {
         .modifier(active: BlurScaleModifier(active: true), identity: BlurScaleModifier(active: false))
     }
 }
+
+
+/// Transition « fondu + flou » (sans changement d'échelle) pour permuter le contenu d'une carte à taille fixe.
+struct BlurFadeModifier: ViewModifier {
+    var active: Bool
+    func body(content: Content) -> some View {
+        content.opacity(active ? 0 : 1).blur(radius: active ? 8 : 0)
+    }
+}
+extension AnyTransition {
+    static var blurFade: AnyTransition {
+        .modifier(active: BlurFadeModifier(active: true), identity: BlurFadeModifier(active: false))
+    }
+}

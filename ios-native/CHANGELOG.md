@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.54.2 (build 84)
+- Conso > Courbes : la carte garde exactement le même format pour Consommation, Coût/100 km et Dépenses (tuiles, lecture, graphique réduit à 150 pt et texte d'aide à hauteur fixe) ; le contenu change avec un fondu flou.
+- Économies : même principe entre « Par mois » et « Par année » (hauteur fixe, la liste des années défile si elle est longue).
+
 ## 1.54.1 (build 83)
 - Carte batterie de l'accueil : « Corriger » prend le même style que Arrêter / Brancher (même hauteur, teinte cyan) et apparaît avec une transition fluide (flou + échelle).
 - La carte garde exactement la même taille en charge ou non : la puissance (kW) passe dans la ligne de détail et la rangée de boutons a une hauteur fixe.

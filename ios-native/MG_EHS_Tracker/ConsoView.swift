@@ -90,16 +90,27 @@ struct ConsoView: View {
             }
             .pickerStyle(.segmented)
             .onChange(of: chart) { _, _ in selDate = nil }
-            summaryGrid(c, months)
+            // Trois blocs de hauteur fixe : la carte garde exactement le même format pour les trois graphiques.
+            ZStack(alignment: .top) { summaryGrid(c, months).id(chart) .transition(.blurFade) }
+                .frame(height: 142, alignment: .top)
             readout(c, months)
-            if chart == 2 {
-                spendChart(months)
-            } else {
-                lineChart(c)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 20, maxHeight: 20, alignment: .leading)
+            ZStack(alignment: .top) {
+                if chart == 2 {
+                    spendChart(months).id(2).transition(.blurFade)
+                } else {
+                    lineChart(c).id(chart).transition(.blurFade)
+                }
             }
+            .frame(height: 172, alignment: .top)
             Text(helpText)
                 .font(.caption).foregroundStyle(.secondary)
+                .lineLimit(4).minimumScaleFactor(0.9)
+                .frame(maxWidth: .infinity, minHeight: 66, maxHeight: 66, alignment: .topLeading)
+                .id(chart)
         }
+        .animation(.smooth(duration: 0.4), value: chart)
     }
 
     private var chartSubtitle: String {
@@ -125,7 +136,7 @@ struct ConsoView: View {
             if let sub = sub { Text(sub).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7) }
         }
         .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 66, maxHeight: 66, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.06)))
     }
 
@@ -260,7 +271,7 @@ struct ConsoView: View {
                 }
                 .chartXSelection(value: $selDate)
                 .chartPlotStyle { $0.clipped() }
-                .frame(height: 210)
+                .frame(height: 150)
                 .clipped()
             }
         }
@@ -313,7 +324,7 @@ struct ConsoView: View {
                 }
                 .chartXSelection(value: $selDate)
                 .chartPlotStyle { $0.clipped() }
-                .frame(height: 210)
+                .frame(height: 150)
                 .clipped()
             }
         }
