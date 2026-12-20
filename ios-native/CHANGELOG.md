@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.54.1 (build 83)
+- Carte batterie de l'accueil : « Corriger » prend le même style que Arrêter / Brancher (même hauteur, teinte cyan) et apparaît avec une transition fluide (flou + échelle).
+- La carte garde exactement la même taille en charge ou non : la puissance (kW) passe dans la ligne de détail et la rangée de boutons a une hauteur fixe.
+
 ## 1.54.0 (build 82)
 - Conso, Entretien, Batterie et Plus : le titre en en-tête est retiré pour gagner de la place ; le contenu monte sous la barre d'état et la transition floue entre onglets est plus nette.
 
