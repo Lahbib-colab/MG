@@ -48,7 +48,6 @@ final class AppStore: ObservableObject {
     private var refreshWork: DispatchWorkItem?
     private var fuelBusy = false
     private var fuelRetried = false
-    private var startingCharge = false
     private var lastDetected: PlaceKind? = nil
 
     // MARK: Persistance
@@ -71,15 +70,19 @@ final class AppStore: ObservableObject {
     private func persist() {
         guard !persistQueued else { return }
         persistQueued = true
-        DispatchQueue.main.async { [weak self] in self?.flushPersist() }
+        // Léger différé : l'interface réagit d'abord (bouton, animation), la sauvegarde suit.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.flushPersist() }
     }
+
+    private var fitSig = ""
 
     /// Enregistre immédiatement (export, passage en arrière-plan).
     func flushPersist(wait: Bool = false) {
         persistQueued = false
         // 100 % de batterie = « Autonomie électrique à 100 % » (réglage, 50 km par défaut) : le calibrage ne le modifie plus.
         if data.calib.kRange != 1.0 { data.calib.kRange = 1.0; persistQueued = false }
-        refreshRangeFit()
+        let sig = "\(data.readings.count)|\(data.readings.last?.date.timeIntervalSince1970 ?? 0)|\(data.settings.evKm100)|\(data.calib.fitSince?.timeIntervalSince1970 ?? 0)"
+        if sig != fitSig { fitSig = sig; refreshRangeFit() }   // courbe apprise : recalculée seulement si les relevés changent
         let snapshot = data, url = fileURL
         let job = {
             let enc = JSONEncoder()
@@ -266,18 +269,30 @@ final class AppStore: ObservableObject {
     // MARK: Charge
 
     /// Branche : choisit d'abord le lieu de charge par GPS (domicile / travail / autre), puis démarre.
+    /// Démarrage immédiat. Si la position n'est pas récente, la charge démarre quand même tout de suite
+    /// et le lieu est précisé dès que le GPS répond (voir `refineChargePlace`).
     func startCharge() {
-        guard data.charge == nil, !startingCharge else { return }
-        guard data.settings.autoPlace, location.isAuthorized, hasSavedPlaces else { beginCharge(); return }
-        if freshLocation() { autoSelectPlace(force: true); beginCharge(); return }
-        startingCharge = true
-        location.requestOnce()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self else { return }
-            self.startingCharge = false
-            self.autoSelectPlace(force: true)
-            self.beginCharge()
+        guard data.charge == nil else { return }
+        if data.settings.autoPlace, location.isAuthorized, hasSavedPlaces {
+            if freshLocation() { autoSelectPlace(force: true) }
+            else { pendingPlaceRefine = true; location.requestOnce() }
         }
+        beginCharge()
+    }
+
+    private var pendingPlaceRefine = false
+
+    /// Lieu précisé en cours de charge : mise à jour du lieu, de la puissance et de la fin de charge prévue.
+    private func refineChargePlace(_ kind: PlaceKind) {
+        pendingPlaceRefine = false
+        guard var c = data.charge, c.place != kind.label else { return }
+        selectPlace(kind, manual: false)
+        let kw = plugKW
+        let cp = chargeParams(kw: kw)
+        c.place = kind.label; c.powerKW = kw; c.efficiency = cp.efficiency; c.kCharge = cp.kCharge
+        data.charge = c
+        scheduleChargeDone(from: socNow() ?? c.soc0, kw: kw)
+        syncLiveActivity()
     }
 
     private func beginCharge() {
@@ -596,9 +611,12 @@ final class AppStore: ObservableObject {
         guard trip == nil else { return }
         let s = socNow() ?? 0
         trip = TripState(start: Date(), socStart: s, socEst: s)
-        location.start()
         hapticOK += 1
-        syncDriveActivity(force: true)
+        // L'interface se met à jour d'abord ; le GPS et l'activité en direct démarrent juste après.
+        DispatchQueue.main.async { [weak self] in
+            self?.location.start()
+            self?.syncDriveActivity(force: true)
+        }
     }
 
     /// Activité en direct du trajet : autonomie selon la vitesse (verrouillage, Dynamic Island, CarPlay).
@@ -778,7 +796,11 @@ final class AppStore: ObservableObject {
     /// Choisit automatiquement le lieu de charge d'après la position (hors charge en cours).
     /// Sans `force`, ne change que lorsque la zone détectée change, pour respecter un choix manuel.
     func autoSelectPlace(force: Bool = false) {
-        guard data.settings.autoPlace, data.charge == nil, freshLocation(), let l = location.lastLocation,
+        if data.charge != nil {
+            if pendingPlaceRefine, freshLocation(), let l = location.lastLocation, let kind = detectPlace(at: l) { refineChargePlace(kind) }
+            return
+        }
+        guard data.settings.autoPlace, freshLocation(), let l = location.lastLocation,
               let kind = detectPlace(at: l) else { return }
         defer { lastDetected = kind }
         if !force && kind == lastDetected { return }

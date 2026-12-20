@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 
 // MARK: - Thème noir profond (OLED)
@@ -607,7 +608,10 @@ struct ActionPill: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()   // retour immédiat, avant tout traitement
+            action()
+        } label: {
             Label(title, systemImage: icon)
                 .font((compact ? Font.footnote : Font.subheadline).weight(.semibold))
                 .lineLimit(1)
@@ -616,7 +620,7 @@ struct ActionPill: View {
                 .foregroundStyle(tint)
                 .glassCapsule(tint: tint, interactive: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressScaleStyle())
         .fixedSize()
     }
 }
@@ -692,4 +696,15 @@ private struct ChartReveal: ViewModifier {
 
 extension View {
     func chartReveal(_ axis: RevealAxis = .horizontal) -> some View { modifier(ChartReveal(axis: axis)) }
+}
+
+
+/// Retour visuel instantané à l'appui : léger rétrécissement et assombrissement, sans attendre l'action.
+struct PressScaleStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
 }

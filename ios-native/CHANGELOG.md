@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.55.1 (build 86)
+- Brancher / Démarrer / Corriger réagissent instantanément : retour haptique et effet d'appui dès le toucher, plus d'attente du GPS au branchement (le lieu est précisé après coup, avec mise à jour de la puissance et de la fin de charge), GPS et activité en direct lancés juste après l'affichage du trajet.
+- Sauvegarde différée de 0,3 s et courbe d'autonomie recalculée seulement quand les relevés changent : moins de travail au moment du toucher, y compris pour « Enregistrer le relevé ».
+
 ## 1.55.0 (build 85)
 - Graphiques animés : les courbes se dévoilent de gauche à droite et les barres montent du bas vers le haut, à l'affichage et quand on change de graphique (Conso, Économies, Prévision, Trajets, Prix du litre, Analyse de conduite, Itinéraires, Fiabilité). Désactivé avec « Réduire les animations ».
 
