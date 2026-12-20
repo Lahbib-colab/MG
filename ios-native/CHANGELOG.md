@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.56.1 (build 88)
+- Pneus : la scène utilise maintenant tes vraies photos du pneu 235/50 R18 sur la jante MG, détourées. Trois vues au choix : Profil (la roue tourne, ralentit, se relance au toucher), Bande (bande de roulement avec la profondeur mesurée) et 3/4 (balancement léger, glisse pour la faire pivoter).
+
 ## 1.56.0 (build 87)
 - Pneus : scène immersive. Touche une roue (AVG, AVD, ARG, ARD) : une petite scène animée apparaît avec le pneu dessiné autour de la vraie jante de ta voiture (sculptures, dimension sur le flanc), qui tourne puis ralentit. Anneau d'usure, jauge de pression avec repère de la pression visée et barre de profondeur de gomme avec le témoin à 1,6 mm. Touche la roue pour la relancer.
 

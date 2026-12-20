@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Petite scène animée d'un pneu : jante réelle de la voiture, pneu dessiné autour (sculptures, flanc avec la dimension),
-/// anneau d'usure, jauge de pression et profondeur de gomme. La roue tourne, ralentit, et repart d'un toucher.
+/// Petite scène animée d'un pneu (photos du pneu 235/50 R18 sur la jante MG) : profil tournant, bande de roulement,
+/// vue 3/4 orientable, avec anneau d'usure, jauge de pression et profondeur de gomme.
 struct TyreScene: View {
     let pos: TyrePos
     let tyre: Tyre
@@ -13,6 +13,10 @@ struct TyreScene: View {
     @State private var angle: Double = 0
     @State private var vel: Double = 1100            // °/s : lancement, puis ralentit jusqu'au tour lent
     @State private var appeared = false
+    @State private var view: TyreView = .side
+    @State private var tilt: Double = 0
+    @State private var sway: Double = 0
+    @State private var t0 = Date()
     private let idle = 16.0
     private let tick = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
 
@@ -23,6 +27,7 @@ struct TyreScene: View {
     var body: some View {
         VStack(spacing: 12) {
             header
+            viewPicker
             HStack(alignment: .center, spacing: 6) {
                 pressureGauge.frame(maxWidth: .infinity)
                 wheelView
@@ -31,7 +36,7 @@ struct TyreScene: View {
                     .scaleEffect(appeared ? 1 : 0.55)
                     .blur(radius: appeared ? 0 : 10)
                     .opacity(appeared ? 1 : 0)
-                    .onTapGesture { spinBurst() }
+                    .onTapGesture { if view == .side { spinBurst() } }
                 depthBar.frame(maxWidth: .infinity)
             }
             footer
@@ -74,14 +79,14 @@ struct TyreScene: View {
             if let d = TyreDOT(tyre.dot) {
                 Text(d.summary).font(.caption).foregroundStyle(.secondary)
             }
-            Text("Touche la roue pour la relancer").font(.caption2).foregroundStyle(.tertiary)
+            Text(view == .side ? "Touche la roue pour la relancer" : "Glisse pour faire pivoter")
+                .font(.caption2).foregroundStyle(.tertiary)
         }
     }
 
-    /// Pneu + jante tournants.
+    /// Pneu réel (photos) : profil tournant, bande de roulement ou vue 3/4 orientable.
     private var wheelView: some View {
         let d: CGFloat = 176
-        let rimD = d * 0.745
         let depthFrac = min(1, max(0, (tyre.depth ?? 0) / 8))
         return ZStack {
             // anneau d'usure (fixe)
@@ -92,30 +97,72 @@ struct TyreScene: View {
                 .rotationEffect(.degrees(-90))
                 .frame(width: d + 10, height: d + 10)
                 .shadow(color: level.color.opacity(0.6), radius: 6)
-            // pneu (tourne)
-            ZStack {
-                Circle().fill(RadialGradient(colors: [Color(white: 0.16), Color(white: 0.05)], center: .center, startRadius: rimD / 2, endRadius: d / 2))
-                Circle().strokeBorder(Color.white.opacity(0.13),
-                                      style: StrokeStyle(lineWidth: d * 0.055, dash: [d * 0.04, d * 0.03]))
-                Circle().strokeBorder(Color.white.opacity(0.07), lineWidth: 1).padding(d * 0.07)
-                Circle().strokeBorder(Color.white.opacity(0.05), lineWidth: 1).padding(d * 0.115)
-                ArcText(text: tyre.size.isEmpty ? "MG EHS" : tyre.size.uppercased(), radius: d * 0.5 - d * 0.115)
-                    .foregroundStyle(Color.white.opacity(0.55))
+            Group {
+                switch view {
+                case .side:
+                    Image("TyreSide").resizable().scaledToFit()
+                        .frame(width: d, height: d)
+                        .scaleEffect(x: isRight ? -1 : 1, y: 1)
+                        .rotationEffect(.degrees(angle))
+                        .blur(radius: min(3.5, max(0, (abs(vel) - 300) / 260)))
+                case .tread:
+                    Image("TyreTread").resizable().scaledToFit()
+                        .frame(height: d)
+                        .rotation3DEffect(.degrees(tilt * 0.5), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
+                        .overlay(alignment: .center) { treadMarks }
+                case .quarter:
+                    Image("TyreQuarter").resizable().scaledToFit()
+                        .frame(height: d)
+                        .scaleEffect(x: isRight ? -1 : 1, y: 1)
+                        .rotation3DEffect(.degrees(tilt + sway), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
+                }
             }
-            .frame(width: d, height: d)
-            .rotationEffect(.degrees(angle))
-            // jante réelle (tourne, flou de mouvement à grande vitesse)
-            Image(isFront ? "CarWheelF" : "CarWheelR")
-                .resizable()
-                .scaleEffect(x: isRight ? -1 : 1, y: 1)
-                .frame(width: rimD, height: rimD)
-                .rotationEffect(.degrees(angle))
-                .blur(radius: min(3.5, max(0, (abs(vel) - 300) / 260)))
+            .id(view)
+            .transition(.blurFade)
             // reflet fixe
-            Circle().fill(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .topLeading, endPoint: .center))
+            Circle().fill(LinearGradient(colors: [.white.opacity(0.10), .clear], startPoint: .topLeading, endPoint: .center))
                 .frame(width: d, height: d).allowsHitTesting(false)
+                .opacity(view == .side ? 1 : 0)
         }
         .shadow(color: .black.opacity(0.45), radius: 14, y: 10)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 4)
+            .onChanged { v in if view != .side { tilt = max(-40, min(40, Double(v.translation.width) * 0.4)) } }
+            .onEnded { _ in withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { tilt = 0 } })
+        .animation(.smooth(duration: 0.45), value: view)
+    }
+
+    /// Repères posés sur la bande de roulement : sillons principaux et niveau d'usure.
+    private var treadMarks: some View {
+        let mm = tyre.depth
+        return VStack {
+            Spacer()
+            if let mm {
+                Text(f1(mm) + " mm")
+                    .font(.caption2.weight(.bold)).monospacedDigit()
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(level.color.opacity(0.85), in: Capsule())
+                    .foregroundStyle(.black)
+                    .padding(.bottom, 10)
+            }
+        }
+    }
+
+    private var viewPicker: some View {
+        HStack(spacing: 6) {
+            ForEach(TyreView.allCases) { v in
+                Button {
+                    UISelectionFeedbackGenerator().selectionChanged()
+                    withAnimation(.smooth(duration: 0.45)) { view = v; tilt = 0 }
+                } label: {
+                    Text(v.label).font(.caption.weight(.semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(Capsule().fill(view == v ? Color.primary.opacity(0.18) : Color.primary.opacity(0.06)))
+                        .foregroundStyle(view == v ? Color.primary : Color.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     /// Pression : arc 270° avec repère de la pression visée.
@@ -176,6 +223,7 @@ struct TyreScene: View {
         guard !reduce else { return }
         vel += (idle - vel) * (1 - exp(-dt * 1.5))      // ralentit en douceur jusqu'au tour lent
         angle += vel * dt
+        sway = sin(Date().timeIntervalSince(t0) * 1.1) * 7        // léger balancement de la vue 3/4
         if angle > 3600 { angle = angle.truncatingRemainder(dividingBy: 360) }
     }
 
@@ -185,21 +233,8 @@ struct TyreScene: View {
     }
 }
 
-/// Texte courbé le long du haut d'un cercle (flanc du pneu).
-private struct ArcText: View {
-    let text: String
-    let radius: CGFloat
-    var body: some View {
-        let chars = Array(text)
-        let step = 7.0                                  // degrés par lettre
-        let total = step * Double(chars.count - 1)
-        ZStack {
-            ForEach(Array(chars.enumerated()), id: \.offset) { i, ch in
-                Text(String(ch))
-                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                    .offset(y: -radius)
-                    .rotationEffect(.degrees(-total / 2 + step * Double(i)))
-            }
-        }
-    }
+enum TyreView: String, CaseIterable, Identifiable {
+    case side, tread, quarter
+    var id: String { rawValue }
+    var label: String { switch self { case .side: return "Profil"; case .tread: return "Bande"; case .quarter: return "3/4" } }
 }
