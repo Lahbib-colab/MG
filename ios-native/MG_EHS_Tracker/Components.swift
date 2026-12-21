@@ -708,3 +708,56 @@ struct PressScaleStyle: ButtonStyle {
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
+
+
+/// Emblème « algorithme intelligent » : logo de verre sur un disque dégradé qui tourne en changeant de couleur,
+/// avec un reflet qui balaie le logo et un halo qui respire. Fixe si « Réduire les animations » est activé.
+struct AlgoLogo: View {
+    var size: CGFloat = 48
+    @Environment(\.accessibilityReduceMotion) private var reduce
+
+    var body: some View {
+        if reduce {
+            content(t: 0)
+        } else {
+            TimelineView(.animation) { ctx in
+                content(t: ctx.date.timeIntervalSinceReferenceDate)
+            }
+        }
+    }
+
+    private func content(t: Double) -> some View {
+        let spin = (t * 40).truncatingRemainder(dividingBy: 360)             // rotation du dégradé
+        let breath = 0.5 + 0.5 * sin(t * 1.8)                                // halo qui respire
+        let sweep = CGFloat((t * 0.55).truncatingRemainder(dividingBy: 1.8)) // reflet : 1 passage toutes les ~3 s
+        let colors: [Color] = [.purple, .blue, .cyan, .green, .cyan, .blue, .purple]
+        let logo = Image("AlgoLogo").resizable().scaledToFit().frame(width: size * 0.86, height: size * 0.86)
+        return ZStack {
+            Circle()
+                .fill(AngularGradient(colors: colors, center: .center, angle: .degrees(spin)))
+                .frame(width: size, height: size)
+                .blur(radius: size * 0.26)
+                .opacity(0.45 + 0.35 * breath)
+                .scaleEffect(1.12 + 0.08 * breath)
+            Circle()
+                .fill(AngularGradient(colors: colors, center: .center, angle: .degrees(spin)))
+                .frame(width: size, height: size)
+                .overlay(Circle().fill(RadialGradient(colors: [.clear, .black.opacity(0.28)], center: .center, startRadius: size * 0.2, endRadius: size * 0.6)))
+                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
+            logo
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+            // reflet qui balaie le logo
+            logo
+                .colorInvert().opacity(0)
+                .overlay(
+                    LinearGradient(colors: [.clear, .white.opacity(0.95), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: size * 0.45)
+                        .offset(x: (sweep - 0.5) * size * 1.6)
+                        .blendMode(.plusLighter)
+                        .mask(logo)
+                )
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}

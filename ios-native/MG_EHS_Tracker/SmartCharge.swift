@@ -39,11 +39,7 @@ struct SmartChargeCard: View {
 
     private func header(conf: (level: Int, label: String, color: Color)) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.headline).foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(LinearGradient(colors: [.purple, .blue, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
-                .shadow(color: .blue.opacity(0.45), radius: 8, y: 2)
+            AlgoLogo(size: 48)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Algorithme intelligent").font(.headline)
                 Text("Apprend la vitesse de charge de ta prise").font(.caption).foregroundStyle(.secondary)

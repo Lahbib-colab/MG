@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.57.0 (build 90)
+- Carte « Algorithme intelligent » : le logo en verre remplace l'étincelle. Il est posé sur un disque dégradé violet, bleu, cyan et vert qui tourne lentement, avec un halo qui respire et un reflet qui balaie le logo toutes les trois secondes.
+
 ## 1.56.2 (build 89)
 - Pneus : la roue en rotation n'est plus déformée par l'ombre. Image du pneu redétourée en disque parfait, et ombre fixe et circulaire placée derrière (elle ne tourne plus avec la roue).
 
