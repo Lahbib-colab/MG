@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.63.0 (build 101)
+- Assistant plus intelligent : il ne reçoit plus un résumé figé, il appelle lui-même 13 outils qui lisent les vraies données de la voiture (batterie, carburant, autonomie, entretien, trajets sur N jours, consommation, coûts, pneus, alertes…). Il peut en enchaîner plusieurs pour comparer ou conseiller, et ne doit plus inventer de chiffre.
+- Pendant la réflexion, l'écran indique ce qu'il consulte (« Consulte la batterie… », « Relit tes trajets… »).
+- Conversations plus longues : les données ne remplissent plus la mémoire du modèle. Siri profite des mêmes outils.
+
 ## 1.62.0 (build 100)
 - Assistant : vraie conversation premium. Bulles aux couleurs d'accent, réponse qui s'écrit en direct, points de réflexion animés, mémoire de la conversation (« et pour le mois dernier ? »), suggestions de relance, copier et lire à voix haute sur chaque réponse, bouton stop, nouvelle conversation, option « Réponses à voix haute ».
 - Siri : « Pose une question avec MG EHS » (ou « Assistant MG EHS ») : Siri demande ta question et l'assistant répond à voix haute en quelques phrases. Le temps de charge reste demandable avec « Donne-moi le temps de charge avec MG EHS ».

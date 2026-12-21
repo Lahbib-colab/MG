@@ -20,6 +20,7 @@ final class AssistantModel: ObservableObject {
     @Published var status: Status = .checking
     @Published var messages: [ChatMessage] = []
     @Published var busy = false
+    @Published var activity: String? = nil       // « Consulte la batterie… » pendant qu'un outil tourne
     @Published var speakReplies: Bool { didSet { UserDefaults.standard.set(speakReplies, forKey: "assistant.speak") } }
     private var sessionBox: Any? = nil           // LanguageModelSession (iOS 26+)
     private var task: Task<Void, Never>? = nil
@@ -29,9 +30,36 @@ final class AssistantModel: ObservableObject {
     static let instructions = """
     Tu es l'assistant de l'application MG EHS Tracker, pour un MG EHS hybride rechargeable en France. \
     Réponds en français, de façon claire, concrète et courte (6 phrases maximum), sans titres ni listes à puces. \
-    Appuie-toi uniquement sur les données fournies. Si une donnée manque, dis-le sans l'inventer. \
+    Tu disposes d'outils qui lisent les vraies données de la voiture : appelle-les AVANT de répondre à toute question \
+    sur la batterie, le carburant, l'autonomie, l'entretien, les trajets, la consommation, les coûts ou les pneus. \
+    N'invente jamais un chiffre ; si un outil indique qu'une donnée manque, dis-le. \
+    Pour une comparaison ou un conseil, appelle plusieurs outils puis raisonne sur les chiffres obtenus. \
     Pour la sécurité (pneus, freins), recommande de voir un professionnel en cas de doute.
     """
+
+    /// Libellé affiché pendant qu'un outil est consulté.
+    static func activityLabel(_ tool: String) -> String {
+        switch tool {
+        case "batterie": return "Consulte la batterie…"
+        case "carburant": return "Consulte le carburant…"
+        case "autonomie": return "Calcule l'autonomie…"
+        case "entretien": return "Vérifie l'entretien…"
+        case "temps_de_charge": return "Calcule le temps de charge…"
+        case "alertes": return "Cherche les alertes…"
+        case "consommation", "cout_aux_100": return "Analyse la consommation…"
+        case "dernier_trajet", "trajets", "semaine": return "Relit tes trajets…"
+        case "kilometrage": return "Lit le compteur…"
+        case "pneus": return "Inspecte les pneus…"
+        default: return "Consulte les données…"
+        }
+    }
+
+    #if canImport(FoundationModels)
+    @available(iOS 26.0, *)
+    static func makeSession(onUse: @escaping @Sendable (String) -> Void, extra: String = "") -> LanguageModelSession {
+        LanguageModelSession(tools: CarTool.all(onUse: onUse), instructions: instructions + extra)
+    }
+    #endif
 
     /// nil si le modèle est disponible, sinon le message à afficher.
     static func unavailableMessage() -> String? {
@@ -82,16 +110,19 @@ final class AssistantModel: ObservableObject {
     }
 
     private func run(_ question: String, context: String) async {
-        defer { busy = false }
+        defer { busy = false; activity = nil }
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
-            let prompt = question + "\n\nDonnées à jour de la voiture :\n" + context
+            let prompt = context + "\n\n" + question
             for attempt in 0..<2 {
                 do {
-                    let session = (sessionBox as? LanguageModelSession) ?? LanguageModelSession(instructions: Self.instructions)
+                    let session = (sessionBox as? LanguageModelSession) ?? Self.makeSession(onUse: { [weak self] n in
+                        Task { @MainActor in self?.activity = Self.activityLabel(n) }
+                    })
                     sessionBox = session
                     for try await partial in session.streamResponse(to: prompt) {
                         if Task.isCancelled { return }
+                        activity = nil
                         setLast(partial.content)
                     }
                     if speakReplies, let t = messages.last?.text, !t.isEmpty { VoiceReader.shared.speak(t) }
@@ -114,8 +145,8 @@ final class AssistantModel: ObservableObject {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
             do {
-                let s = LanguageModelSession(instructions: instructions + " Pour une réponse vocale, 3 phrases maximum.")
-                let r = try await s.respond(to: question + "\n\nDonnées à jour de la voiture :\n" + context)
+                let s = makeSession(onUse: { _ in }, extra: " Pour une réponse vocale, 3 phrases maximum.")
+                let r = try await s.respond(to: context + "\n\n" + question)
                 return r.content
             } catch { return "Je n'ai pas pu répondre. Réessaie ou reformule." }
         }
@@ -124,7 +155,76 @@ final class AssistantModel: ObservableObject {
     }
 }
 
+#if canImport(FoundationModels)
+/// Outils que le modèle appelle lui-même pour lire les vraies données (aucune donnée n'est collée d'avance dans la requête).
+@available(iOS 26.0, *)
+struct CarTool: Tool {
+    @Generable struct Arguments {
+        @Guide(description: "Période en jours (7 par défaut, 90 au maximum) ; ignoré par les outils sans période")
+        var jours: Int?
+    }
+    let name: String
+    let description: String
+    let run: @Sendable (Int?) async -> String
+    let onUse: @Sendable (String) -> Void
+
+    func call(arguments: Arguments) async throws -> String {
+        onUse(name)
+        return await run(arguments.jours)
+    }
+
+    static func all(onUse: @escaping @Sendable (String) -> Void) -> [CarTool] {
+        func tool(_ n: String, _ d: String, _ f: @escaping @MainActor @Sendable (AppStore, Int?) -> String) -> CarTool {
+            CarTool(name: n, description: d, run: { days in await MainActor.run { f(AppStore.shared, days) } }, onUse: onUse)
+        }
+        var l: [CarTool] = [
+            tool("batterie", "Niveau de la batterie en pour cent, autonomie électrique, état de charge.") { s, _ in s.batteryText },
+            tool("trajets", "Liste des trajets récents avec kilomètres et vitesse moyenne sur une période en jours.") { s, d in s.tripsText(days: d ?? 7) },
+        ]
+        let topics: [(InfoTopic, String, String)] = [
+            (.carburant, "carburant", "Litres restants et autonomie carburant."),
+            (.autonomie, "autonomie", "Autonomie électrique, carburant et totale."),
+            (.entretien, "entretien", "Prochain entretien à faire et son échéance."),
+            (.tempsDeCharge, "temps_de_charge", "Temps de charge restant ou nécessaire jusqu'à 100 %."),
+            (.alertes, "alertes", "Alertes en cours sur la voiture."),
+            (.consommation, "consommation", "Consommation moyenne de carburant en L/100 km."),
+            (.cout, "cout_aux_100", "Coût moyen aux 100 km en euros."),
+            (.dernierTrajet, "dernier_trajet", "Détails du dernier trajet."),
+            (.semaine, "semaine", "Bilan des 7 derniers jours."),
+            (.kilometrage, "kilometrage", "Kilométrage du compteur."),
+            (.pneus, "pneus", "État, usure et pression des pneus."),
+        ]
+        for (t, n, d) in topics { l.append(tool(n, d) { s, _ in s.voiceAnswer(t) }) }
+        return l
+    }
+}
+#endif
+
 extension AppStore {
+    /// Repères donnés au modèle à chaque question ; le reste est lu à la demande par les outils.
+    var assistantHeader: String {
+        "Aujourd'hui : " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
+    }
+
+    var batteryText: String {
+        guard let soc = socNow() else { return "Aucun relevé de batterie." }
+        var t = "Batterie à \(Int(soc.rounded())) %"
+        if let e = electricKm() { t += ", autonomie électrique environ \(Int(e.rounded())) km" }
+        t += data.charge != nil ? ", la voiture est en charge." : ", la voiture n'est pas en charge."
+        return t
+    }
+
+    func tripsText(days: Int) -> String {
+        let d = min(max(days, 1), 90)
+        let ts = data.trips.filter { Date().timeIntervalSince($0.end) < Double(d) * 86400 }.sorted { $0.end > $1.end }
+        guard !ts.isEmpty else { return "Aucun trajet sur les \(d) derniers jours." }
+        var l = ["\(ts.count) trajet(s), \(f0(ts.map(\.km).reduce(0, +))) km sur \(d) jours."]
+        for t in ts.prefix(12) {
+            l.append("\(t.end.formatted(date: .abbreviated, time: .omitted)) : \(f1(t.km)) km, vitesse moyenne \(f0(t.avgKmh)) km/h")
+        }
+        return l.joined(separator: "\n")
+    }
+
     /// Résumé factuel de la voiture, transmis au modèle local.
     var assistantContext: String {
         var l: [String] = []
@@ -157,7 +257,7 @@ struct AskAssistantIntent: AppIntent {
     @Parameter(title: "Question", requestValueDialog: "Que veux-tu savoir sur ta voiture ?") var question: String
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let a = await AssistantModel.oneShot(question, context: AppStore.shared.assistantContext)
+        let a = await AssistantModel.oneShot(question, context: AppStore.shared.assistantHeader)
         return .result(dialog: IntentDialog(stringLiteral: a))
     }
 }
@@ -307,7 +407,15 @@ struct AssistantView: View {
                     .background(Circle().fill(Color.accentColor.opacity(0.14)))
                     .overlay(Circle().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 0.8))
                 VStack(alignment: .leading, spacing: 8) {
-                    if m.text.isEmpty { TypingDots() }
+                    if m.text.isEmpty {
+                        HStack(spacing: 10) {
+                            TypingDots()
+                            if let a = model.activity {
+                                Text(a).font(.footnote).foregroundStyle(.secondary).transition(.blurFade)
+                            }
+                        }
+                        .animation(.smooth, value: model.activity)
+                    }
                     else {
                         Text(m.text).font(.body).foregroundStyle(m.failed ? Color.orange : Color.primary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -381,7 +489,7 @@ struct AssistantView: View {
         guard !q.isEmpty, !model.busy else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         text = ""
-        model.send(q, context: store.assistantContext)
+        model.send(q, context: store.assistantHeader)
     }
 }
 
