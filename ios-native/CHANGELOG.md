@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.59.0 (build 93)
+- Logo algorithme : la couleur est maintenant portée par le logo lui-même (dégradé qui tourne, reflets du verre conservés, lueur qui change de teinte) sur un disque sombre avec anneau coloré, plus de fond coloré derrière.
+- Point vocal : bouton « Écouter le point » (Plus › Assistant) qui lit à voix haute batterie, carburant, autonomie, entretien, alertes et trajets de la semaine ; bouton « Lire à voix haute » sur les réponses de l'assistant.
+- Siri : « Fais le point avec MG EHS » lit le même point complet. La phrase « Autonomie avec MG EHS » lance maintenant ce point (Apple limite à 10 raccourcis ; l'action Autonomie reste dans l'app Raccourcis).
+
 ## 1.58.1 (build 92)
 - Nouveau logo MG en verre, sans fond, sur la carte « Algorithme intelligent », l'Assistant Apple Intelligence et l'écran Nouveautés, avec l'animation de couleur conservée.
 
