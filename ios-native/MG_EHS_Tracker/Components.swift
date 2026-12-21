@@ -710,16 +710,16 @@ struct PressScaleStyle: ButtonStyle {
 }
 
 
-/// Emblème « algorithme intelligent » : logo de verre sur un disque dégradé qui tourne en changeant de couleur,
-/// avec un reflet qui balaie le logo et un halo qui respire. Fixe si « Réduire les animations » est activé.
+/// Emblème « algorithme intelligent » : badge MG en verre dont les lettres s'illuminent aux couleurs d'accent du thème.
+/// Une énergie balaie les lettres, l'éclair bat comme un cœur, un éclat fait le tour du cadre, un halo respire derrière.
+/// Fixe si « Réduire les animations » est activé.
 struct AlgoLogo: View {
     var size: CGFloat = 48
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if reduce {
-            content(t: 0)
+            content(t: 0.9)
         } else {
             TimelineView(.animation) { ctx in
                 content(t: ctx.date.timeIntervalSinceReferenceDate)
@@ -728,33 +728,55 @@ struct AlgoLogo: View {
     }
 
     private func content(t: Double) -> some View {
-        let breath = 0.5 + 0.5 * sin(t * 2.2)                                // pulsation du halo
-        let sweep = CGFloat((t * 0.55).truncatingRemainder(dividingBy: 1.8)) // reflet : 1 passage toutes les ~3 s
-        let electric = Color(red: 0.05, green: 0.45, blue: 1.0)              // bleu électrique
-        let ink: Color = scheme == .dark ? .white : .black                   // logo blanc en sombre, noir en clair
-        let logo = Image("AlgoLogo").renderingMode(.template).resizable().scaledToFit()
-            .frame(width: size * 0.9, height: size * 0.9)
+        let accent = Color.accentColor
+        let breath = 0.5 + 0.5 * sin(t * 1.9)                                         // respiration générale
+        let beat = pow(max(0, sin(t * 2.6)), 6)                                       // battement de l'éclair
+        let flow = CGFloat((t * 0.42).truncatingRemainder(dividingBy: 1.6))           // énergie : 1 passage ~ toutes les 3,8 s
+        let orbit = (t * 70).truncatingRemainder(dividingBy: 360)                     // éclat qui tourne sur le cadre
+        let L = size * 0.92
+        func layer(_ name: String) -> some View { Image(name).resizable().scaledToFit().frame(width: L, height: L) }
         return ZStack {
-            // halo bleu électrique qui pulse, sans disque
-            Circle()
-                .fill(electric)
-                .frame(width: size * 0.9, height: size * 0.9)
+            // halo aux couleurs d'accent
+            Circle().fill(accent)
+                .frame(width: size * 0.8, height: size * 0.8)
                 .blur(radius: size * 0.3)
-                .opacity(0.35 + 0.45 * breath)
-                .scaleEffect(1.0 + 0.25 * breath)
-            Circle()
-                .fill(Color(red: 0.3, green: 0.7, blue: 1.0))
-                .frame(width: size * 0.5, height: size * 0.5)
-                .blur(radius: size * 0.18)
-                .opacity(0.15 + 0.25 * breath)
-            logo
-                .foregroundStyle(ink)
-                .shadow(color: electric.opacity(0.35 + 0.4 * breath), radius: size * 0.07)
-            // reflet bleu qui balaie le logo
-            LinearGradient(colors: [.clear, electric.opacity(0.9), .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: size * 0.4, height: size)
-                .offset(x: (sweep - 0.5) * size * 1.6)
-                .mask(logo)
+                .opacity(0.28 + 0.40 * breath)
+                .scaleEffect(1.0 + 0.22 * breath)
+            ZStack {
+                layer("AlgoLogo")
+                // lueur douce qui respire dans les lettres
+                accent.opacity(0.10 + 0.20 * breath)
+                    .frame(width: L, height: L)
+                    .mask(layer("AlgoLetters"))
+                    .blendMode(.overlay)
+                // énergie qui monte en diagonale à travers les lettres
+                LinearGradient(colors: [.clear, accent.opacity(0.85), .white.opacity(0.65), accent.opacity(0.85), .clear],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: L * 0.34, height: L * 1.5)
+                    .rotationEffect(.degrees(24))
+                    .offset(x: (flow - 0.8) * L * 1.7)
+                    .frame(width: L, height: L)
+                    .mask(layer("AlgoLetters"))
+                    .blendMode(.plusLighter)
+                // éclat qui court autour du cadre
+                AngularGradient(colors: [.clear, .clear, accent.opacity(0.95), .white.opacity(0.9), accent.opacity(0.95), .clear, .clear],
+                                center: .center, angle: .degrees(orbit))
+                    .frame(width: L, height: L)
+                    .mask(layer("AlgoFrame"))
+                    .blendMode(.plusLighter)
+                // éclair : cœur d'accent + lueur qui bat
+                accent.frame(width: L, height: L)
+                    .mask(layer("AlgoBolt"))
+                    .opacity(0.35 + 0.55 * beat + 0.10 * breath)
+                    .blendMode(.plusLighter)
+                accent.frame(width: L, height: L)
+                    .mask(layer("AlgoBolt"))
+                    .blur(radius: size * 0.05)
+                    .opacity(0.25 + 0.6 * beat)
+                    .blendMode(.plusLighter)
+            }
+            .compositingGroup()
+            .shadow(color: accent.opacity(0.25 + 0.30 * breath), radius: size * 0.08)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
