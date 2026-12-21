@@ -50,6 +50,7 @@
 		A9C14FF709A96345B1FC057E /* TyreScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B469151039473F1148737EEB /* TyreScene.swift */; };
 		76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */; };
 		CF0DDD7EA1ECBDC278E269E9 /* VehicleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5C95110FB57C3C7F981303 /* VehicleView.swift */; };
+		B45B7E664ECBB4D054621E4A /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8F7807D3C2B8093D25F2DC4 /* Voice.swift */; };
 		7BF85AB87636EA25CCAE1B54 /* Wallet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0559A2C8848C5C1C729E1B /* Wallet.swift */; };
 		CEAC7CFC680CF953803465B4 /* WalletDocs.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF3782F634BB10164D5475D3 /* WalletDocs.swift */; };
 		52F16DCDBA1D870EF9C2C5FD /* WalletExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6363127BFECA2A9E0CA94C78 /* WalletExtras.swift */; };
@@ -134,6 +135,7 @@
 		B469151039473F1148737EEB /* TyreScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TyreScene.swift; sourceTree = "<group>"; };
 		50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tyres.swift; sourceTree = "<group>"; };
 		AA5C95110FB57C3C7F981303 /* VehicleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleView.swift; sourceTree = "<group>"; };
+		E8F7807D3C2B8093D25F2DC4 /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
 		FF0559A2C8848C5C1C729E1B /* Wallet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wallet.swift; sourceTree = "<group>"; };
 		EF3782F634BB10164D5475D3 /* WalletDocs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletDocs.swift; sourceTree = "<group>"; };
 		6363127BFECA2A9E0CA94C78 /* WalletExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletExtras.swift; sourceTree = "<group>"; };
@@ -224,6 +226,7 @@
 				B469151039473F1148737EEB /* TyreScene.swift */,
 				50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */,
 				AA5C95110FB57C3C7F981303 /* VehicleView.swift */,
+				E8F7807D3C2B8093D25F2DC4 /* Voice.swift */,
 				FF0559A2C8848C5C1C729E1B /* Wallet.swift */,
 				EF3782F634BB10164D5475D3 /* WalletDocs.swift */,
 				6363127BFECA2A9E0CA94C78 /* WalletExtras.swift */,
@@ -391,6 +394,7 @@
 				A9C14FF709A96345B1FC057E /* TyreScene.swift in Sources */,
 				76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */,
 				CF0DDD7EA1ECBDC278E269E9 /* VehicleView.swift in Sources */,
+				B45B7E664ECBB4D054621E4A /* Voice.swift in Sources */,
 				7BF85AB87636EA25CCAE1B54 /* Wallet.swift in Sources */,
 				CEAC7CFC680CF953803465B4 /* WalletDocs.swift in Sources */,
 				52F16DCDBA1D870EF9C2C5FD /* WalletExtras.swift in Sources */,
@@ -462,7 +466,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 92;
+				CURRENT_PROJECT_VERSION = 93;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -474,7 +478,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 1.58.1;
+				MARKETING_VERSION = 1.59.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -488,7 +492,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 92;
+				CURRENT_PROJECT_VERSION = 93;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -500,7 +504,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 1.58.1;
+				MARKETING_VERSION = 1.59.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -513,7 +517,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 92;
+				CURRENT_PROJECT_VERSION = 93;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -522,7 +526,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.58.1;
+				MARKETING_VERSION = 1.59.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -536,7 +540,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 92;
+				CURRENT_PROJECT_VERSION = 93;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -545,7 +549,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.58.1;
+				MARKETING_VERSION = 1.59.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

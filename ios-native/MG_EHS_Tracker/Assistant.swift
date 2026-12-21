@@ -113,6 +113,7 @@ struct AssistantView: View {
         ScrollView {
             VStack(spacing: 16) {
                 header
+                VoiceBriefingCard()
                 switch model.status {
                 case .checking:
                     ProgressView().padding()
@@ -193,6 +194,11 @@ struct AssistantView: View {
                 if !model.shown.isEmpty {
                     Text(model.shown).font(.body).fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                    if !model.busy {
+                        Button { VoiceReader.shared.speak(model.shown) } label: {
+                            Label("Lire à voix haute", systemImage: "speaker.wave.2.fill").font(.footnote.weight(.semibold))
+                        }.buttonStyle(.bordered).tint(.purple)
+                    }
                 }
             }
             .transition(.blurFade)

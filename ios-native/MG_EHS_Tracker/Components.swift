@@ -739,13 +739,22 @@ struct AlgoLogo: View {
                 .blur(radius: size * 0.26)
                 .opacity(0.45 + 0.35 * breath)
                 .scaleEffect(1.12 + 0.08 * breath)
+            // disque de verre sombre : la couleur est portée par le logo lui-même
             Circle()
-                .fill(AngularGradient(colors: colors, center: .center, angle: .degrees(spin)))
+                .fill(RadialGradient(colors: [Color(white: 0.16), Color(white: 0.03)], center: .center, startRadius: 0, endRadius: size * 0.6))
                 .frame(width: size, height: size)
-                .overlay(Circle().fill(RadialGradient(colors: [.clear, .black.opacity(0.28)], center: .center, startRadius: size * 0.2, endRadius: size * 0.6)))
-                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 0.8))
-            logo
-                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                .overlay(Circle().strokeBorder(AngularGradient(colors: colors, center: .center, angle: .degrees(spin)), lineWidth: max(1.2, size * 0.035)))
+            // logo teinté : le dégradé tourne en sens inverse du halo et se mélange au verre (reflets conservés)
+            ZStack {
+                logo
+                AngularGradient(colors: colors, center: .center, angle: .degrees(-spin * 1.3))
+                    .frame(width: size, height: size)
+                    .mask(logo)
+                    .blendMode(.multiply)
+            }
+            .compositingGroup()
+            .saturation(1.5).brightness(0.12)
+            .shadow(color: colors[Int(spin / 60) % colors.count].opacity(0.55), radius: size * 0.08)
             // reflet qui balaie le logo
             logo
                 .colorInvert().opacity(0)

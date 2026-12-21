@@ -45,7 +45,7 @@ struct VehicleView: View {
                                 subtitle: walletSummary) { WalletView() }
                     }
                     group("Assistant et nouveautés") {
-                        MoreRow(icon: "apple.intelligence", tint: .purple, title: "Assistant Apple Intelligence",
+                        MoreRow(icon: "apple.intelligence", tint: .purple, title: "Assistant et point vocal",
                                 subtitle: "Résumé de la semaine, conseils, questions") { AssistantView() }
                         MoreRow(icon: "sparkles", tint: .cyan, title: "Nouveautés",
                                 subtitle: "Version " + WhatsNew.current) { WhatsNewView() }

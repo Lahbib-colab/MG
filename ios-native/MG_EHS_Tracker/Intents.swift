@@ -63,9 +63,9 @@ struct MGShortcuts: AppShortcutsProvider {
         AppShortcut(intent: BatteryLevelIntent(),
                     phrases: ["Niveau de batterie avec \(.applicationName)", "Quel est le niveau de batterie avec \(.applicationName)", "Combien de batterie avec \(.applicationName)"],
                     shortTitle: "Batterie", systemImageName: "battery.75percent")
-        AppShortcut(intent: RangeIntent(),
-                    phrases: ["Autonomie avec \(.applicationName)", "Quelle est mon autonomie avec \(.applicationName)"],
-                    shortTitle: "Autonomie", systemImageName: "gauge.with.dots.needle.67percent")
+        AppShortcut(intent: BriefingIntent(),
+                    phrases: ["Fais le point avec \(.applicationName)", "Donne-moi les infos de la voiture avec \(.applicationName)", "Autonomie avec \(.applicationName)"],
+                    shortTitle: "Faire le point", systemImageName: "speaker.wave.3.fill")
         AppShortcut(intent: FuelLevelSiriIntent(),
                     phrases: ["Niveau de carburant avec \(.applicationName)", "Combien d'essence avec \(.applicationName)"],
                     shortTitle: "Carburant", systemImageName: "fuelpump.fill")
