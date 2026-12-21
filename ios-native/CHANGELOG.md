@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.64.0 (build 102)
+- Assistant : actions par la voix ou le clavier. Il propose (démarrer ou arrêter la charge, démarrer un trajet, se garer, changer de mode) et une carte « Confirmer / Annuler » s'affiche : rien ne s'exécute sans ton accord.
+- Nouveaux calculs : « Puis-je faire 120 km en électrique ? » (carburant nécessaire en hybride), durée, énergie et coût d'une recharge de X % à Y %, comparaison de ta semaine avec la précédente.
+- Habitudes : jours et heures de départ, longueur des trajets, heure et lieu de charge habituels, prix moyen du kWh, à partir de tes trajets et charges enregistrés.
+
 ## 1.63.0 (build 101)
 - Assistant plus intelligent : il ne reçoit plus un résumé figé, il appelle lui-même 13 outils qui lisent les vraies données de la voiture (batterie, carburant, autonomie, entretien, trajets sur N jours, consommation, coûts, pneus, alertes…). Il peut en enchaîner plusieurs pour comparer ou conseiller, et ne doit plus inventer de chiffre.
 - Pendant la réflexion, l'écran indique ce qu'il consulte (« Consulte la batterie… », « Relit tes trajets… »).
