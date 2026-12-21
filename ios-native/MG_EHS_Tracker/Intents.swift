@@ -49,25 +49,25 @@ struct ParkIntent: AppIntent {
 struct MGShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: StartChargeIntent(),
-                    phrases: ["Démarrer la charge avec \(.applicationName)", "Je branche la voiture avec \(.applicationName)"],
+                    phrases: ["Démarrer la charge avec \(.applicationName)", "Je branche la voiture avec \(.applicationName)", "Démarrer la charge dans \(.applicationName)", "Je branche dans \(.applicationName)", "Brancher avec \(.applicationName)"],
                     shortTitle: "Brancher", systemImageName: "powerplug.fill")
         AppShortcut(intent: StopChargeIntent(),
-                    phrases: ["Arrêter la charge avec \(.applicationName)"],
+                    phrases: ["Arrêter la charge avec \(.applicationName)", "Arrêter la charge dans \(.applicationName)", "Je débranche avec \(.applicationName)"],
                     shortTitle: "Débrancher", systemImageName: "stop.fill")
         AppShortcut(intent: StartTripIntent(),
-                    phrases: ["Démarrer un trajet avec \(.applicationName)"],
+                    phrases: ["Démarrer un trajet avec \(.applicationName)", "Démarrer un trajet dans \(.applicationName)", "Je démarre avec \(.applicationName)"],
                     shortTitle: "Démarrer", systemImageName: "location.fill")
         AppShortcut(intent: ParkIntent(),
-                    phrases: ["Je me gare avec \(.applicationName)"],
+                    phrases: ["Je me gare avec \(.applicationName)", "Je me gare dans \(.applicationName)"],
                     shortTitle: "Je me gare", systemImageName: "parkingsign")
         AppShortcut(intent: BatteryLevelIntent(),
-                    phrases: ["Niveau de batterie avec \(.applicationName)", "Quel est le niveau de batterie avec \(.applicationName)", "Combien de batterie avec \(.applicationName)"],
+                    phrases: ["Niveau de batterie avec \(.applicationName)", "Quel est le niveau de batterie avec \(.applicationName)", "Combien de batterie avec \(.applicationName)", "Niveau de batterie dans \(.applicationName)", "Batterie avec \(.applicationName)"],
                     shortTitle: "Batterie", systemImageName: "battery.75percent")
         AppShortcut(intent: BriefingIntent(),
-                    phrases: ["Fais le point avec \(.applicationName)", "Donne-moi les infos de la voiture avec \(.applicationName)", "Autonomie avec \(.applicationName)"],
+                    phrases: ["Fais le point avec \(.applicationName)", "Donne-moi les infos de la voiture avec \(.applicationName)", "Autonomie avec \(.applicationName)", "Fais le point dans \(.applicationName)", "Infos de la voiture avec \(.applicationName)"],
                     shortTitle: "Faire le point", systemImageName: "speaker.wave.3.fill")
         AppShortcut(intent: InfoIntent(),
-                    phrases: ["Donne-moi \(\.$topic) avec \(.applicationName)", "Dis-moi \(\.$topic) avec \(.applicationName)", "Niveau de carburant avec \(.applicationName)", "Combien d'essence avec \(.applicationName)"],
+                    phrases: ["Donne-moi \(\.$topic) avec \(.applicationName)", "Dis-moi \(\.$topic) avec \(.applicationName)", "Donne-moi \(\.$topic) dans \(.applicationName)", "Niveau de carburant avec \(.applicationName)", "Combien d'essence avec \(.applicationName)"],
                     shortTitle: "Demander une info", systemImageName: "text.bubble.fill")
         AppShortcut(intent: MaintenanceSiriIntent(),
                     phrases: ["Prochain entretien avec \(.applicationName)", "Entretien de la voiture avec \(.applicationName)"],

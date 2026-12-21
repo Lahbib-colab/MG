@@ -23,6 +23,23 @@
 	<string>fr</string>
 	<key>CFBundleDisplayName</key>
 	<string>MG EHS</string>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Mon MG</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>MG Tracker</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>MG E H S</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>aime gé eu ache esse</string>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

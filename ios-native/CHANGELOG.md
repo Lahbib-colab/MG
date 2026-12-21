@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.61.1 (build 97)
+- Siri : plus de façons de demander (« … dans MG EHS », « Brancher avec MG EHS », « Je débranche », « Je démarre », « Batterie avec MG EHS »…), noms alternatifs de l'app (« Mon MG », « MG Tracker ») et mise à jour des raccourcis à chaque lancement.
+- Aide Siri dans l'écran Point vocal : bouton vers les réglages Siri de l'app et conseils de dépannage.
+
 ## 1.61.0 (build 96)
 - Logo algorithme et assistant : nouveau badge MG en verre. Animation premium aux couleurs d'accent du thème : lueur qui respire dans les lettres M et G, énergie qui les traverse en diagonale, éclair qui bat, éclat qui court autour du cadre, halo qui pulse.
 

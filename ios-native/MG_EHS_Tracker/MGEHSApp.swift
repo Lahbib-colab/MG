@@ -6,6 +6,8 @@ struct MGEHSApp: App {
     @StateObject private var store = AppStore.shared
     @Environment(\.scenePhase) private var phase
 
+    init() { MGShortcuts.updateAppShortcutParameters() }
+
     var body: some Scene {
         WindowGroup {
             RootTabView()
