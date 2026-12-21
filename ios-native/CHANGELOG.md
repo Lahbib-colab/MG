@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.59.1 (build 94)
+- Logo algorithme : le cercle est supprimé ; il reste un halo bleu électrique qui pulse derrière le logo. Le logo suit le thème : blanc en mode sombre, noir en mode clair, avec un reflet bleu qui le balaie.
+
 ## 1.59.0 (build 93)
 - Logo algorithme : la couleur est maintenant portée par le logo lui-même (dégradé qui tourne, reflets du verre conservés, lueur qui change de teinte) sur un disque sombre avec anneau coloré, plus de fond coloré derrière.
 - Point vocal : bouton « Écouter le point » (Plus › Assistant) qui lit à voix haute batterie, carburant, autonomie, entretien, alertes et trajets de la semaine ; bouton « Lire à voix haute » sur les réponses de l'assistant.
