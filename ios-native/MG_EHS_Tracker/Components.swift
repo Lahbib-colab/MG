@@ -715,6 +715,7 @@ struct PressScaleStyle: ButtonStyle {
 struct AlgoLogo: View {
     var size: CGFloat = 48
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         if reduce {
@@ -727,44 +728,33 @@ struct AlgoLogo: View {
     }
 
     private func content(t: Double) -> some View {
-        let spin = (t * 40).truncatingRemainder(dividingBy: 360)             // rotation du dégradé
-        let breath = 0.5 + 0.5 * sin(t * 1.8)                                // halo qui respire
+        let breath = 0.5 + 0.5 * sin(t * 2.2)                                // pulsation du halo
         let sweep = CGFloat((t * 0.55).truncatingRemainder(dividingBy: 1.8)) // reflet : 1 passage toutes les ~3 s
-        let colors: [Color] = [.purple, .blue, .cyan, .green, .cyan, .blue, .purple]
-        let logo = Image("AlgoLogo").resizable().scaledToFit().frame(width: size * 0.86, height: size * 0.86)
+        let electric = Color(red: 0.05, green: 0.45, blue: 1.0)              // bleu électrique
+        let ink: Color = scheme == .dark ? .white : .black                   // logo blanc en sombre, noir en clair
+        let logo = Image("AlgoLogo").renderingMode(.template).resizable().scaledToFit()
+            .frame(width: size * 0.9, height: size * 0.9)
         return ZStack {
+            // halo bleu électrique qui pulse, sans disque
             Circle()
-                .fill(AngularGradient(colors: colors, center: .center, angle: .degrees(spin)))
-                .frame(width: size, height: size)
-                .blur(radius: size * 0.26)
-                .opacity(0.45 + 0.35 * breath)
-                .scaleEffect(1.12 + 0.08 * breath)
-            // disque de verre sombre : la couleur est portée par le logo lui-même
+                .fill(electric)
+                .frame(width: size * 0.9, height: size * 0.9)
+                .blur(radius: size * 0.3)
+                .opacity(0.35 + 0.45 * breath)
+                .scaleEffect(1.0 + 0.25 * breath)
             Circle()
-                .fill(RadialGradient(colors: [Color(white: 0.16), Color(white: 0.03)], center: .center, startRadius: 0, endRadius: size * 0.6))
-                .frame(width: size, height: size)
-                .overlay(Circle().strokeBorder(AngularGradient(colors: colors, center: .center, angle: .degrees(spin)), lineWidth: max(1.2, size * 0.035)))
-            // logo teinté : le dégradé tourne en sens inverse du halo et se mélange au verre (reflets conservés)
-            ZStack {
-                logo
-                AngularGradient(colors: colors, center: .center, angle: .degrees(-spin * 1.3))
-                    .frame(width: size, height: size)
-                    .mask(logo)
-                    .blendMode(.multiply)
-            }
-            .compositingGroup()
-            .saturation(1.5).brightness(0.12)
-            .shadow(color: colors[Int(spin / 60) % colors.count].opacity(0.55), radius: size * 0.08)
-            // reflet qui balaie le logo
+                .fill(Color(red: 0.3, green: 0.7, blue: 1.0))
+                .frame(width: size * 0.5, height: size * 0.5)
+                .blur(radius: size * 0.18)
+                .opacity(0.15 + 0.25 * breath)
             logo
-                .colorInvert().opacity(0)
-                .overlay(
-                    LinearGradient(colors: [.clear, .white.opacity(0.95), .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: size * 0.45)
-                        .offset(x: (sweep - 0.5) * size * 1.6)
-                        .blendMode(.plusLighter)
-                        .mask(logo)
-                )
+                .foregroundStyle(ink)
+                .shadow(color: electric.opacity(0.35 + 0.4 * breath), radius: size * 0.07)
+            // reflet bleu qui balaie le logo
+            LinearGradient(colors: [.clear, electric.opacity(0.9), .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: size * 0.4, height: size)
+                .offset(x: (sweep - 0.5) * size * 1.6)
+                .mask(logo)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
