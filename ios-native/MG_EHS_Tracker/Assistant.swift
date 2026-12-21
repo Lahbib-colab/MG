@@ -20,6 +20,7 @@ final class AssistantModel: ObservableObject {
     @Published var status: Status = .checking
     @Published var messages: [ChatMessage] = []
     @Published var busy = false
+    @Published var pending: PendingAction? = nil   // action proposée, en attente de confirmation
     @Published var activity: String? = nil       // « Consulte la batterie… » pendant qu'un outil tourne
     @Published var speakReplies: Bool { didSet { UserDefaults.standard.set(speakReplies, forKey: "assistant.speak") } }
     private var sessionBox: Any? = nil           // LanguageModelSession (iOS 26+)
@@ -32,6 +33,7 @@ final class AssistantModel: ObservableObject {
     Réponds en français, de façon claire, concrète et courte (6 phrases maximum), sans titres ni listes à puces. \
     Tu disposes d'outils qui lisent les vraies données de la voiture : appelle-les AVANT de répondre à toute question \
     sur la batterie, le carburant, l'autonomie, l'entretien, les trajets, la consommation, les coûts ou les pneus. \
+    Pour une action (charge, trajet, stationnement, mode), appelle l'outil proposer_action puis invite l'utilisateur à confirmer : tu n'exécutes jamais rien toi-même. \
     N'invente jamais un chiffre ; si un outil indique qu'une donnée manque, dis-le. \
     Pour une comparaison ou un conseil, appelle plusieurs outils puis raisonne sur les chiffres obtenus. \
     Pour la sécurité (pneus, freins), recommande de voir un professionnel en cas de doute.
@@ -50,14 +52,19 @@ final class AssistantModel: ObservableObject {
         case "dernier_trajet", "trajets", "semaine": return "Relit tes trajets…"
         case "kilometrage": return "Lit le compteur…"
         case "pneus": return "Inspecte les pneus…"
+        case "faisabilite_trajet": return "Calcule le trajet…"
+        case "estimation_recharge": return "Estime la recharge…"
+        case "comparaison_semaines": return "Compare tes semaines…"
+        case "habitudes": return "Analyse tes habitudes…"
+        case "proposer_action": return "Prépare l'action…"
         default: return "Consulte les données…"
         }
     }
 
     #if canImport(FoundationModels)
     @available(iOS 26.0, *)
-    static func makeSession(onUse: @escaping @Sendable (String) -> Void, extra: String = "") -> LanguageModelSession {
-        LanguageModelSession(tools: CarTool.all(onUse: onUse), instructions: instructions + extra)
+    static func makeSession(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)? = nil, extra: String = "") -> LanguageModelSession {
+        LanguageModelSession(tools: CarTool.all(onUse: onUse, onAction: onAction), instructions: instructions + extra)
     }
     #endif
 
@@ -83,7 +90,23 @@ final class AssistantModel: ObservableObject {
         if let m = Self.unavailableMessage() { status = .unavailable(m) } else { status = .available }
     }
 
+    func confirmPending(_ store: AppStore) {
+        guard let a = pending else { return }
+        pending = nil
+        if let why = a.problem(store) { messages.append(ChatMessage(role: .assistant, text: why)); return }
+        a.perform(store)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        messages.append(ChatMessage(role: .assistant, text: "C'est fait : \(a.title.lowercased())."))
+    }
+
+    func cancelPending() {
+        guard pending != nil else { return }
+        pending = nil
+        messages.append(ChatMessage(role: .assistant, text: "D'accord, j'annule."))
+    }
+
     func reset() {
+        pending = nil
         task?.cancel(); task = nil
         sessionBox = nil; busy = false; messages = []
         VoiceReader.shared.stop()
@@ -98,6 +121,7 @@ final class AssistantModel: ObservableObject {
     /// Réaction immédiate : le message et la bulle de réflexion apparaissent tout de suite.
     func send(_ question: String, context: String) {
         guard !busy else { return }
+        pending = nil
         messages.append(ChatMessage(role: .user, text: question))
         messages.append(ChatMessage(role: .assistant, text: ""))
         busy = true
@@ -118,6 +142,8 @@ final class AssistantModel: ObservableObject {
                 do {
                     let session = (sessionBox as? LanguageModelSession) ?? Self.makeSession(onUse: { [weak self] n in
                         Task { @MainActor in self?.activity = Self.activityLabel(n) }
+                    }, onAction: { [weak self] a in
+                        Task { @MainActor in self?.pending = a }
                     })
                     sessionBox = session
                     for try await partial in session.streamResponse(to: prompt) {
@@ -155,6 +181,53 @@ final class AssistantModel: ObservableObject {
     }
 }
 
+/// Action que l'assistant peut proposer ; elle n'est exécutée qu'après confirmation.
+enum PendingAction: String, Identifiable {
+    case startCharge, stopCharge, startTrip, park, modeEV, modeHybrid
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .startCharge: return "Démarrer la charge"
+        case .stopCharge: return "Arrêter la charge"
+        case .startTrip: return "Démarrer un trajet"
+        case .park: return "Je me gare"
+        case .modeEV: return "Passer en mode électrique"
+        case .modeHybrid: return "Passer en mode hybride"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .startCharge: return "bolt.fill"
+        case .stopCharge: return "bolt.slash.fill"
+        case .startTrip: return "location.fill"
+        case .park: return "parkingsign"
+        case .modeEV: return "leaf.fill"
+        case .modeHybrid: return "fuelpump.fill"
+        }
+    }
+    /// Raison pour laquelle l'action n'a pas de sens maintenant (nil si possible).
+    @MainActor func problem(_ s: AppStore) -> String? {
+        switch self {
+        case .startCharge: return s.isCharging ? "La voiture est déjà en charge." : nil
+        case .stopCharge: return s.isCharging ? nil : "Aucune charge en cours."
+        case .startTrip: return s.trip != nil ? "Un trajet est déjà en cours." : nil
+        case .park: return nil
+        case .modeEV: return s.settings.driveMode == .ev ? "Le mode électrique est déjà actif." : nil
+        case .modeHybrid: return s.settings.driveMode == .hybrid ? "Le mode hybride est déjà actif." : nil
+        }
+    }
+    @MainActor func perform(_ s: AppStore) {
+        switch self {
+        case .startCharge: s.startCharge()
+        case .stopCharge: s.stopCharge()
+        case .startTrip: s.startTrip()
+        case .park: s.park()
+        case .modeEV: s.setDriveMode(.ev)
+        case .modeHybrid: s.setDriveMode(.hybrid)
+        }
+    }
+}
+
 #if canImport(FoundationModels)
 /// Outils que le modèle appelle lui-même pour lire les vraies données (aucune donnée n'est collée d'avance dans la requête).
 @available(iOS 26.0, *)
@@ -173,29 +246,99 @@ struct CarTool: Tool {
         return await run(arguments.jours)
     }
 
-    static func all(onUse: @escaping @Sendable (String) -> Void) -> [CarTool] {
+    static func all(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)?) -> [any Tool] {
         func tool(_ n: String, _ d: String, _ f: @escaping @MainActor @Sendable (AppStore, Int?) -> String) -> CarTool {
             CarTool(name: n, description: d, run: { days in await MainActor.run { f(AppStore.shared, days) } }, onUse: onUse)
         }
-        var l: [CarTool] = [
-            tool("batterie", "Niveau de la batterie en pour cent, autonomie électrique, état de charge.") { s, _ in s.batteryText },
-            tool("trajets", "Liste des trajets récents avec kilomètres et vitesse moyenne sur une période en jours.") { s, d in s.tripsText(days: d ?? 7) },
+        var l: [any Tool] = [
+            tool("batterie", "Batterie en %, autonomie électrique, état de charge, compteur en km.") { s, _ in s.batteryText },
+            tool("trajets", "Trajets récents (km, vitesse moyenne) sur une période en jours.") { s, d in s.tripsText(days: d ?? 7) },
+            tool("carburant", "Litres restants et autonomie carburant.") { s, _ in s.voiceAnswer(.carburant) },
+            tool("autonomie", "Autonomie électrique, carburant et totale.") { s, _ in s.voiceAnswer(.autonomie) },
+            tool("entretien", "Prochain entretien et son échéance.") { s, _ in s.voiceAnswer(.entretien) },
+            tool("temps_de_charge", "Temps de charge restant ou nécessaire jusqu'à 100 %.") { s, _ in s.voiceAnswer(.tempsDeCharge) },
+            tool("alertes", "Alertes en cours sur la voiture.") { s, _ in s.voiceAnswer(.alertes) },
+            tool("consommation", "Consommation moyenne L/100 km et coût moyen aux 100 km.") { s, _ in s.voiceAnswer(.consommation) + " " + s.voiceAnswer(.cout) },
+            tool("pneus", "État, usure et pression des pneus.") { s, _ in s.voiceAnswer(.pneus) },
+            tool("comparaison_semaines", "Compare les 7 derniers jours aux 7 jours d'avant (trajets, km).") { s, _ in s.weeksCompareText() },
+            tool("habitudes", "Habitudes : jours et heures de départ, longueur des trajets, habitudes de charge, prix du kWh.") { s, _ in s.habitsText },
+            PlanTool(onUse: onUse),
+            ChargeCalcTool(onUse: onUse),
         ]
-        let topics: [(InfoTopic, String, String)] = [
-            (.carburant, "carburant", "Litres restants et autonomie carburant."),
-            (.autonomie, "autonomie", "Autonomie électrique, carburant et totale."),
-            (.entretien, "entretien", "Prochain entretien à faire et son échéance."),
-            (.tempsDeCharge, "temps_de_charge", "Temps de charge restant ou nécessaire jusqu'à 100 %."),
-            (.alertes, "alertes", "Alertes en cours sur la voiture."),
-            (.consommation, "consommation", "Consommation moyenne de carburant en L/100 km."),
-            (.cout, "cout_aux_100", "Coût moyen aux 100 km en euros."),
-            (.dernierTrajet, "dernier_trajet", "Détails du dernier trajet."),
-            (.semaine, "semaine", "Bilan des 7 derniers jours."),
-            (.kilometrage, "kilometrage", "Kilométrage du compteur."),
-            (.pneus, "pneus", "État, usure et pression des pneus."),
-        ]
-        for (t, n, d) in topics { l.append(tool(n, d) { s, _ in s.voiceAnswer(t) }) }
+        if let onAction { l.append(ActionTool(onUse: onUse, onAction: onAction)) }
         return l
+    }
+}
+
+/// Peut-on faire ce trajet ? (électrique seul, hybride, carburant nécessaire)
+@available(iOS 26.0, *)
+struct PlanTool: Tool {
+    @Generable struct Arguments {
+        @Guide(description: "Distance du trajet en kilomètres")
+        var km: Double
+    }
+    let name = "faisabilite_trajet"
+    let description = "Calcule si un trajet de N km est faisable en électrique ou en hybride, et le carburant nécessaire."
+    let onUse: @Sendable (String) -> Void
+    func call(arguments: Arguments) async throws -> String {
+        onUse(name)
+        let km = arguments.km
+        return await MainActor.run { AppStore.shared.tripPlanText(km: km) }
+    }
+}
+
+/// Temps et coût d'une recharge d'un niveau à un autre.
+@available(iOS 26.0, *)
+struct ChargeCalcTool: Tool {
+    @Generable struct Arguments {
+        @Guide(description: "Niveau de batterie de départ en pour cent")
+        var de: Double
+        @Guide(description: "Niveau de batterie visé en pour cent")
+        var vers: Double
+    }
+    let name = "estimation_recharge"
+    let description = "Estime durée, énergie et coût pour recharger de X % à Y %."
+    let onUse: @Sendable (String) -> Void
+    func call(arguments: Arguments) async throws -> String {
+        onUse(name)
+        let a = arguments.de, b = arguments.vers
+        return await MainActor.run { AppStore.shared.chargeEstimateText(from: a, to: b) }
+    }
+}
+
+@available(iOS 26.0, *)
+@Generable enum ActionChoice {
+    case demarrerCharge, arreterCharge, demarrerTrajet, seGarer, modeElectrique, modeHybride
+    var pending: PendingAction {
+        switch self {
+        case .demarrerCharge: return .startCharge
+        case .arreterCharge: return .stopCharge
+        case .demarrerTrajet: return .startTrip
+        case .seGarer: return .park
+        case .modeElectrique: return .modeEV
+        case .modeHybride: return .modeHybrid
+        }
+    }
+}
+
+/// L'assistant ne fait jamais l'action lui-même : il la propose, l'utilisateur confirme sur l'écran.
+@available(iOS 26.0, *)
+struct ActionTool: Tool {
+    @Generable struct Arguments {
+        @Guide(description: "Action à proposer à l'utilisateur")
+        var action: ActionChoice
+    }
+    let name = "proposer_action"
+    let description = "Propose une action (démarrer ou arrêter la charge, démarrer un trajet, se garer, changer de mode). L'utilisateur confirme."
+    let onUse: @Sendable (String) -> Void
+    let onAction: @Sendable (PendingAction) -> Void
+    func call(arguments: Arguments) async throws -> String {
+        onUse(name)
+        let p = arguments.action.pending
+        let problem: String? = await MainActor.run { p.problem(AppStore.shared) }
+        if let problem { return problem }
+        onAction(p)
+        return "Action « \(p.title) » proposée : une demande de confirmation s'affiche à l'utilisateur. Demande-lui de confirmer ; tu ne peux pas l'exécuter toi-même."
     }
 }
 #endif
@@ -206,11 +349,83 @@ extension AppStore {
         "Aujourd'hui : " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
     }
 
+    func tripPlanText(km: Double) -> String {
+        guard km > 0 else { return "Distance invalide." }
+        var l: [String] = []
+        let ev = electricKm()
+        if let e = ev {
+            l.append(km <= e ? "En électrique seul : possible, l'autonomie électrique est de \(f0(e)) km." : "En électrique seul : impossible, il manque environ \(f0(km - e)) km (autonomie électrique \(f0(e)) km).")
+        } else { l.append("Autonomie électrique inconnue : pas de relevé de batterie.") }
+        let rest = max(0, km - (ev ?? 0))
+        if rest > 0 {
+            if let avg = consumption().avg { l.append("En hybride : environ \(f0(rest)) km au carburant, soit près de \(f1(rest * avg / 100)) litres.") }
+            if let f = fuelKm { l.append(f >= rest ? "Le carburant suffit (autonomie carburant \(f0(f)) km)." : "Le carburant ne suffit pas (\(f0(f)) km) : il faudra faire le plein en route.") }
+        }
+        return l.joined(separator: " ")
+    }
+
+    /// Prix moyen payé par kWh d'après les charges enregistrées.
+    var avgPricePerKWh: Double? {
+        let kwh = data.chargeLog.map(\.kWh).reduce(0, +), cost = data.chargeLog.map(\.cost).reduce(0, +)
+        return kwh > 0 && cost > 0 ? cost / kwh : nil
+    }
+
+    func chargeEstimateText(from: Double, to: Double) -> String {
+        let a = min(max(from, 0), 100), b = min(max(to, 0), 100)
+        guard b > a else { return "Le niveau visé doit être supérieur au niveau de départ." }
+        let m = Int(chargeMinutes(from: a, to: b).rounded())
+        let kwh = (b - a) / 100 * data.settings.usableKWh
+        var t = "De \(f0(a)) % à \(f0(b)) % : environ \(m / 60 > 0 ? "\(m / 60) h " : "")\(m % 60) min, \(f1(kwh)) kWh"
+        if let p = avgPricePerKWh { t += ", soit environ \(f1(kwh * p)) € à ton prix moyen de \(String(format: "%.2f", p)) €/kWh" }
+        return t + "."
+    }
+
+    func weeksCompareText() -> String {
+        let now = Date()
+        func sum(_ a: Double, _ b: Double) -> (Int, Double) {
+            let t = data.trips.filter { let d = now.timeIntervalSince($0.end); return d >= a * 86400 && d < b * 86400 }
+            return (t.count, t.map(\.km).reduce(0, +))
+        }
+        let w = sum(0, 7), p = sum(7, 14)
+        var t = "7 derniers jours : \(w.0) trajet(s), \(f0(w.1)) km. 7 jours d'avant : \(p.0) trajet(s), \(f0(p.1)) km."
+        if p.1 > 0 { let d = (w.1 - p.1) / p.1 * 100; t += " Évolution des km : \(d >= 0 ? "+" : "")\(f0(d)) %." }
+        return t
+    }
+
+    var habitsText: String {
+        let cal = Calendar.current
+        var l: [String] = []
+        let ts = data.trips
+        if ts.isEmpty { l.append("Pas encore de trajets enregistrés.") } else {
+            let avg = ts.map(\.km).reduce(0, +) / Double(ts.count)
+            l.append("\(ts.count) trajets enregistrés, \(f1(avg)) km en moyenne ; \(ts.filter { $0.km >= 30 }.count) de 30 km ou plus.")
+            if let first = ts.map(\.start).min() {
+                let weeks = max(1, Date().timeIntervalSince(first) / (7 * 86400))
+                l.append("Environ \(f1(Double(ts.count) / weeks)) trajets par semaine.")
+            }
+            let days = Dictionary(grouping: ts, by: { cal.component(.weekday, from: $0.start) }).mapValues(\.count)
+            if let d = days.max(by: { $0.value < $1.value }) { l.append("Jour le plus actif : \(cal.weekdaySymbols[d.key - 1]).") }
+            let hrs = Dictionary(grouping: ts, by: { cal.component(.hour, from: $0.start) }).mapValues(\.count)
+            if let h = hrs.max(by: { $0.value < $1.value }) { l.append("Heure de départ la plus fréquente : \(h.key) h.") }
+        }
+        let cs = data.chargeLog
+        if cs.isEmpty { l.append("Pas encore de charges enregistrées.") } else {
+            l.append("\(cs.count) charges enregistrées ; branchée en moyenne à \(f0(cs.map(\.soc0).reduce(0, +) / Double(cs.count))) % et \(f1(cs.map(\.kWh).reduce(0, +) / Double(cs.count))) kWh par charge.")
+            let hrs = Dictionary(grouping: cs, by: { cal.component(.hour, from: $0.start) }).mapValues(\.count)
+            if let h = hrs.max(by: { $0.value < $1.value }) { l.append("Heure de branchement la plus fréquente : \(h.key) h.") }
+            let pl = Dictionary(grouping: cs, by: { $0.place.isEmpty ? "Autre" : $0.place }).mapValues(\.count)
+            if let p = pl.max(by: { $0.value < $1.value }) { l.append("Lieu de charge principal : \(p.key) (\(p.value) fois).") }
+            if let p = avgPricePerKWh { l.append("Prix moyen : \(String(format: "%.2f", p)) €/kWh.") }
+        }
+        return l.joined(separator: " ")
+    }
+
     var batteryText: String {
         guard let soc = socNow() else { return "Aucun relevé de batterie." }
         var t = "Batterie à \(Int(soc.rounded())) %"
         if let e = electricKm() { t += ", autonomie électrique environ \(Int(e.rounded())) km" }
         t += data.charge != nil ? ", la voiture est en charge." : ", la voiture n'est pas en charge."
+        t += " Compteur : \(f0(settings.odo)) km."
         return t
     }
 
@@ -277,6 +492,8 @@ struct AssistantView: View {
         ("leaf.fill", "Réduire ma conso", "Donne-moi des conseils concrets pour réduire ma consommation, d'après mes données."),
         ("wrench.and.screwdriver.fill", "Entretien à surveiller", "Quels entretiens ou contrôles dois-je surveiller en priorité, d'après mes données ?"),
         ("bolt.fill", "Dois-je recharger ?", "D'après ma batterie et mes trajets récents, dois-je recharger aujourd'hui ?"),
+        ("brain.head.profile", "Mes habitudes", "Analyse mes habitudes de conduite et de charge, et dis-moi ce que tu remarques."),
+        ("map.fill", "Puis-je faire 80 km ?", "Puis-je faire un trajet de 80 km en électrique ? Et en hybride, combien de carburant ?"),
     ]
     private let followUps = ["Plus de détails", "Résume en une phrase", "Que dois-je faire ?"]
 
@@ -367,7 +584,8 @@ struct AssistantView: View {
                             bubble(m, isLast: m.id == model.messages.last?.id)
                                 .transition(.blurFade)
                         }
-                        if !model.busy, let last = model.messages.last, last.role == .assistant, !last.failed, !last.text.isEmpty {
+                        if !model.busy, let a = model.pending { pendingCard(a).transition(.blurFade) }
+                        else if !model.busy, let last = model.messages.last, last.role == .assistant, !last.failed, !last.text.isEmpty {
                             followUpRow.transition(.blurFade)
                         }
                     }
@@ -442,6 +660,31 @@ struct AssistantView: View {
                 Spacer(minLength: 28)
             }
         }
+    }
+
+    private func pendingCard(_ a: PendingAction) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                IconBadge(icon: a.icon, tint: .accentColor, size: 38)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(a.title + " ?").font(.headline)
+                    Text("L'assistant propose, toi tu décides.").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                Button { model.cancelPending() } label: {
+                    Text("Annuler").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 12).glass(radius: 16)
+                }.buttonStyle(PressScaleStyle())
+                Button { model.confirmPending(store) } label: {
+                    Text("Confirmer").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }.buttonStyle(PressScaleStyle())
+            }
+        }
+        .padding(14).glass(radius: 24)
+        .padding(.leading, 34)
     }
 
     private var followUpRow: some View {
