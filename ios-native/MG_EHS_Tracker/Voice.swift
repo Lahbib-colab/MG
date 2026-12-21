@@ -286,6 +286,13 @@ struct VoiceBriefingCard: View {
                 Text("Pour une voix plus naturelle : Réglages › Accessibilité › Contenu énoncé › Voix › Français, puis télécharge une voix Améliorée ou Premium.")
                     .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            Button {
+                if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+            } label: {
+                Label("Réglages Siri de l'app", systemImage: "gearshape.fill").font(.footnote.weight(.semibold))
+            }.buttonStyle(.bordered)
+            Text("Siri ne répond que si la phrase contient le nom de l'app : « … avec MG EHS » ou « … dans MG EHS ». Si rien ne marche : ouvre l'app une fois, ouvre Réglages Siri de l'app et active « Utiliser avec Demander à Siri », puis réessaie après une minute. Tu peux aussi dire « Mon MG » ou « MG Tracker » à la place du nom.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Text("Avec Siri : « Fais le point avec MG EHS », « Donne-moi les alertes avec MG EHS », « Donne-moi le dernier trajet avec MG EHS »… Siri parle avec sa propre voix, réglée dans Réglages › Siri.")
                 .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
