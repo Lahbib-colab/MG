@@ -53,7 +53,7 @@ struct MaintenanceView: View {
                         .padding(.vertical, 12)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapStyle())
                 }
             }
         }

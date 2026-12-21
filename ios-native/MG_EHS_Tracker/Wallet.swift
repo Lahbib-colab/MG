@@ -200,7 +200,7 @@ struct WalletView: View {
                     NavigationLink { WalletDetailView(cardId: c.id) } label: {
                         if c.type == .autre { WalletCardFace(card: c) } else { WalletDocScaled(card: c, maxHeight: c.type == .grise ? 380 : .infinity) }
                     }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TapStyle())
                 }
                 Text("Les scans sont enregistrés uniquement sur l’iPhone (chiffrés tant qu’il est verrouillé) et ne sont pas inclus dans la sauvegarde cloud.")
                     .font(.caption).foregroundStyle(.tertiary).padding(.horizontal, 4)

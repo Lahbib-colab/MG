@@ -430,7 +430,7 @@ private struct SwipeDelete: ViewModifier {
                         .frame(width: 84, height: 40)
                         .background(Color.red, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapStyle())
                 .accessibilityLabel(title)
                 .opacity(offset < -8 ? 1 : 0)
                 .allowsHitTesting(open)
@@ -700,6 +700,13 @@ extension View {
 
 
 /// Retour visuel instantané à l'appui : léger rétrécissement et assombrissement, sans attendre l'action.
+/// Bouton sans effet visuel mais dont toute la zone répond (y compris les espaces vides) : évite les touchers perdus.
+struct TapStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.contentShape(Rectangle())
+    }
+}
+
 struct PressScaleStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

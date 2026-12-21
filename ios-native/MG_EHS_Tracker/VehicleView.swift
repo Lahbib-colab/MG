@@ -180,6 +180,6 @@ struct MoreRow<Destination: View>: View {
             .padding(.vertical, 11)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapStyle())
     }
 }

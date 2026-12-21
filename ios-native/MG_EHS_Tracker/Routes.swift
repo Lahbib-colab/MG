@@ -105,7 +105,7 @@ struct ChargeDaysPicker: View {
                             .background(sel.contains(d) ? Color.cyan : Color.primary.opacity(0.08), in: Circle())
                             .foregroundStyle(sel.contains(d) ? Color.black : Color.primary)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapStyle())
                 }
             }
         }
@@ -239,7 +239,7 @@ struct RoutesView: View {
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(TapStyle())
                             Divider()
                         }
                     }
@@ -355,7 +355,7 @@ struct RouteForm: View {
                                     .background(days.contains(d) ? Color.accentColor : Color.primary.opacity(0.08), in: Circle())
                                     .foregroundStyle(days.contains(d) ? Color.white : Color.primary)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(TapStyle())
                         }
                     }
                 }

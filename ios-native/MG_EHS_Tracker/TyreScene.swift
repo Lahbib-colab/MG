@@ -67,7 +67,7 @@ struct TyreScene: View {
             StatusPill(text: level.label, color: level.color)
             Spacer()
             Button(action: onEdit) { Label("Fiche", systemImage: "slider.horizontal.3").font(.footnote.weight(.semibold)) }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .buttonStyle(TapStyle()).foregroundStyle(.secondary)
         }
     }
 
@@ -166,7 +166,7 @@ struct TyreScene: View {
                         .background(Capsule().fill(view == v ? Color.primary.opacity(0.18) : Color.primary.opacity(0.06)))
                         .foregroundStyle(view == v ? Color.primary : Color.secondary)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapStyle())
             }
         }
     }

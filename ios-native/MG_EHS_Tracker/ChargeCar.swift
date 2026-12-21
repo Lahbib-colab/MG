@@ -107,7 +107,7 @@ private struct EnergyFlow: View {
     let port: CGPoint
 
     var body: some View {
-        TimelineView(.animation) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             Canvas { g, size in
                 var path = Path()
