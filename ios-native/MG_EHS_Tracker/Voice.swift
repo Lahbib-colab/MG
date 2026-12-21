@@ -244,7 +244,7 @@ struct VoiceBriefingCard: View {
                     Text(voice.speaking ? "Arrêter" : "Écouter le point complet").font(.subheadline.weight(.semibold))
                     Spacer()
                 }
-                .padding(12).glass(radius: 18)
+                .padding(12).frame(maxWidth: .infinity).glass(radius: 18)
             }
             .buttonStyle(PressScaleStyle())
 

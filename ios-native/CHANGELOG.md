@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.61.2 (build 98)
+- Assistant : les boutons réagissent au premier toucher (réaction immédiate, zone tactile complète, bouton d'envoi agrandi, clavier qui se ferme en faisant défiler).
+- Logo animé : rendu aplati par le GPU et limité à 30 images par seconde, pour ne plus gêner les touches.
+
 ## 1.61.1 (build 97)
 - Siri : plus de façons de demander (« … dans MG EHS », « Brancher avec MG EHS », « Je débranche », « Je démarre », « Batterie avec MG EHS »…), noms alternatifs de l'app (« Mon MG », « MG Tracker ») et mise à jour des raccourcis à chaque lancement.
 - Aide Siri dans l'écran Point vocal : bouton vers les réglages Siri de l'app et conseils de dépannage.
