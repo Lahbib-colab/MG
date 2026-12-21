@@ -66,9 +66,9 @@ struct MGShortcuts: AppShortcutsProvider {
         AppShortcut(intent: BriefingIntent(),
                     phrases: ["Fais le point avec \(.applicationName)", "Donne-moi les infos de la voiture avec \(.applicationName)", "Autonomie avec \(.applicationName)"],
                     shortTitle: "Faire le point", systemImageName: "speaker.wave.3.fill")
-        AppShortcut(intent: FuelLevelSiriIntent(),
-                    phrases: ["Niveau de carburant avec \(.applicationName)", "Combien d'essence avec \(.applicationName)"],
-                    shortTitle: "Carburant", systemImageName: "fuelpump.fill")
+        AppShortcut(intent: InfoIntent(),
+                    phrases: ["Donne-moi \(\.$topic) avec \(.applicationName)", "Dis-moi \(\.$topic) avec \(.applicationName)", "Niveau de carburant avec \(.applicationName)", "Combien d'essence avec \(.applicationName)"],
+                    shortTitle: "Demander une info", systemImageName: "text.bubble.fill")
         AppShortcut(intent: MaintenanceSiriIntent(),
                     phrases: ["Prochain entretien avec \(.applicationName)", "Entretien de la voiture avec \(.applicationName)"],
                     shortTitle: "Entretien", systemImageName: "wrench.and.screwdriver.fill")
