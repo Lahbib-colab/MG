@@ -14,6 +14,9 @@ final class AssistantModel: ObservableObject {
     @Published var error: String? = nil
     private var revealTask: Task<Void, Never>? = nil
 
+    /// Appelé tout de suite au toucher : l'interface réagit sans attendre le modèle.
+    func begin() { busy = true; error = nil; shown = ""; revealTask?.cancel() }
+
     func refresh() {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
@@ -33,8 +36,6 @@ final class AssistantModel: ObservableObject {
     }
 
     func ask(_ question: String, context: String) async {
-        guard !busy else { return }
-        busy = true; error = nil; shown = ""; revealTask?.cancel()
         defer { busy = false }
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *) {
@@ -133,6 +134,7 @@ struct AssistantView: View {
         .background(AppBackground())
         .navigationTitle("Assistant")
         .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.interactively)
         .onAppear { model.refresh() }
     }
 
@@ -161,7 +163,7 @@ struct AssistantView: View {
                     .glass(radius: 20)
                 }
                 .buttonStyle(PressScaleStyle())
-                .disabled(model.busy)
+                .opacity(model.busy ? 0.5 : 1)
             }
         }
     }
@@ -175,7 +177,8 @@ struct AssistantView: View {
                 Image(systemName: "arrow.up.circle.fill").font(.title2)
                     .foregroundStyle(question.trimmingCharacters(in: .whitespaces).isEmpty ? Color.secondary : Color.blue)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressScaleStyle())
+            .frame(width: 44, height: 44)
             .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || model.busy)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -214,9 +217,10 @@ struct AssistantView: View {
     }
 
     private func run(_ q: String) {
+        guard !model.busy else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        model.begin()                       // réaction immédiate : « L'assistant réfléchit »
         let ctx = store.assistantContext
-        withAnimation(.smooth) { }
         Task { await model.ask(q, context: ctx) }
     }
 }

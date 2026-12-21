@@ -430,7 +430,7 @@ private struct SwipeDelete: ViewModifier {
                         .frame(width: 84, height: 40)
                         .background(Color.red, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapStyle())
                 .accessibilityLabel(title)
                 .opacity(offset < -8 ? 1 : 0)
                 .allowsHitTesting(open)
@@ -700,9 +700,17 @@ extension View {
 
 
 /// Retour visuel instantané à l'appui : léger rétrécissement et assombrissement, sans attendre l'action.
+/// Bouton sans effet visuel mais dont toute la zone répond (y compris les espaces vides) : évite les touchers perdus.
+struct TapStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.contentShape(Rectangle())
+    }
+}
+
 struct PressScaleStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .contentShape(Rectangle())   // toute la zone du bouton répond, y compris les espaces vides
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .opacity(configuration.isPressed ? 0.8 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -721,7 +729,8 @@ struct AlgoLogo: View {
         if reduce {
             content(t: 0.9)
         } else {
-            TimelineView(.animation) { ctx in
+            // 30 images/s, et rendu aplati par le GPU : l'animation ne gêne plus les touches
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { ctx in
                 content(t: ctx.date.timeIntervalSinceReferenceDate)
             }
         }
@@ -775,7 +784,7 @@ struct AlgoLogo: View {
                     .opacity(0.25 + 0.6 * beat)
                     .blendMode(.plusLighter)
             }
-            .compositingGroup()
+            .drawingGroup()
             .shadow(color: accent.opacity(0.25 + 0.30 * breath), radius: size * 0.08)
         }
         .frame(width: size, height: size)

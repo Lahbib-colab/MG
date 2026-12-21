@@ -28,7 +28,7 @@ struct BatteryView: View {
                             .padding(18)
                             .glass(radius: 24)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TapStyle())
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 24)
@@ -97,7 +97,7 @@ struct BatteryView: View {
                             .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 40)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapStyle())
                     .glassCapsule(tint: s.place == p ? .cyan : nil, interactive: true)
                 }
             }

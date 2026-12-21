@@ -51,7 +51,7 @@ struct RoundStepButton: View {
                 .background(.ultraThinMaterial, in: Capsule())
                 .overlay(Capsule().stroke(Color.primary.opacity(0.1), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapStyle())
     }
 }
 
@@ -71,7 +71,7 @@ struct QuickChip: View {
                 .foregroundStyle(selected ? Color.white : Color.accentColor)
                 .background(selected ? Color.accentColor : Color.accentColor.opacity(0.14), in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapStyle())
     }
 }
 

@@ -356,7 +356,7 @@ struct TyresView: View {
             .shadow(color: selected == p ? lv.color.opacity(0.6) : .clear, radius: 10)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapStyle())
         .accessibilityLabel("Pneu \(p.short)")
     }
 
@@ -667,7 +667,7 @@ struct TyreWearGuide: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapStyle())
                 .accessibilityLabel(steps[i].title)
             }
         }
@@ -964,7 +964,7 @@ struct TyreWearGuide: View {
                         .frame(maxWidth: .infinity, minHeight: 72)
                         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapStyle())
                 }
             }
             Text("Astuce : sur le schéma, touche un pneu pour une saisie rapide de la pression et de la profondeur.")
@@ -1118,7 +1118,7 @@ struct TyreReferenceCard: View {
                     }
                     .tapTarget()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(TapStyle())
             }
         }
     }

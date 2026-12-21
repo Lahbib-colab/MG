@@ -272,7 +272,7 @@ struct DriveView: View {
                             .background(sel == i ? DriveAnalysis.colors[i].opacity(0.18) : Color.clear, in: Capsule())
                             .opacity(a.share[i] <= 0 ? 0.4 : 1)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TapStyle())
                     }
                 }
             }

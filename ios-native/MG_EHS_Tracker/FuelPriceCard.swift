@@ -180,7 +180,7 @@ struct FuelPriceCard: View {
                                 .frame(width: 36, height: 36)
                                 .glassCapsule(interactive: true)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(TapStyle())
                         .accessibilityLabel("Itinéraire vers cette station")
                     }
                 }

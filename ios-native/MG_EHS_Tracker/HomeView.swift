@@ -8,7 +8,8 @@ struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            // 1 s en charge ou en trajet, 5 s sinon : moins de reconstructions de l'écran, donc des touchers plus fiables
+            TimelineView(.periodic(from: .now, by: (store.isCharging || store.trip != nil) ? 1 : 5)) { ctx in
                 let soc = store.socNow(ctx.date)
                 ZStack {
                     AppBackground(glow: socGlow(soc, charging: store.isCharging, low: store.settings.lowSocAlert))
@@ -96,7 +97,7 @@ struct HomeView: View {
                     .frame(width: 40, height: 40)
                     .glassCapsule(interactive: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TapStyle())
             .accessibilityLabel("Nouveau relevé")
         }
         .padding(.top, 8)
@@ -123,7 +124,7 @@ struct HomeView: View {
                                 }
                             }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(TapStyle())
                 }
             }
             .padding(4)
