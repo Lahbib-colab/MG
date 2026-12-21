@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		4E7343173B63E5D61AA88276 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */; };
+		1611C662BC5EFC1945BB137A /* Assistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5969429AEBE58CA4A21D5BB /* Assistant.swift */; };
 		2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DA71DDB8A24208219DD4AF /* Backup.swift */; };
 		C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */; };
 		97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD4F72C141449F28263EE6E /* BatteryView.swift */; };
@@ -54,6 +55,7 @@
 		52F16DCDBA1D870EF9C2C5FD /* WalletExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6363127BFECA2A9E0CA94C78 /* WalletExtras.swift */; };
 		6B9F707FAB4C9A680BE87461 /* WebImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C70AA9000B1AC11A21A0A4 /* WebImport.swift */; };
 		B797E561F56F47B0741ED4EA /* WeekForecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7C411138A68638E0F0D15D /* WeekForecast.swift */; };
+		C6A1B4CABB318F02959F3210 /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */; };
 		2DBDD4115BC19507C84F5C6E /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC2AE3D857D27DC7F6C355C7 /* WidgetBridge.swift */; };
 		5D7DF57023932DE08149D898 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E21CC85883EBBD4DA3A564B /* WidgetSnapshot.swift */; };
 		8EFD5743999F168D176AB696 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */; };
@@ -90,6 +92,7 @@
 
 /* Begin PBXFileReference section */
 		BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		F5969429AEBE58CA4A21D5BB /* Assistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
 		A4DA71DDB8A24208219DD4AF /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryEstimator.swift; sourceTree = "<group>"; };
 		EBD4F72C141449F28263EE6E /* BatteryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryView.swift; sourceTree = "<group>"; };
@@ -136,6 +139,7 @@
 		6363127BFECA2A9E0CA94C78 /* WalletExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalletExtras.swift; sourceTree = "<group>"; };
 		53C70AA9000B1AC11A21A0A4 /* WebImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebImport.swift; sourceTree = "<group>"; };
 		8A7C411138A68638E0F0D15D /* WeekForecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeekForecast.swift; sourceTree = "<group>"; };
+		9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
 		BC2AE3D857D27DC7F6C355C7 /* WidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
 		3E21CC85883EBBD4DA3A564B /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		01F69C459B8B655A1779DFB0 /* BatteryWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryWidget.swift; sourceTree = "<group>"; };
@@ -178,6 +182,7 @@
 			isa = PBXGroup;
 			children = (
 				BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */,
+				F5969429AEBE58CA4A21D5BB /* Assistant.swift */,
 				A4DA71DDB8A24208219DD4AF /* Backup.swift */,
 				8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */,
 				EBD4F72C141449F28263EE6E /* BatteryView.swift */,
@@ -224,6 +229,7 @@
 				6363127BFECA2A9E0CA94C78 /* WalletExtras.swift */,
 				53C70AA9000B1AC11A21A0A4 /* WebImport.swift */,
 				8A7C411138A68638E0F0D15D /* WeekForecast.swift */,
+				9B6678EDDD8CFF4D95F4D589 /* WhatsNew.swift */,
 				BC2AE3D857D27DC7F6C355C7 /* WidgetBridge.swift */,
 				3E21CC85883EBBD4DA3A564B /* WidgetSnapshot.swift */,
 				8180E9C4065DB11CDE7F4D9E /* Assets.xcassets */,
@@ -343,6 +349,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4E7343173B63E5D61AA88276 /* AppStore.swift in Sources */,
+				1611C662BC5EFC1945BB137A /* Assistant.swift in Sources */,
 				2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */,
 				C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */,
 				97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */,
@@ -389,6 +396,7 @@
 				52F16DCDBA1D870EF9C2C5FD /* WalletExtras.swift in Sources */,
 				6B9F707FAB4C9A680BE87461 /* WebImport.swift in Sources */,
 				B797E561F56F47B0741ED4EA /* WeekForecast.swift in Sources */,
+				C6A1B4CABB318F02959F3210 /* WhatsNew.swift in Sources */,
 				2DBDD4115BC19507C84F5C6E /* WidgetBridge.swift in Sources */,
 				5D7DF57023932DE08149D898 /* WidgetSnapshot.swift in Sources */,
 			);
@@ -454,14 +462,19 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 91;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.57.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
+				);
+				MARKETING_VERSION = 1.58.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -475,14 +488,19 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 91;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.57.0;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-weak_framework",
+					FoundationModels,
+				);
+				MARKETING_VERSION = 1.58.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -495,7 +513,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 91;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -504,7 +522,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.57.0;
+				MARKETING_VERSION = 1.58.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -518,7 +536,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 90;
+				CURRENT_PROJECT_VERSION = 91;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -527,7 +545,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.57.0;
+				MARKETING_VERSION = 1.58.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

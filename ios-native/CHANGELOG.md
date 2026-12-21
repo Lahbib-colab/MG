@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.58.0 (build 91)
+- Nouveautés : écran premium « Nouveautés » (Plus), avec les points forts de la version et l'historique par thème ; il s'ouvre aussi tout seul une fois après chaque mise à jour.
+- Assistant Apple Intelligence (Plus) : modèle de langage embarqué (iOS 26 et plus). Résumé de la semaine, conseils de conso, entretien à surveiller, « dois-je recharger ? » et questions libres, à partir des données de la voiture. Tout est calculé sur l'iPhone. Indisponible proprement si Apple Intelligence n'est pas activée.
+- Le champ de question accepte aussi les Outils d'écriture d'Apple Intelligence.
+
 ## 1.57.0 (build 90)
 - Carte « Algorithme intelligent » : le logo en verre remplace l'étincelle. Il est posé sur un disque dégradé violet, bleu, cyan et vert qui tourne lentement, avec un halo qui respire et un reflet qui balaie le logo toutes les trois secondes.
 

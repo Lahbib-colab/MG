@@ -44,6 +44,12 @@ struct VehicleView: View {
                         MoreRow(icon: "wallet.pass.fill", tint: .blue, title: "Wallet",
                                 subtitle: walletSummary) { WalletView() }
                     }
+                    group("Assistant et nouveautés") {
+                        MoreRow(icon: "apple.intelligence", tint: .purple, title: "Assistant Apple Intelligence",
+                                subtitle: "Résumé de la semaine, conseils, questions") { AssistantView() }
+                        MoreRow(icon: "sparkles", tint: .cyan, title: "Nouveautés",
+                                subtitle: "Version " + WhatsNew.current) { WhatsNewView() }
+                    }
                     group("Réglages") {
                         MoreRow(icon: "bell.badge.fill", tint: .orange, title: "Notifications, sons et vibreur",
                                 subtitle: notifSummary) { NotificationSettingsView() }
