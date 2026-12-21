@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.58.1 (build 92)
+- Nouveau logo MG en verre, sans fond, sur la carte « Algorithme intelligent », l'Assistant Apple Intelligence et l'écran Nouveautés, avec l'animation de couleur conservée.
+
 ## 1.58.0 (build 91)
 - Nouveautés : écran premium « Nouveautés » (Plus), avec les points forts de la version et l'historique par thème ; il s'ouvre aussi tout seul une fois après chaque mise à jour.
 - Assistant Apple Intelligence (Plus) : modèle de langage embarqué (iOS 26 et plus). Résumé de la semaine, conseils de conso, entretien à surveiller, « dois-je recharger ? » et questions libres, à partir des données de la voiture. Tout est calculé sur l'iPhone. Indisponible proprement si Apple Intelligence n'est pas activée.
