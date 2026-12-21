@@ -72,9 +72,9 @@ struct MGShortcuts: AppShortcutsProvider {
         AppShortcut(intent: MaintenanceSiriIntent(),
                     phrases: ["Prochain entretien avec \(.applicationName)", "Entretien de la voiture avec \(.applicationName)"],
                     shortTitle: "Entretien", systemImageName: "wrench.and.screwdriver.fill")
-        AppShortcut(intent: ChargeTimeIntent(),
-                    phrases: ["Temps de charge avec \(.applicationName)", "Quand la charge est terminée avec \(.applicationName)"],
-                    shortTitle: "Temps de charge", systemImageName: "clock.fill")
+        AppShortcut(intent: AskAssistantIntent(),
+                    phrases: ["Pose une question avec \(.applicationName)", "Demande à l'assistant de \(.applicationName)", "Assistant \(.applicationName)", "J'ai une question sur la voiture avec \(.applicationName)"],
+                    shortTitle: "Poser une question", systemImageName: "sparkles")
         AppShortcut(intent: SetDriveModeIntent(),
                     phrases: ["Passer en mode \(\.$mode) avec \(.applicationName)", "Changer de mode avec \(.applicationName)"],
                     shortTitle: "Mode", systemImageName: "bolt.horizontal.fill")

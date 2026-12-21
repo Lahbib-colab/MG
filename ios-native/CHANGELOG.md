@@ -3,6 +3,10 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.62.0 (build 100)
+- Assistant : vraie conversation premium. Bulles aux couleurs d'accent, réponse qui s'écrit en direct, points de réflexion animés, mémoire de la conversation (« et pour le mois dernier ? »), suggestions de relance, copier et lire à voix haute sur chaque réponse, bouton stop, nouvelle conversation, option « Réponses à voix haute ».
+- Siri : « Pose une question avec MG EHS » (ou « Assistant MG EHS ») : Siri demande ta question et l'assistant répond à voix haute en quelques phrases. Le temps de charge reste demandable avec « Donne-moi le temps de charge avec MG EHS ».
+
 ## 1.61.3 (build 99)
 - Vérification des boutons de toute l'app : 21 boutons sans effet visuel avaient des zones vides qui ne répondaient pas au toucher ; toute leur surface répond maintenant.
 - Accueil : l'écran n'est reconstruit qu'une fois toutes les 5 s hors charge et hors trajet (1 s sinon), ce qui évite les touchers perdus pendant la reconstruction.
