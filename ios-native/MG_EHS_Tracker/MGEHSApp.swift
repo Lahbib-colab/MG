@@ -40,6 +40,7 @@ struct RootTabView: View {
     @ObservedObject private var backup = BackupService.shared
     @State private var width: CGFloat = 0
     @State private var tab = 0
+    @State private var showWhatsNew = false
     @Environment(\.verticalSizeClass) private var vSize
 
     /// En paysage, le contenu (deux colonnes) garde une largeur lisible (≈ 1 100 pt) et reste centré.
@@ -77,7 +78,16 @@ struct RootTabView: View {
         })
         .sensoryFeedback(.success, trigger: store.hapticOK)
         .sensoryFeedback(.warning, trigger: store.hapticWarn)
-        .onAppear { backup.checkRestoreOffer() }
+        .onAppear {
+            backup.checkRestoreOffer()
+            if WhatsNew.shouldShow(hasData: store.settings.odo > 0) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showWhatsNew = true }
+            }
+        }
+        .sheet(isPresented: $showWhatsNew, onDismiss: { WhatsNew.markSeen() }) {
+            NavigationStack { WhatsNewView(asSheet: true) }
+                .presentationDetents([.large])
+        }
         .alert("Sauvegarde trouvée", isPresented: Binding(get: { backup.restoreOffer != nil }, set: { if !$0 { backup.restoreOffer = nil } })) {
             Button("Restaurer") {
                 backup.restore()
