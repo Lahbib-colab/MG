@@ -3,6 +3,9 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.61.0 (build 96)
+- Logo algorithme et assistant : nouveau badge MG en verre. Animation premium aux couleurs d'accent du thème : lueur qui respire dans les lettres M et G, énergie qui les traverse en diagonale, éclair qui bat, éclat qui court autour du cadre, halo qui pulse.
+
 ## 1.60.0 (build 95)
 - Siri : nouveau raccourci « Donne-moi … avec MG EHS » avec 11 sujets : carburant, autonomie, entretien, temps de charge, alertes, consommation, coût aux 100, dernier trajet, semaine, kilométrage, pneus. « Niveau de carburant » et « Combien d'essence » restent valables.
 - Le point vocal commence par « Bonjour » ou « Bonsoir » et enchaîne des phrases naturelles.
