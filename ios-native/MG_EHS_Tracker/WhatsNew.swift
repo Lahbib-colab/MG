@@ -10,16 +10,22 @@ enum WhatsNew {
 
     /// À la une : les nouveautés de cette version.
     static let headline: [Feature] = [
-        .init(icon: "apple.intelligence", tint: .purple, title: "Assistant Apple Intelligence",
-              text: "Résume ta semaine, conseille sur la conso et l'entretien, répond à tes questions. Tout est calculé sur l'iPhone, tes données ne partent nulle part."),
-        .init(icon: "sparkles", tint: .cyan, title: "Algorithme intelligent animé",
-              text: "Le logo en verre prend vie : dégradé de couleurs, halo et reflet qui balaie l'emblème."),
-        .init(icon: "circle.circle", tint: .teal, title: "Pneus immersifs",
-              text: "Touche une roue : ton vrai pneu 235/50 R18 sur la jante MG tourne, avec vue Profil, Bande de roulement et 3/4."),
+        .init(icon: "waveform", tint: .purple, title: "L'assistant répond avec Siri",
+              text: "« Dois-je recharger », « Résume ma semaine », « Puis-je faire un trajet »… suivi de « avec MG EHS ». Siri répond sans ouvrir l'app, même hors ligne."),
+        .init(icon: "sparkles", tint: .green, title: "Suggestions ChatGPT (facultatif)",
+              text: "Avec ta clé OpenAI, des conseils plus fins à partir de mesures anonymes. Désactivé par défaut ; hors ligne, l'iPhone prend le relais."),
+        .init(icon: "wand.and.rays", tint: .cyan, title: "Animations au choix",
+              text: "Plus › Apparence : activées, réduites, ou selon le réglage de l'iPhone."),
     ]
 
     /// Versions précédentes, regroupées par thème (la plus récente en premier).
     static let history: [Release] = [
+        .init(id: "1.62", title: "Assistant en conversation", items: [
+            "Bulles, réponses en direct, actions à confirmer, calculs de trajet et de recharge.",
+            "Point vocal et questions à Siri par sujet."]),
+        .init(id: "1.56", title: "Pneus immersifs et logo animé", items: [
+            "Touche une roue pour voir ton vrai pneu tourner, en trois vues.",
+            "Badge MG en verre animé aux couleurs du thème."]),
         .init(id: "1.55", title: "Graphiques animés et boutons instantanés", items: [
             "Les courbes se dévoilent, les barres montent, à chaque affichage.",
             "Brancher, Démarrer et Corriger réagissent dès le toucher, sans attente du GPS.",

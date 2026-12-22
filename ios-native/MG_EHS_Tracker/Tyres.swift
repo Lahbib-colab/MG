@@ -166,6 +166,7 @@ extension AppStore {
 // MARK: - Écran
 
 struct TyresView: View {
+    @Environment(\.reduceAnimations) private var reduceAnimations
     @EnvironmentObject var store: AppStore
     @State private var editing: TyrePos? = nil
     @State private var selected: TyrePos? = nil
@@ -240,7 +241,7 @@ struct TyresView: View {
         }()
         return HStack(spacing: 14) {
             IconBadge(icon: icon, tint: color, size: 46)
-                .symbolEffect(.pulse, options: .repeating, isActive: w == .warn || w == .bad)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceAnimations && (w == .warn || w == .bad))
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.tyreSummary).font(.headline)
                 if let ts = s.ts {

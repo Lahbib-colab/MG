@@ -9,175 +9,206 @@ struct ChatMessage: Identifiable, Equatable {
     let id = UUID()
     let role: Role
     var text: String
-    var failed = false
+    var source: AnswerSource? = nil
 }
 
-/// Assistant Apple Intelligence : modèle de langage embarqué (FoundationModels, iOS 26+). Conversation à plusieurs tours,
-/// réponse en flux. Les données de la voiture sont résumées dans la requête et ne quittent jamais l'iPhone.
+/// Conversation de l'écran Assistant. Toutes les réponses partent du même snapshot JSON (`MGEHSAssistantService`).
+/// Ordre : action reconnue (à confirmer) → ChatGPT s'il est activé → calcul local pour les cartes → Apple Intelligence → calcul local.
 @MainActor
 final class AssistantModel: ObservableObject {
-    enum Status: Equatable { case checking, available, unavailable(String) }
-    @Published var status: Status = .checking
+    @Published var appleReady = false            // Apple Intelligence disponible (iOS 26+)
     @Published var messages: [ChatMessage] = []
     @Published var busy = false
     @Published var pending: PendingAction? = nil   // action proposée, en attente de confirmation
-    @Published var activity: String? = nil       // « Consulte la batterie… » pendant qu'un outil tourne
+    @Published var activity: String? = nil
     @Published var speakReplies: Bool { didSet { UserDefaults.standard.set(speakReplies, forKey: "assistant.speak") } }
     private var sessionBox: Any? = nil           // LanguageModelSession (iOS 26+)
+    private var sessionJSON = ""                 // dernier snapshot transmis à cette session
     private var task: Task<Void, Never>? = nil
 
     init() { speakReplies = UserDefaults.standard.bool(forKey: "assistant.speak") }
 
     static let instructions = """
     Tu es l'assistant de l'application MG EHS Tracker, pour un MG EHS hybride rechargeable en France. \
-    Réponds en français, de façon claire, concrète et courte (6 phrases maximum), sans titres ni listes à puces. \
-    Tu disposes d'outils qui lisent les vraies données de la voiture : appelle-les AVANT de répondre à toute question \
-    sur la batterie, le carburant, l'autonomie, l'entretien, les trajets, la consommation, les coûts ou les pneus. \
-    Pour une action (charge, trajet, stationnement, mode), appelle l'outil proposer_action puis invite l'utilisateur à confirmer : tu n'exécutes jamais rien toi-même. \
-    N'invente jamais un chiffre ; si un outil indique qu'une donnée manque, dis-le. \
-    Pour une comparaison ou un conseil, appelle plusieurs outils puis raisonne sur les chiffres obtenus. \
+    Réponds en français, de façon claire, concrète et courte (5 phrases maximum), sans titres ni listes à puces. \
+    L'état de la voiture est fourni en JSON : utilise uniquement ces valeurs. N'invente jamais un chiffre ; si une donnée manque, dis-le. \
+    Pour savoir si une distance est faisable, appelle faisabilite_trajet ; pour une durée ou un coût de recharge, appelle estimation_recharge. \
+    Pour une action (charge, trajet, stationnement, mode), appelle proposer_action puis invite l'utilisateur à confirmer : tu n'exécutes jamais rien toi-même. \
     Pour la sécurité (pneus, freins), recommande de voir un professionnel en cas de doute.
     """
 
-    /// Libellé affiché pendant qu'un outil est consulté.
     static func activityLabel(_ tool: String) -> String {
         switch tool {
-        case "batterie": return "Consulte la batterie…"
-        case "carburant": return "Consulte le carburant…"
-        case "autonomie": return "Calcule l'autonomie…"
-        case "entretien": return "Vérifie l'entretien…"
-        case "temps_de_charge": return "Calcule le temps de charge…"
-        case "alertes": return "Cherche les alertes…"
-        case "consommation", "cout_aux_100": return "Analyse la consommation…"
-        case "dernier_trajet", "trajets", "semaine": return "Relit tes trajets…"
-        case "kilometrage": return "Lit le compteur…"
-        case "pneus": return "Inspecte les pneus…"
         case "faisabilite_trajet": return "Calcule le trajet…"
         case "estimation_recharge": return "Estime la recharge…"
-        case "comparaison_semaines": return "Compare tes semaines…"
-        case "habitudes": return "Analyse tes habitudes…"
         case "proposer_action": return "Prépare l'action…"
         default: return "Consulte les données…"
         }
     }
 
-    #if canImport(FoundationModels)
-    @available(iOS 26.0, *)
-    static func makeSession(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)? = nil, extra: String = "") -> LanguageModelSession {
-        LanguageModelSession(tools: CarTool.all(onUse: onUse, onAction: onAction), instructions: instructions + extra)
-    }
-    #endif
-
-    /// nil si le modèle est disponible, sinon le message à afficher.
-    static func unavailableMessage() -> String? {
+    static var appleIntelligenceReady: Bool {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
-            switch SystemLanguageModel.default.availability {
-            case .available: return nil
-            case .unavailable(let reason):
-                switch reason {
-                case .deviceNotEligible: return "Cet appareil ne prend pas en charge Apple Intelligence."
-                case .appleIntelligenceNotEnabled: return "Active Apple Intelligence dans Réglages › Apple Intelligence et Siri."
-                default: return "Le modèle se prépare (téléchargement). Réessaie dans quelques minutes."
-                }
-            }
-        }
+        if #available(iOS 26.0, *), case .available = SystemLanguageModel.default.availability { return true }
         #endif
-        return "Nécessite iOS 26 ou plus récent avec Apple Intelligence."
+        return false
     }
 
-    func refresh() {
-        if let m = Self.unavailableMessage() { status = .unavailable(m) } else { status = .available }
-    }
+    func refresh() { appleReady = Self.appleIntelligenceReady }
 
     func confirmPending(_ store: AppStore) {
         guard let a = pending else { return }
         pending = nil
-        if let why = a.problem(store) { messages.append(ChatMessage(role: .assistant, text: why)); return }
+        if let why = a.problem(store) { messages.append(ChatMessage(role: .assistant, text: why, source: .local)); return }
         a.perform(store)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        messages.append(ChatMessage(role: .assistant, text: "C'est fait : \(a.title.lowercased())."))
+        messages.append(ChatMessage(role: .assistant, text: "C'est fait : \(a.title.lowercasedFirst).", source: .local))
     }
 
     func cancelPending() {
         guard pending != nil else { return }
         pending = nil
-        messages.append(ChatMessage(role: .assistant, text: "D'accord, j'annule."))
+        messages.append(ChatMessage(role: .assistant, text: "D'accord, j'annule.", source: .local))
     }
 
     func reset() {
         pending = nil
         task?.cancel(); task = nil
-        sessionBox = nil; busy = false; messages = []
+        sessionBox = nil; busy = false; activity = nil; messages = []
         VoiceReader.shared.stop()
     }
 
     func stop() {
         task?.cancel(); task = nil
-        busy = false
+        busy = false; activity = nil
         if let i = messages.indices.last, messages[i].role == .assistant, messages[i].text.isEmpty { messages.remove(at: i) }
     }
 
     /// Réaction immédiate : le message et la bulle de réflexion apparaissent tout de suite.
-    func send(_ question: String, context: String) {
+    /// `topic` est fourni par les cartes ; une question libre passe par nil.
+    func send(_ question: String, topic: AssistantTopic? = nil) {
         guard !busy else { return }
         pending = nil
         messages.append(ChatMessage(role: .user, text: question))
         messages.append(ChatMessage(role: .assistant, text: ""))
         busy = true
-        task = Task { [weak self] in await self?.run(question, context: context) }
+        task = Task { [weak self] in
+            await self?.run(question, topic: topic)
+            guard !Task.isCancelled else { return }
+            self?.busy = false; self?.activity = nil
+        }
     }
 
-    private func setLast(_ text: String, failed: Bool = false) {
-        guard let i = messages.indices.last else { return }
-        messages[i].text = text; messages[i].failed = failed
+    private func setLast(_ text: String, _ source: AnswerSource) {
+        guard let i = messages.indices.last, messages[i].role == .assistant else { return }
+        messages[i].text = text; messages[i].source = source
     }
 
-    private func run(_ question: String, context: String) async {
-        defer { busy = false; activity = nil }
+    private func finish(_ text: String, _ source: AnswerSource) {
+        setLast(text, source)
+        if speakReplies, !text.isEmpty { VoiceReader.shared.speak(text) }
+    }
+
+    private func run(_ question: String, topic: AssistantTopic?) async {
+        let store = AppStore.shared
+        // 1. Commande explicite (« branche la voiture ») : proposée, jamais exécutée sans confirmation.
+        if topic == nil, let a = PendingAction.detect(question) {
+            if let why = a.problem(store) { finish(why, .local) }
+            else { finish("Tu confirmes ?", .local); pending = a }
+            return
+        }
+        let snap = MGEHSAssistantService.snapshot(store)
+        // 2. ChatGPT, si activé et joignable.
+        let gpt = MGEHSSuggestionService.shared
+        if gpt.isActive {
+            activity = "Demande à ChatGPT…"
+            let t = await gpt.suggestion(question, topic: topic ?? MGEHSAssistantService.topic(for: question), snapshot: snap, history: gptHistory)
+            if Task.isCancelled { return }
+            activity = nil
+            if let t { finish(t, .chatgpt); return }
+        }
+        // 3. Cartes : calcul local.
+        if let topic { finish(MGEHSAssistantService.answer(topic, snap), .local); return }
+        // 4. Apple Intelligence.
+        if await runApple(question, snap) { return }
+        if Task.isCancelled { return }
+        // 5. Calcul local par mots-clés.
+        finish(MGEHSAssistantService.localAnswer(question, store: store)
+               ?? "Je n'ai pas compris. Essaie une des cartes, ou demande l'autonomie, la batterie, le carburant, les pneus ou les alertes.", .local)
+    }
+
+    /// Échanges précédents envoyés à ChatGPT : seulement ceux auxquels il a lui-même répondu (4 messages au plus).
+    /// Les réponses locales restent sur l'iPhone, car elles peuvent contenir le compteur ou un entretien personnalisé.
+    private var gptHistory: [ChatGPTClient.Turn] {
+        var out: [ChatGPTClient.Turn] = []
+        let past = Array(messages.dropLast(2))
+        for (i, m) in past.enumerated() where m.source == .chatgpt && i > 0 && past[i - 1].role == .user {
+            out.append(.init(role: "user", text: past[i - 1].text))
+            out.append(.init(role: "assistant", text: m.text))
+        }
+        return Array(out.suffix(4))
+    }
+
+    /// true si une réponse a été affichée.
+    private func runApple(_ question: String, _ snap: MGEHSSnapshot) async -> Bool {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
-            let prompt = context + "\n\n" + question
-            for attempt in 0..<2 {
+        if #available(iOS 26.0, *), Self.appleIntelligenceReady {
+            let json = snap.json()
+            for _ in 0..<2 {
                 do {
-                    let session = (sessionBox as? LanguageModelSession) ?? Self.makeSession(onUse: { [weak self] n in
+                    let old = sessionBox as? LanguageModelSession
+                    let session = old ?? Self.makeSession(onUse: { [weak self] n in
                         Task { @MainActor in self?.activity = Self.activityLabel(n) }
                     }, onAction: { [weak self] a in
                         Task { @MainActor in self?.pending = a }
                     })
                     sessionBox = session
-                    for try await partial in session.streamResponse(to: prompt) {
-                        if Task.isCancelled { return }
-                        activity = nil
-                        setLast(partial.content)
+                    var prompt = ""
+                    // Le snapshot n'est renvoyé que s'il a changé : la conversation tient plus longtemps en mémoire.
+                    if old == nil || json != sessionJSON { prompt += "État de la voiture :\n\(json)\n\n"; sessionJSON = json }
+                    let past = Array(messages.dropLast(2))
+                    if let a = past.last, a.role == .assistant, a.source != .apple || old == nil, let u = past.last(where: { $0.role == .user }) {
+                        prompt += "Échange précédent :\nQuestion : \(u.text)\nRéponse : \(a.text)\n\n"
                     }
-                    if speakReplies, let t = messages.last?.text, !t.isEmpty { VoiceReader.shared.speak(t) }
-                    return
+                    prompt += "Question : " + question
+                    var last = ""
+                    for try await partial in session.streamResponse(to: prompt) {
+                        if Task.isCancelled { return true }
+                        activity = nil
+                        last = partial.content
+                        setLast(last, .apple)
+                    }
+                    if Task.isCancelled { return true }
+                    if last.isEmpty { sessionBox = nil; continue }
+                    finish(last, .apple)
+                    return true
                 } catch {
-                    if Task.isCancelled { return }
-                    sessionBox = nil          // la conversation est trop longue ou la session a échoué : on repart à neuf
-                    if attempt == 1 { setLast("Je n'ai pas pu répondre. Réessaie ou reformule.", failed: true) }
+                    if Task.isCancelled { return true }
+                    sessionBox = nil          // conversation trop longue ou session en échec : on repart à neuf
                 }
             }
-            return
         }
         #endif
-        setLast("Apple Intelligence n'est pas disponible sur cet appareil.", failed: true)
+        return false
     }
 
-    /// Réponse unique (utilisée par Siri) : pas de conversation, réponse courte.
-    static func oneShot(_ question: String, context: String) async -> String {
-        if let m = unavailableMessage() { return m }
+    #if canImport(FoundationModels)
+    @available(iOS 26.0, *)
+    static func makeSession(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)? = nil, extra: String = "") -> LanguageModelSession {
+        var tools: [any Tool] = [PlanTool(onUse: onUse), ChargeCalcTool(onUse: onUse)]
+        if let onAction { tools.append(ActionTool(onUse: onUse, onAction: onAction)) }
+        return LanguageModelSession(tools: tools, instructions: instructions + extra)
+    }
+    #endif
+
+    /// Réponse unique d'Apple Intelligence (utilisée par Siri), ou nil si le modèle est indisponible.
+    static func oneShot(_ question: String, snapshot: MGEHSSnapshot) async -> String? {
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
-            do {
-                let s = makeSession(onUse: { _ in }, extra: " Pour une réponse vocale, 3 phrases maximum.")
-                let r = try await s.respond(to: context + "\n\n" + question)
-                return r.content
-            } catch { return "Je n'ai pas pu répondre. Réessaie ou reformule." }
+        if #available(iOS 26.0, *), appleIntelligenceReady {
+            let s = makeSession(onUse: { _ in }, extra: " Pour une réponse vocale, 3 phrases maximum.")
+            return try? await s.respond(to: "État de la voiture :\n\(snapshot.json())\n\nQuestion : \(question)").content
         }
         #endif
-        return "Apple Intelligence n'est pas disponible."
+        return nil
     }
 }
 
@@ -216,6 +247,23 @@ enum PendingAction: String, Identifiable {
         case .modeHybrid: return s.settings.driveMode == .hybrid ? "Le mode hybride est déjà actif." : nil
         }
     }
+    /// Commande courte et explicite dans une phrase (« branche la voiture »). Les questions sont ignorées.
+    static func detect(_ phrase: String) -> PendingAction? {
+        let q = MGEHSAssistantService.normalize(phrase)
+        guard q.split(separator: " ").count <= 8, !q.contains("?") else { return nil }
+        for w in ["dois", "puis-je", "faut", "quand", "combien", "est-ce", "comment", "pourquoi", "quel", "si je", "ne pas", "n'"] where q.contains(w) { return nil }
+        func has(_ w: String...) -> Bool { w.contains { q.contains($0) } }
+        if has("debranch") || (has("arret", "stop", "termine") && has("charge")) { return .stopCharge }
+        if has("branch") || (has("demarre", "lance", "commence") && has("charge")) { return .startCharge }
+        if has("demarre", "lance", "commence"), has("trajet") { return .startTrip }
+        if has("me gare", "suis gare") { return .park }
+        if has("passe", "mets", "active", "change") {
+            if has("mode electrique", "en electrique") { return .modeEV }
+            if has("mode hybride", "en hybride") { return .modeHybrid }
+        }
+        return nil
+    }
+
     @MainActor func perform(_ s: AppStore) {
         switch self {
         case .startCharge: s.startCharge()
@@ -229,47 +277,6 @@ enum PendingAction: String, Identifiable {
 }
 
 #if canImport(FoundationModels)
-/// Outils que le modèle appelle lui-même pour lire les vraies données (aucune donnée n'est collée d'avance dans la requête).
-@available(iOS 26.0, *)
-struct CarTool: Tool {
-    @Generable struct Arguments {
-        @Guide(description: "Période en jours (7 par défaut, 90 au maximum) ; ignoré par les outils sans période")
-        var jours: Int?
-    }
-    let name: String
-    let description: String
-    let run: @Sendable (Int?) async -> String
-    let onUse: @Sendable (String) -> Void
-
-    func call(arguments: Arguments) async throws -> String {
-        onUse(name)
-        return await run(arguments.jours)
-    }
-
-    static func all(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)?) -> [any Tool] {
-        func tool(_ n: String, _ d: String, _ f: @escaping @MainActor @Sendable (AppStore, Int?) -> String) -> CarTool {
-            CarTool(name: n, description: d, run: { days in await MainActor.run { f(AppStore.shared, days) } }, onUse: onUse)
-        }
-        var l: [any Tool] = [
-            tool("batterie", "Batterie en %, autonomie électrique, état de charge, compteur en km.") { s, _ in s.batteryText },
-            tool("trajets", "Trajets récents (km, vitesse moyenne) sur une période en jours.") { s, d in s.tripsText(days: d ?? 7) },
-            tool("carburant", "Litres restants et autonomie carburant.") { s, _ in s.voiceAnswer(.carburant) },
-            tool("autonomie", "Autonomie électrique, carburant et totale.") { s, _ in s.voiceAnswer(.autonomie) },
-            tool("entretien", "Prochain entretien et son échéance.") { s, _ in s.voiceAnswer(.entretien) },
-            tool("temps_de_charge", "Temps de charge restant ou nécessaire jusqu'à 100 %.") { s, _ in s.voiceAnswer(.tempsDeCharge) },
-            tool("alertes", "Alertes en cours sur la voiture.") { s, _ in s.voiceAnswer(.alertes) },
-            tool("consommation", "Consommation moyenne L/100 km et coût moyen aux 100 km.") { s, _ in s.voiceAnswer(.consommation) + " " + s.voiceAnswer(.cout) },
-            tool("pneus", "État, usure et pression des pneus.") { s, _ in s.voiceAnswer(.pneus) },
-            tool("comparaison_semaines", "Compare les 7 derniers jours aux 7 jours d'avant (trajets, km).") { s, _ in s.weeksCompareText() },
-            tool("habitudes", "Habitudes : jours et heures de départ, longueur des trajets, habitudes de charge, prix du kWh.") { s, _ in s.habitsText },
-            PlanTool(onUse: onUse),
-            ChargeCalcTool(onUse: onUse),
-        ]
-        if let onAction { l.append(ActionTool(onUse: onUse, onAction: onAction)) }
-        return l
-    }
-}
-
 /// Peut-on faire ce trajet ? (électrique seul, hybride, carburant nécessaire)
 @available(iOS 26.0, *)
 struct PlanTool: Tool {
@@ -283,7 +290,7 @@ struct PlanTool: Tool {
     func call(arguments: Arguments) async throws -> String {
         onUse(name)
         let km = arguments.km
-        return await MainActor.run { AppStore.shared.tripPlanText(km: km) }
+        return await MainActor.run { MGEHSAssistantService.answer(.trajet(km: km), MGEHSAssistantService.snapshot()) }
     }
 }
 
@@ -344,26 +351,6 @@ struct ActionTool: Tool {
 #endif
 
 extension AppStore {
-    /// Repères donnés au modèle à chaque question ; le reste est lu à la demande par les outils.
-    var assistantHeader: String {
-        "Aujourd'hui : " + Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
-    }
-
-    func tripPlanText(km: Double) -> String {
-        guard km > 0 else { return "Distance invalide." }
-        var l: [String] = []
-        let ev = electricKm()
-        if let e = ev {
-            l.append(km <= e ? "En électrique seul : possible, l'autonomie électrique est de \(f0(e)) km." : "En électrique seul : impossible, il manque environ \(f0(km - e)) km (autonomie électrique \(f0(e)) km).")
-        } else { l.append("Autonomie électrique inconnue : pas de relevé de batterie.") }
-        let rest = max(0, km - (ev ?? 0))
-        if rest > 0 {
-            if let avg = consumption().avg { l.append("En hybride : environ \(f0(rest)) km au carburant, soit près de \(f1(rest * avg / 100)) litres.") }
-            if let f = fuelKm { l.append(f >= rest ? "Le carburant suffit (autonomie carburant \(f0(f)) km)." : "Le carburant ne suffit pas (\(f0(f)) km) : il faudra faire le plein en route.") }
-        }
-        return l.joined(separator: " ")
-    }
-
     /// Prix moyen payé par kWh d'après les charges enregistrées.
     var avgPricePerKWh: Double? {
         let kwh = data.chargeLog.map(\.kWh).reduce(0, +), cost = data.chargeLog.map(\.cost).reduce(0, +)
@@ -379,100 +366,18 @@ extension AppStore {
         if let p = avgPricePerKWh { t += ", soit environ \(f1(kwh * p)) € à ton prix moyen de \(String(format: "%.2f", p)) €/kWh" }
         return t + "."
     }
-
-    func weeksCompareText() -> String {
-        let now = Date()
-        func sum(_ a: Double, _ b: Double) -> (Int, Double) {
-            let t = data.trips.filter { let d = now.timeIntervalSince($0.end); return d >= a * 86400 && d < b * 86400 }
-            return (t.count, t.map(\.km).reduce(0, +))
-        }
-        let w = sum(0, 7), p = sum(7, 14)
-        var t = "7 derniers jours : \(w.0) trajet(s), \(f0(w.1)) km. 7 jours d'avant : \(p.0) trajet(s), \(f0(p.1)) km."
-        if p.1 > 0 { let d = (w.1 - p.1) / p.1 * 100; t += " Évolution des km : \(d >= 0 ? "+" : "")\(f0(d)) %." }
-        return t
-    }
-
-    var habitsText: String {
-        let cal = Calendar.current
-        var l: [String] = []
-        let ts = data.trips
-        if ts.isEmpty { l.append("Pas encore de trajets enregistrés.") } else {
-            let avg = ts.map(\.km).reduce(0, +) / Double(ts.count)
-            l.append("\(ts.count) trajets enregistrés, \(f1(avg)) km en moyenne ; \(ts.filter { $0.km >= 30 }.count) de 30 km ou plus.")
-            if let first = ts.map(\.start).min() {
-                let weeks = max(1, Date().timeIntervalSince(first) / (7 * 86400))
-                l.append("Environ \(f1(Double(ts.count) / weeks)) trajets par semaine.")
-            }
-            let days = Dictionary(grouping: ts, by: { cal.component(.weekday, from: $0.start) }).mapValues(\.count)
-            if let d = days.max(by: { $0.value < $1.value }) { l.append("Jour le plus actif : \(cal.weekdaySymbols[d.key - 1]).") }
-            let hrs = Dictionary(grouping: ts, by: { cal.component(.hour, from: $0.start) }).mapValues(\.count)
-            if let h = hrs.max(by: { $0.value < $1.value }) { l.append("Heure de départ la plus fréquente : \(h.key) h.") }
-        }
-        let cs = data.chargeLog
-        if cs.isEmpty { l.append("Pas encore de charges enregistrées.") } else {
-            l.append("\(cs.count) charges enregistrées ; branchée en moyenne à \(f0(cs.map(\.soc0).reduce(0, +) / Double(cs.count))) % et \(f1(cs.map(\.kWh).reduce(0, +) / Double(cs.count))) kWh par charge.")
-            let hrs = Dictionary(grouping: cs, by: { cal.component(.hour, from: $0.start) }).mapValues(\.count)
-            if let h = hrs.max(by: { $0.value < $1.value }) { l.append("Heure de branchement la plus fréquente : \(h.key) h.") }
-            let pl = Dictionary(grouping: cs, by: { $0.place.isEmpty ? "Autre" : $0.place }).mapValues(\.count)
-            if let p = pl.max(by: { $0.value < $1.value }) { l.append("Lieu de charge principal : \(p.key) (\(p.value) fois).") }
-            if let p = avgPricePerKWh { l.append("Prix moyen : \(String(format: "%.2f", p)) €/kWh.") }
-        }
-        return l.joined(separator: " ")
-    }
-
-    var batteryText: String {
-        guard let soc = socNow() else { return "Aucun relevé de batterie." }
-        var t = "Batterie à \(Int(soc.rounded())) %"
-        if let e = electricKm() { t += ", autonomie électrique environ \(Int(e.rounded())) km" }
-        t += data.charge != nil ? ", la voiture est en charge." : ", la voiture n'est pas en charge."
-        t += " Compteur : \(f0(settings.odo)) km."
-        return t
-    }
-
-    func tripsText(days: Int) -> String {
-        let d = min(max(days, 1), 90)
-        let ts = data.trips.filter { Date().timeIntervalSince($0.end) < Double(d) * 86400 }.sorted { $0.end > $1.end }
-        guard !ts.isEmpty else { return "Aucun trajet sur les \(d) derniers jours." }
-        var l = ["\(ts.count) trajet(s), \(f0(ts.map(\.km).reduce(0, +))) km sur \(d) jours."]
-        for t in ts.prefix(12) {
-            l.append("\(t.end.formatted(date: .abbreviated, time: .omitted)) : \(f1(t.km)) km, vitesse moyenne \(f0(t.avgKmh)) km/h")
-        }
-        return l.joined(separator: "\n")
-    }
-
-    /// Résumé factuel de la voiture, transmis au modèle local.
-    var assistantContext: String {
-        var l: [String] = []
-        l.append("Kilométrage : \(f0(settings.odo)) km")
-        if let s = socNow() { l.append("Batterie : \(f0(s)) %") }
-        if let k = fuelKm { l.append("Autonomie carburant estimée : \(f0(k)) km") }
-        l.append("Pneus : \(tyreSummary)")
-        let tm = data.tyres.messages
-        if !tm.isEmpty { l.append("Alertes pneus : " + tm.joined(separator: " ; ")) }
-        if !alerts.isEmpty { l.append("Alertes : " + alerts.joined(separator: " ; ")) }
-        let cons = consumption()
-        if let a = cons.avg { l.append("Consommation moyenne carburant : \(f1(a)) L/100 km") }
-        if let c = cons.cost100 { l.append("Coût moyen : \(f1(c)) € / 100 km") }
-        let week = data.trips.filter { Date().timeIntervalSince($0.end) < 7 * 86400 }
-        l.append("Sur 7 jours : \(week.count) trajet(s), \(f0(week.map(\.km).reduce(0, +))) km")
-        for t in data.trips.sorted(by: { $0.end > $1.end }).prefix(5) {
-            l.append("Trajet du \(t.end.formatted(date: .abbreviated, time: .omitted)) : \(f1(t.km)) km, vitesse moyenne \(f0(t.avgKmh)) km/h")
-        }
-        l.append("Charges enregistrées : \(data.chargeLog.count)")
-        l.append("Pleins enregistrés : \(data.fills.count)")
-        return l.joined(separator: "\n")
-    }
 }
 
 /// « Dis Siri, pose une question avec MG EHS » : Siri demande la question, l'assistant répond à voix haute.
 struct AskAssistantIntent: AppIntent {
     static let title: LocalizedStringResource = "Poser une question à l'assistant"
-    static let description = IntentDescription("Pose une question libre sur ta voiture : l'assistant Apple Intelligence répond à voix haute.")
+    static let description = IntentDescription("Pose une question libre sur ta voiture : l'assistant répond à voix haute, sans ouvrir l'app.")
+    static var openAppWhenRun: Bool = false
 
     @Parameter(title: "Question", requestValueDialog: "Que veux-tu savoir sur ta voiture ?") var question: String
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let a = await AssistantModel.oneShot(question, context: AppStore.shared.assistantHeader)
+        let a = await MGEHSSuggestionService.shared.freeAnswer(question)
         return .result(dialog: IntentDialog(stringLiteral: a))
     }
 }
@@ -483,28 +388,26 @@ struct AssistantView: View {
     @EnvironmentObject var store: AppStore
     @StateObject private var model = AssistantModel()
     @ObservedObject private var voice = VoiceReader.shared
+    @ObservedObject private var gpt = MGEHSSuggestionService.shared
     @State private var text = ""
     @State private var showVoice = false
+    @State private var showGPT = false
     @FocusState private var focus: Bool
 
-    private let suggestions: [(String, String, String)] = [
-        ("calendar", "Résume ma semaine", "Fais un résumé de ma semaine : trajets, kilomètres, batterie et ce que je devrais surveiller."),
-        ("leaf.fill", "Réduire ma conso", "Donne-moi des conseils concrets pour réduire ma consommation, d'après mes données."),
-        ("wrench.and.screwdriver.fill", "Entretien à surveiller", "Quels entretiens ou contrôles dois-je surveiller en priorité, d'après mes données ?"),
-        ("bolt.fill", "Dois-je recharger ?", "D'après ma batterie et mes trajets récents, dois-je recharger aujourd'hui ?"),
-        ("brain.head.profile", "Mes habitudes", "Analyse mes habitudes de conduite et de charge, et dis-moi ce que tu remarques."),
-        ("map.fill", "Puis-je faire 80 km ?", "Puis-je faire un trajet de 80 km en électrique ? Et en hybride, combien de carburant ?"),
+    private let suggestions: [(icon: String, title: String, topic: AssistantTopic)] = [
+        ("calendar", "Résume ma semaine", .semaine),
+        ("leaf.fill", "Réduire ma conso", .conso),
+        ("wrench.and.screwdriver.fill", "Entretien à surveiller", .entretien),
+        ("bolt.fill", "Dois-je recharger ?", .recharge),
+        ("brain.head.profile", "Mes habitudes", .habitudes),
+        ("map.fill", "Puis-je faire 80 km ?", .trajet(km: 80)),
     ]
     private let followUps = ["Plus de détails", "Résume en une phrase", "Que dois-je faire ?"]
 
     var body: some View {
         ZStack {
             AppBackground()
-            switch model.status {
-            case .checking: ProgressView()
-            case .unavailable(let why): unavailable(why)
-            case .available: chat
-            }
+            chat
         }
         .navigationTitle("Assistant")
         .navigationBarTitleDisplayMode(.inline)
@@ -514,6 +417,7 @@ struct AssistantView: View {
                     Button { model.reset() } label: { Label("Nouvelle conversation", systemImage: "square.and.pencil") }
                     Toggle(isOn: $model.speakReplies) { Label("Réponses à voix haute", systemImage: "speaker.wave.2.fill") }
                     Button { showVoice = true } label: { Label("Point vocal", systemImage: "speaker.wave.3.fill") }
+                    Button { showGPT = true } label: { Label("Suggestions ChatGPT", systemImage: gpt.isActive ? "checkmark.circle.fill" : "sparkles") }
                 } label: { Image(systemName: "ellipsis.circle") }
             }
         }
@@ -527,31 +431,33 @@ struct AssistantView: View {
             .environmentObject(store)
             .presentationDetents([.medium, .large])
         }
+        .sheet(isPresented: $showGPT) {
+            NavigationStack {
+                ChatGPTSettingsScreen()
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("OK") { showGPT = false } } }
+            }
+            .environmentObject(store)
+        }
         .onAppear { model.refresh() }
         .onDisappear { voice.stop() }
     }
 
     // MARK: écrans
 
-    private func unavailable(_ why: String) -> some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                hero
-                GlassCard(title: "Indisponible", subtitle: nil) {
-                    Label(why, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.secondary)
-                    Text("Le point vocal reste disponible, sans Apple Intelligence.").font(.footnote).foregroundStyle(.tertiary)
-                }
-                VoiceBriefingCard()
-            }
-            .padding(.horizontal, 16).padding(.bottom, 28)
-        }
+    /// Un modèle de langage peut suivre la conversation (relances, questions libres).
+    private var canChat: Bool { gpt.isActive || model.appleReady }
+
+    private var modeText: String {
+        if gpt.isActive { return "ChatGPT reformule les calculs de l'app à partir de mesures anonymes. Hors ligne, tout est calculé sur ton iPhone. Les réponses peuvent contenir des erreurs." }
+        if model.appleReady { return "Les cartes sont calculées sur ton iPhone. Tes questions libres vont à Apple Intelligence, sur l'appareil, qui peut faire des erreurs." }
+        return "Réponses calculées sur ton iPhone. Pour des questions libres, active Apple Intelligence ou les suggestions ChatGPT."
     }
 
     private var hero: some View {
         VStack(spacing: 10) {
             AlgoLogo(size: model.messages.isEmpty ? 92 : 56)
             Text("Assistant").font(.title2.weight(.semibold))
-            Text("Réponses générées sur ton iPhone à partir des données de ta voiture. Elles peuvent contenir des erreurs.")
+            Text(modeText)
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
         }
@@ -565,11 +471,11 @@ struct AssistantView: View {
                     if model.messages.isEmpty {
                         hero
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                            ForEach(suggestions, id: \.1) { s in
-                                Button { send(s.2) } label: {
+                            ForEach(suggestions, id: \.title) { s in
+                                Button { send(s.title, topic: s.topic) } label: {
                                     VStack(alignment: .leading, spacing: 10) {
-                                        IconBadge(icon: s.0, tint: .accentColor, size: 34)
-                                        Text(s.1).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
+                                        IconBadge(icon: s.icon, tint: .accentColor, size: 34)
+                                        Text(s.title).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                                             .frame(maxWidth: .infinity, alignment: .leading)
                                     }
                                     .padding(14).frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
@@ -585,7 +491,7 @@ struct AssistantView: View {
                                 .transition(.blurFade)
                         }
                         if !model.busy, let a = model.pending { pendingCard(a).transition(.blurFade) }
-                        else if !model.busy, let last = model.messages.last, last.role == .assistant, !last.failed, !last.text.isEmpty {
+                        else if !model.busy, canChat, let last = model.messages.last, last.role == .assistant, !last.text.isEmpty {
                             followUpRow.transition(.blurFade)
                         }
                     }
@@ -635,10 +541,10 @@ struct AssistantView: View {
                         .animation(.smooth, value: model.activity)
                     }
                     else {
-                        Text(m.text).font(.body).foregroundStyle(m.failed ? Color.orange : Color.primary)
+                        Text(m.text).font(.body)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !m.text.isEmpty && !(isLast && model.busy) && !m.failed {
+                    if !m.text.isEmpty && !(isLast && model.busy) {
                         HStack(spacing: 14) {
                             Button { voice.speaking ? voice.stop() : voice.speak(m.text) } label: {
                                 Image(systemName: voice.speaking ? "stop.fill" : "speaker.wave.2.fill")
@@ -646,6 +552,7 @@ struct AssistantView: View {
                             Button { UIPasteboard.general.string = m.text; UINotificationFeedbackGenerator().notificationOccurred(.success) } label: {
                                 Image(systemName: "doc.on.doc")
                             }
+                            if let src = m.source { Text(src.label).font(.caption2).foregroundStyle(.tertiary) }
                         }
                         .font(.footnote).foregroundStyle(.secondary)
                         .buttonStyle(TapStyle())
@@ -727,19 +634,20 @@ struct AssistantView: View {
         .padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 6)
     }
 
-    private func send(_ raw: String) {
+    private func send(_ raw: String, topic: AssistantTopic? = nil) {
         let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, !model.busy else { return }
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         text = ""
-        model.send(q, context: store.assistantHeader)
+        model.send(q, topic: topic)
     }
 }
 
 /// Trois points qui respirent pendant que l'assistant réfléchit.
 struct TypingDots: View {
+    @Environment(\.reduceAnimations) private var reduce
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduce)) { ctx in
             let t = ctx.date.timeIntervalSinceReferenceDate
             HStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { i in

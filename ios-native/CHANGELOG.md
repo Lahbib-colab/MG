@@ -3,6 +3,13 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.65.0 (build 103)
+- Apparence : choix des animations (Système, Activées, Réduites). « Activées » passe outre le réglage de l'iPhone ; « Réduites » fige la voiture, le logo, les graphiques et les flous.
+- Assistant : les 6 cartes sont calculées en Swift (`MGEHSAssistantService`), sans modèle de langage, à partir d'un snapshot JSON anonyme. L'écran marche maintenant aussi sans Apple Intelligence. La conversation s'appuie sur ce même snapshot.
+- Suggestions ChatGPT (facultatif, Plus › Réglages) : clé API OpenAI gardée dans le Trousseau de l'iPhone, test de connexion, aperçu des données envoyées, repli automatique sur le calcul local.
+- Siri sans ouvrir l'app : « Puis-je faire un trajet », « Dois-je recharger », « Résume ma semaine », « Entretien à surveiller », « Conseil de conduite ». Raccourcis réunis dans `MGEHSShortcutsProvider` (10 au maximum) ; charge et mode partagent un seul raccourci.
+- Trajets : le carburant nécessaire est calculé avec la consommation moteur seul, et non plus avec la moyenne globale qui le sous-estimait.
+
 ## 1.64.0 (build 102)
 - Assistant : actions par la voix ou le clavier. Il propose (démarrer ou arrêter la charge, démarrer un trajet, se garer, changer de mode) et une carte « Confirmer / Annuler » s'affiche : rien ne s'exécute sans ton accord.
 - Nouveaux calculs : « Puis-je faire 120 km en électrique ? » (carburant nécessaire en hybride), durée, énergie et coût d'une recharge de X % à Y %, comparaison de ta semaine avec la précédente.

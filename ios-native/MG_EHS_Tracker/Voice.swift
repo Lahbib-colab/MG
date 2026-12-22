@@ -75,15 +75,17 @@ final class VoiceReader: NSObject, ObservableObject, AVSpeechSynthesizerDelegate
 
 /// Sujets que Siri sait détailler : « Donne-moi le carburant avec MG EHS ».
 enum InfoTopic: String, AppEnum, CaseIterable {
-    case carburant, autonomie, entretien, tempsDeCharge, alertes, consommation, cout, dernierTrajet, semaine, kilometrage, pneus
+    case point, batterie, carburant, autonomie, entretien, tempsDeCharge, alertes, consommation, cout, dernierTrajet, semaine, kilometrage, pneus
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Sujet"
     static let caseDisplayRepresentations: [InfoTopic: DisplayRepresentation] = [
+        .point: "le point", .batterie: "le niveau de batterie",
         .carburant: "le carburant", .autonomie: "l'autonomie", .entretien: "l'entretien", .tempsDeCharge: "le temps de charge",
         .alertes: "les alertes", .consommation: "la consommation", .cout: "le coût aux 100", .dernierTrajet: "le dernier trajet",
         .semaine: "la semaine", .kilometrage: "le kilométrage", .pneus: "les pneus",
     ]
     var label: String {
         switch self {
+        case .point: return "Le point"; case .batterie: return "Batterie"
         case .carburant: return "Carburant"; case .autonomie: return "Autonomie"; case .entretien: return "Entretien"
         case .tempsDeCharge: return "Temps de charge"; case .alertes: return "Alertes"; case .consommation: return "Consommation"
         case .cout: return "Coût aux 100"; case .dernierTrajet: return "Dernier trajet"; case .semaine: return "Ma semaine"
@@ -92,6 +94,7 @@ enum InfoTopic: String, AppEnum, CaseIterable {
     }
     var icon: String {
         switch self {
+        case .point: return "speaker.wave.3.fill"; case .batterie: return "battery.75percent"
         case .carburant: return "fuelpump.fill"; case .autonomie: return "gauge.with.dots.needle.67percent"; case .entretien: return "wrench.and.screwdriver.fill"
         case .tempsDeCharge: return "clock.fill"; case .alertes: return "exclamationmark.triangle.fill"; case .consommation: return "leaf.fill"
         case .cout: return "eurosign.circle.fill"; case .dernierTrajet: return "location.fill"; case .semaine: return "calendar"
@@ -111,6 +114,10 @@ extension AppStore {
     /// Réponse détaillée sur un sujet, rédigée pour être dite.
     func voiceAnswer(_ topic: InfoTopic) -> String {
         switch topic {
+        case .point: return voiceBriefing
+        case .batterie:
+            guard let soc = socNow() else { return "Je n'ai pas encore de relevé de batterie." }
+            return "La batterie est à \(Int(soc.rounded())) pour cent" + (electricKm().map { ", soit environ \(Int($0.rounded())) kilomètres en électrique" } ?? "") + (isCharging ? ". La voiture est en charge." : ".")
         case .carburant:
             guard let l = fuelLiters else { return "Je n'ai pas encore de relevé de carburant. Fais un relevé dans l'onglet Conso." }
             return "Il reste environ \(Int(l.rounded())) litres" + (fuelKm.map { ", soit environ \(Int($0.rounded())) kilomètres" } ?? "") + "."
@@ -209,6 +216,7 @@ extension AppStore {
 struct BriefingIntent: AppIntent {
     static let title: LocalizedStringResource = "Faire le point"
     static let description = IntentDescription("Lit à voix haute la batterie, le carburant, l'autonomie, l'entretien et les alertes.")
+    static var openAppWhenRun: Bool = false
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: IntentDialog(stringLiteral: AppStore.shared.voiceBriefing))
@@ -218,6 +226,7 @@ struct BriefingIntent: AppIntent {
 struct InfoIntent: AppIntent {
     static let title: LocalizedStringResource = "Demander une info"
     static let description = IntentDescription("Lit à voix haute une information précise : carburant, autonomie, entretien, alertes, dernier trajet…")
+    static var openAppWhenRun: Bool = false
 
     @Parameter(title: "Sujet") var topic: InfoTopic
 
@@ -250,7 +259,7 @@ struct VoiceBriefingCard: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(InfoTopic.allCases, id: \.self) { t in
+                    ForEach(InfoTopic.allCases.filter { $0 != .point }, id: \.self) { t in
                         Button { UIImpactFeedbackGenerator(style: .light).impactOccurred(); voice.speak(store.voiceAnswer(t)) } label: {
                             Label(t.label, systemImage: t.icon).font(.footnote.weight(.semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 8).glass(radius: 16)
@@ -293,7 +302,7 @@ struct VoiceBriefingCard: View {
             }.buttonStyle(.bordered)
             Text("Siri ne répond que si la phrase contient le nom de l'app : « … avec MG EHS » ou « … dans MG EHS ». Si rien ne marche : ouvre l'app une fois, ouvre Réglages Siri de l'app et active « Utiliser avec Demander à Siri », puis réessaie après une minute. Tu peux aussi dire « Mon MG » ou « MG Tracker » à la place du nom.")
                 .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Text("Avec Siri : « Fais le point avec MG EHS », « Donne-moi les alertes avec MG EHS », « Donne-moi le dernier trajet avec MG EHS »… Siri parle avec sa propre voix, réglée dans Réglages › Siri.")
+            Text("Avec Siri : « Fais le point avec MG EHS », « Dois-je recharger avec MG EHS », « Résume ma semaine avec MG EHS », « Donne-moi les alertes avec MG EHS »… Siri parle avec sa propre voix, réglée dans Réglages › Siri.")
                 .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .onDisappear { voice.stop() }

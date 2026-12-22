@@ -6,11 +6,12 @@ struct MGEHSApp: App {
     @StateObject private var store = AppStore.shared
     @Environment(\.scenePhase) private var phase
 
-    init() { MGShortcuts.updateAppShortcutParameters() }
+    init() { MGEHSShortcutsProvider.updateAppShortcutParameters() }
 
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .appMotion(store.data.settings.animations)
                 .environmentObject(store)
                 .environment(\.locale, Locale(identifier: "fr_FR"))
                 .onOpenURL { url in

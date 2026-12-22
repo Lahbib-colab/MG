@@ -4,7 +4,7 @@ import UIKit
 /// Profil du MG EHS (PNG détouré) : à l'ouverture, la voiture entre en roulant (jantes qui tournent) puis s'arrête
 /// avec un léger tangage. En faisant défiler l'accueil vers le bas, elle disparaît dans un fondu flou.
 struct CarSideView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceAnimations) private var reduceMotion
     @State private var p: Double = 1          // 0 = hors écran à gauche, 1 = à l'arrêt
     @State private var pitch: Double = 0      // tangage à l'arrêt (°)
     @EnvironmentObject private var store: AppStore
@@ -38,12 +38,13 @@ struct CarSideView: View {
         }
         .aspectRatio(srcW / srcH, contentMode: .fit)
         .frame(maxWidth: .infinity)
-        .scrollTransition(axis: .vertical) { content, phase in
-            content
-                .opacity(1 - min(1, abs(phase.value) * 1.5))
-                .scaleEffect(1 - min(0.12, abs(phase.value) * 0.12))
-                .blur(radius: min(10, abs(phase.value) * 12))
-                .offset(y: phase.value * -14)
+        .scrollTransition(axis: .vertical) { [reduceMotion] content, phase in
+            let v = reduceMotion ? 0 : phase.value
+            return content
+                .opacity(1 - min(1, abs(v) * 1.5))
+                .scaleEffect(1 - min(0.12, abs(v) * 0.12))
+                .blur(radius: min(10, abs(v) * 12))
+                .offset(y: v * -14)
         }
         .onAppear { drive(); setRolling(store.trip != nil) }
         .onChange(of: store.trip != nil) { _, on in setRolling(on) }

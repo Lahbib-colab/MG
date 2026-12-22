@@ -56,7 +56,9 @@ struct VehicleView: View {
                         MoreRow(icon: "car.fill", tint: .blue, title: "Véhicule et énergie",
                                 subtitle: "Électrique, hybride et carburant, calibrage") { VehicleSettingsScreen() }
                         MoreRow(icon: "circle.lefthalf.filled", tint: .purple, title: "Apparence",
-                                subtitle: store.settings.appearance.label) { AppearanceScreen() }
+                                subtitle: store.settings.appearance.label + " · animations " + store.settings.animations.label.lowercased()) { AppearanceScreen() }
+                        MoreRow(icon: "sparkles", tint: .green, title: "Suggestions ChatGPT",
+                                subtitle: MGEHSSuggestionService.shared.isActive ? "Activées · repli sur l'iPhone" : "Désactivées · réponses sur l'iPhone") { ChatGPTSettingsScreen() }
                     }
                     group("Données") {
                         MoreRow(icon: "icloud.fill", tint: .cyan, title: "Sauvegarde cloud",
