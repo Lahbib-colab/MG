@@ -30,6 +30,9 @@
 		AD17F476E93948BEA9007A26 /* Invoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = C544A9940BDA17504317BB02 /* Invoices.swift */; };
 		B1CA9F0B0FC996D4C5900478 /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2195300863EEFC4EA4C48033 /* LocationService.swift */; };
 		66B5EB4E7D91CC161A42924B /* MGEHSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B550E9C8EE524809C1914FF /* MGEHSApp.swift */; };
+		6F9620332D5003F3E8B37CDA /* MGEHSAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A09EF8FFD0431061F216DA7 /* MGEHSAppIntents.swift */; };
+		80FD6308DC47D66B725B547D /* MGEHSAssistantService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C10696D19BB038612FA550C /* MGEHSAssistantService.swift */; };
+		16FFAB54FD3AB2952D3FF326 /* MGEHSSuggestionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF8A1FB821A46F6A78A0B73 /* MGEHSSuggestionService.swift */; };
 		F6B19BAA8470424B6D6ECFC4 /* Maintenance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3221A2AAB81EA2BCEF12582B /* Maintenance.swift */; };
 		B1AFFE2CD24DA813C4F73691 /* MaintenanceProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D9051864AFA401B5691E2D /* MaintenanceProfile.swift */; };
 		610EFE32D943C555998AFF4E /* MaintenanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A343C6F3A10C62FE0711BB /* MaintenanceView.swift */; };
@@ -115,6 +118,9 @@
 		C544A9940BDA17504317BB02 /* Invoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Invoices.swift; sourceTree = "<group>"; };
 		2195300863EEFC4EA4C48033 /* LocationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationService.swift; sourceTree = "<group>"; };
 		7B550E9C8EE524809C1914FF /* MGEHSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MGEHSApp.swift; sourceTree = "<group>"; };
+		8A09EF8FFD0431061F216DA7 /* MGEHSAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MGEHSAppIntents.swift; sourceTree = "<group>"; };
+		3C10696D19BB038612FA550C /* MGEHSAssistantService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MGEHSAssistantService.swift; sourceTree = "<group>"; };
+		9FF8A1FB821A46F6A78A0B73 /* MGEHSSuggestionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MGEHSSuggestionService.swift; sourceTree = "<group>"; };
 		3221A2AAB81EA2BCEF12582B /* Maintenance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Maintenance.swift; sourceTree = "<group>"; };
 		A9D9051864AFA401B5691E2D /* MaintenanceProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaintenanceProfile.swift; sourceTree = "<group>"; };
 		07A343C6F3A10C62FE0711BB /* MaintenanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MaintenanceView.swift; sourceTree = "<group>"; };
@@ -206,6 +212,9 @@
 				C544A9940BDA17504317BB02 /* Invoices.swift */,
 				2195300863EEFC4EA4C48033 /* LocationService.swift */,
 				7B550E9C8EE524809C1914FF /* MGEHSApp.swift */,
+				8A09EF8FFD0431061F216DA7 /* MGEHSAppIntents.swift */,
+				3C10696D19BB038612FA550C /* MGEHSAssistantService.swift */,
+				9FF8A1FB821A46F6A78A0B73 /* MGEHSSuggestionService.swift */,
 				3221A2AAB81EA2BCEF12582B /* Maintenance.swift */,
 				A9D9051864AFA401B5691E2D /* MaintenanceProfile.swift */,
 				07A343C6F3A10C62FE0711BB /* MaintenanceView.swift */,
@@ -374,6 +383,9 @@
 				AD17F476E93948BEA9007A26 /* Invoices.swift in Sources */,
 				B1CA9F0B0FC996D4C5900478 /* LocationService.swift in Sources */,
 				66B5EB4E7D91CC161A42924B /* MGEHSApp.swift in Sources */,
+				6F9620332D5003F3E8B37CDA /* MGEHSAppIntents.swift in Sources */,
+				80FD6308DC47D66B725B547D /* MGEHSAssistantService.swift in Sources */,
+				16FFAB54FD3AB2952D3FF326 /* MGEHSSuggestionService.swift in Sources */,
 				F6B19BAA8470424B6D6ECFC4 /* Maintenance.swift in Sources */,
 				B1AFFE2CD24DA813C4F73691 /* MaintenanceProfile.swift in Sources */,
 				610EFE32D943C555998AFF4E /* MaintenanceView.swift in Sources */,
@@ -466,7 +478,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 102;
+				CURRENT_PROJECT_VERSION = 103;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -478,7 +490,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 1.64.0;
+				MARKETING_VERSION = 1.65.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -492,7 +504,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 102;
+				CURRENT_PROJECT_VERSION = 103;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -504,7 +516,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 1.64.0;
+				MARKETING_VERSION = 1.65.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -517,7 +529,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 102;
+				CURRENT_PROJECT_VERSION = 103;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -526,7 +538,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.64.0;
+				MARKETING_VERSION = 1.65.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -540,7 +552,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 102;
+				CURRENT_PROJECT_VERSION = 103;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -549,7 +561,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.64.0;
+				MARKETING_VERSION = 1.65.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

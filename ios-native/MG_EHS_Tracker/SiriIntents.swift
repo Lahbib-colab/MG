@@ -13,6 +13,7 @@ private func hm(_ minutes: Double) -> String {
 struct BatteryLevelIntent: AppIntent {
     static let title: LocalizedStringResource = "Niveau de batterie"
     static let description = IntentDescription("Donne le niveau de batterie estimé et l'autonomie électrique.")
+    static var openAppWhenRun: Bool = false
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let s = AppStore.shared
@@ -29,6 +30,7 @@ struct BatteryLevelIntent: AppIntent {
 struct RangeIntent: AppIntent {
     static let title: LocalizedStringResource = "Autonomie totale"
     static let description = IntentDescription("Donne l'autonomie selon le mode (électrique ou hybride).")
+    static var openAppWhenRun: Bool = false
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let s = AppStore.shared
@@ -50,6 +52,7 @@ struct RangeIntent: AppIntent {
 struct FuelLevelSiriIntent: AppIntent {
     static let title: LocalizedStringResource = "Niveau de carburant"
     static let description = IntentDescription("Donne le carburant restant estimé et l'autonomie thermique.")
+    static var openAppWhenRun: Bool = false
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let s = AppStore.shared
@@ -65,6 +68,7 @@ struct FuelLevelSiriIntent: AppIntent {
 struct MaintenanceSiriIntent: AppIntent {
     static let title: LocalizedStringResource = "Prochain entretien"
     static let description = IntentDescription("Donne l'entretien le plus urgent et les alertes en cours.")
+    static var openAppWhenRun: Bool = false
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let s = AppStore.shared
@@ -83,6 +87,7 @@ struct MaintenanceSiriIntent: AppIntent {
 struct ChargeTimeIntent: AppIntent {
     static let title: LocalizedStringResource = "Temps de charge restant"
     static let description = IntentDescription("Donne l'heure de fin de la charge en cours, ou la durée d'une charge complète.")
+    static var openAppWhenRun: Bool = false
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
         let s = AppStore.shared
@@ -113,6 +118,7 @@ enum DriveModeOption: String, AppEnum {
 struct SetDriveModeIntent: AppIntent {
     static let title: LocalizedStringResource = "Changer de mode de conduite"
     static let description = IntentDescription("Bascule entre le mode électrique et le mode hybride.")
+    static var openAppWhenRun: Bool = false
 
     @Parameter(title: "Mode") var mode: DriveModeOption
 
@@ -127,6 +133,7 @@ struct SetDriveModeIntent: AppIntent {
 struct AddReadingIntent: AppIntent {
     static let title: LocalizedStringResource = "Ajouter un relevé de batterie"
     static let description = IntentDescription("Enregistre le niveau de batterie lu sur la voiture (et calibre l'estimation).")
+    static var openAppWhenRun: Bool = false
 
     @Parameter(title: "Batterie (%)") var percent: Int
     @Parameter(title: "Autonomie électrique affichée (km)") var rangeKm: Int?

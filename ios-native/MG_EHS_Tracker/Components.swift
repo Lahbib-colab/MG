@@ -155,9 +155,36 @@ struct GlassCard<Content: View>: View {
 
 // MARK: - Animations premium
 
+private struct ReduceAnimationsKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Vrai si l'app doit limiter ses mouvements (Apparence › Animations, ou réglage de l'iPhone).
+    var reduceAnimations: Bool {
+        get { self[ReduceAnimationsKey.self] }
+        set { self[ReduceAnimationsKey.self] = newValue }
+    }
+}
+
+/// Applique le choix d'animation à toute l'app ; en mode réduit, les transitions restantes deviennent un fondu bref.
+private struct AppMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var systemReduce
+    let mode: AnimationMode
+
+    func body(content: Content) -> some View {
+        let reduce = mode == .reduced || (mode == .system && systemReduce)
+        content
+            .environment(\.reduceAnimations, reduce)
+            .transaction { t in
+                if reduce, t.animation != nil { t.animation = .easeOut(duration: 0.15) }
+            }
+    }
+}
+extension View {
+    func appMotion(_ mode: AnimationMode) -> some View { modifier(AppMotion(mode: mode)) }
+}
+
 /// Apparition douce d'une carte (fondu + légère montée) et effet de défilement discret (fondu/échelle sur les bords).
 private struct CardMotion: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.reduceAnimations) private var reduce
     @State private var shown = false
 
     func body(content: Content) -> some View {
@@ -183,7 +210,7 @@ private struct CardMotion: ViewModifier {
 
 /// Entrée d'un onglet : fondu, montée et léger flou qui se dissipe (rejoué à chaque changement d'onglet).
 private struct ScreenEntrance: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.reduceAnimations) private var reduce
     var active: Bool
     @State private var shown = true
 
@@ -662,7 +689,7 @@ extension AnyTransition {
 enum RevealAxis { case horizontal, vertical }
 
 private struct ChartReveal: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.reduceAnimations) private var reduce
     var axis: RevealAxis
     @State private var p: CGFloat = 0
 
@@ -723,7 +750,7 @@ struct PressScaleStyle: ButtonStyle {
 /// Fixe si « Réduire les animations » est activé.
 struct AlgoLogo: View {
     var size: CGFloat = 48
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.reduceAnimations) private var reduce
 
     var body: some View {
         if reduce {

@@ -7,7 +7,7 @@ struct ChargeCarView: View {
     var kW: Double
     var soc: Double
 
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.reduceAnimations) private var reduce
     @State private var shown = false
     /// 0 = trappe fermée, 1 = trappe ouverte, 2 = câble branché
     @State private var phase = 0
@@ -162,7 +162,7 @@ private struct EnergyStatic: View {
 /// En mode sombre (nuit, Noir profond), les phares et antibrouillards de la voiture s'allument avec un léger fondu.
 struct CarHeadlights: ViewModifier {
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.reduceAnimations) private var reduceMotion
     @State private var on = false
 
     /// Image de la voiture : 1140 × 634 ; positions des feux en pixels de cette image.

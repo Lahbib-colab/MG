@@ -9,7 +9,7 @@ struct TyreScene: View {
     let tyres: TyreSet
     var onEdit: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.reduceAnimations) private var reduce
     @State private var angle: Double = 0
     @State private var vel: Double = 1100            // °/s : lancement, puis ralentit jusqu'au tour lent
     @State private var appeared = false

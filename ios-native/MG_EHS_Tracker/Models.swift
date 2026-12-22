@@ -27,6 +27,19 @@ enum AppearanceMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Animations de l'app : suivre le réglage d'accessibilité de l'iPhone, toujours activées, ou réduites.
+enum AnimationMode: String, Codable, CaseIterable, Identifiable {
+    case system, full, reduced
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .system: return "Système"
+        case .full: return "Activées"
+        case .reduced: return "Réduites"
+        }
+    }
+}
+
 /// Mode de conduite : tout électrique d'abord, ou hybride (moteur thermique + batterie en même temps).
 enum DriveMode: String, Codable, CaseIterable, Identifiable {
     case ev, hybrid
@@ -94,6 +107,7 @@ struct VehicleSettings: Codable, Equatable {
     var cableGreenUp: Bool = true
     var stationKW: Double = 3.7
     var appearance: AppearanceMode = .dark
+    var animations: AnimationMode = .system
     var driveMode: DriveMode = .ev
     var lowSocAlert: Int = 20
     var place: PlaceKind = .home
@@ -150,6 +164,7 @@ struct VehicleSettings: Codable, Equatable {
         cableGreenUp = (try? c.decodeIfPresent(Bool.self, forKey: .cableGreenUp)) ?? cableGreenUp
         stationKW = (try? c.decodeIfPresent(Double.self, forKey: .stationKW)) ?? stationKW
         appearance = (try? c.decodeIfPresent(AppearanceMode.self, forKey: .appearance)) ?? appearance
+        animations = (try? c.decodeIfPresent(AnimationMode.self, forKey: .animations)) ?? animations
         driveMode = (try? c.decodeIfPresent(DriveMode.self, forKey: .driveMode)) ?? driveMode
         lowSocAlert = (try? c.decodeIfPresent(Int.self, forKey: .lowSocAlert)) ?? lowSocAlert
         place = (try? c.decodeIfPresent(PlaceKind.self, forKey: .place)) ?? place

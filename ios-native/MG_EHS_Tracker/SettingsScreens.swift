@@ -246,9 +246,26 @@ struct AppearanceScreen: View {
     @EnvironmentObject var store: AppStore
 
     var body: some View {
-        Form { appearanceSection }
+        Form { appearanceSection; animationSection }
         .keyboardDone()
             .settingsScreen("Apparence")
+    }
+
+    private var animationSection: some View {
+        Section {
+            Picker("Animations", selection: bind(\.animations)) {
+                ForEach(AnimationMode.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Animations")
+        } footer: {
+            switch store.settings.animations {
+            case .system: Text("Suit le réglage « Réduire les animations » de l'iPhone.")
+            case .full: Text("Toujours activées dans l'app, même si l'iPhone réduit les animations.")
+            case .reduced: Text("Voiture, logo, graphiques et flous restent fixes ; il ne reste qu'un fondu bref. Économise aussi un peu de batterie.")
+            }
+        }
     }
 
     private var appearanceSection: some View {
@@ -265,6 +282,79 @@ struct AppearanceScreen: View {
     }
 
     private func bind<T>(_ kp: WritableKeyPath<VehicleSettings, T>) -> Binding<T> { store.bind(kp) }
+}
+
+// MARK: - Suggestions ChatGPT
+
+struct ChatGPTSettingsScreen: View {
+    @ObservedObject private var gpt = MGEHSSuggestionService.shared
+    @State private var key = ""
+    @State private var testing = false
+    @State private var result: String? = nil
+    @State private var ok = false
+    @State private var showData = false
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Suggestions ChatGPT", isOn: $gpt.enabled)
+            } footer: {
+                Text(gpt.enabled && !gpt.hasKey
+                     ? "Ajoute une clé API pour activer ce mode. En attendant, les réponses sont calculées sur l'iPhone."
+                     : "Facultatif. Hors ligne, en cas d'erreur ou si OpenAI tarde, l'app utilise les réponses calculées sur l'iPhone.")
+            }
+            Section {
+                if gpt.hasKey {
+                    LabeledContent("Clé API", value: "Enregistrée")
+                    Button { runTest() } label: {
+                        HStack { Text("Tester la connexion"); Spacer(); if testing { ProgressView() } }
+                    }
+                    .disabled(testing)
+                    Button("Supprimer la clé", role: .destructive) { gpt.deleteKey(); result = nil }
+                } else {
+                    SecureField("sk-…", text: $key)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Enregistrer la clé") {
+                        ok = false
+                        if gpt.saveKey(key) { key = ""; runTest() } else { result = "La clé n'a pas pu être enregistrée dans le Trousseau." }
+                    }
+                    .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                if let r = result {
+                    Label(r, systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                        .font(.footnote).foregroundStyle(ok ? Color.green : Color.orange)
+                }
+            } header: {
+                Text("Clé API OpenAI")
+            } footer: {
+                Text("Clé créée sur platform.openai.com, facturée à l'usage par OpenAI et distincte d'un abonnement ChatGPT. Elle reste dans le Trousseau de cet iPhone : elle n'est ni synchronisée, ni incluse dans les sauvegardes de l'app.")
+            }
+            Section {
+                DisclosureGroup("Voir les données envoyées", isExpanded: $showData) {
+                    if showData {
+                        Text(MGEHSAssistantService.snapshot().anonymise.json(pretty: true))
+                            .font(.system(.caption2, design: .monospaced)).textSelection(.enabled)
+                    }
+                }
+            } header: {
+                Text("Confidentialité")
+            } footer: {
+                Text("Quand ce mode est actif, ta question et ces mesures anonymes sont envoyées à OpenAI : batterie, autonomie, consommation, trajets (nombre, km, heures habituelles), charges et échéances d'entretien. Jamais envoyés : plaque, position, adresses, lieux, compteur, factures et documents. Évite d'écrire des informations personnelles dans tes questions.")
+            }
+        }
+        .keyboardDone()
+        .settingsScreen("Suggestions ChatGPT")
+    }
+
+    private func runTest() {
+        testing = true; result = nil
+        Task {
+            let e = await gpt.test()
+            ok = e == nil
+            result = e ?? "Connexion réussie."
+            testing = false
+        }
+    }
 }
 
 // MARK: - Données
