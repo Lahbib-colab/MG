@@ -131,8 +131,9 @@ final class AppStore: ObservableObject {
 
     /// Algorithme intelligent : vitesse de charge apprise sur les charges de référence (mesurées, ou annoncées par la voiture).
     /// Une référence sur la même prise (±0,35 kW) prime ; à défaut, les autres sont converties avec un modèle de pertes fixes.
-    func smartK(kw: Double) -> (k: Double, count: Int, exact: Int) {
-        let refs = (data.calib.refs ?? []).sorted { $0.date < $1.date }.suffix(10)
+    /// `using` : liste de références à la place de celles enregistrées (aperçu d'une correction).
+    func smartK(kw: Double, using: [ChargeRef]? = nil) -> (k: Double, count: Int, exact: Int) {
+        let refs = (using ?? data.calib.refs ?? []).sorted { $0.date < $1.date }.suffix(10)
         let usable = data.settings.usableKWh
         var same: [(k: Double, w: Double, kw: Double)] = []
         var other: [(k: Double, w: Double, kw: Double)] = []
@@ -163,10 +164,18 @@ final class AppStore: ObservableObject {
 
     /// Ajoute une charge de référence (l'algorithme intelligent l'utilise aussitôt).
     func addChargeRef(_ r: ChargeRef) {
-        var refs = data.calib.refs ?? []
-        if refs.contains(where: { abs($0.date.timeIntervalSince(r.date)) < 120 && abs($0.kw - r.kw) < 0.05 && r.source == $0.source }) { return }
+        data.calib.refs = merge(r, into: data.calib.refs ?? [])
+    }
+
+    /// Un nouveau temps annoncé remplace celui saisi dans les 6 dernières heures sur la même prise
+    /// (faute de frappe, ou deuxième lecture pendant la même charge) ; une mesure en double est ignorée.
+    private func merge(_ r: ChargeRef, into list: [ChargeRef]) -> [ChargeRef] {
+        var refs = list
+        if r.source == "voiture" {
+            refs.removeAll { $0.source == "voiture" && abs($0.kw - r.kw) < 0.05 && abs($0.date.timeIntervalSince(r.date)) < 6 * 3600 }
+        } else if refs.contains(where: { abs($0.date.timeIntervalSince(r.date)) < 120 && abs($0.kw - r.kw) < 0.05 && r.source == $0.source }) { return refs }
         refs.append(r)
-        data.calib.refs = Array(refs.sorted { $0.date < $1.date }.suffix(16))
+        return Array(refs.sorted { $0.date < $1.date }.suffix(16))
     }
 
     func deleteChargeRef(_ id: UUID) {
@@ -392,19 +401,40 @@ final class AppStore: ObservableObject {
 
     /// Corrige le niveau pendant une charge : la charge continue depuis le niveau réel, et la durée écoulée
     /// devient une référence pour l'algorithme intelligent (temps restant et heure de fin recalculés).
-    func correctCharge(soc: Double) {
+    /// `announced` : minutes annoncées par la voiture jusqu'à 100 %. `measured` : le niveau a vraiment été lu dans la voiture.
+    func correctCharge(soc: Double, announced: Double? = nil, measured: Bool = true) {
         guard let c = data.charge else { return }
         let now = Date()
-        let mins = now.timeIntervalSince(c.start) / 60
-        if mins >= 10 && mins <= 1440 && soc - c.soc0 >= 8 {
-            addChargeRef(ChargeRef(date: c.start, kw: c.powerKW, s0: c.soc0, s1: soc, minutes: mins, source: "mesure"))
-        }
+        data.calib.refs = refsAfterCorrection(soc: soc, announced: announced, measured: measured)
         let cp = chargeParams(kw: c.powerKW)
         data.charge = ChargeSession(start: now, soc0: soc, powerKW: c.powerKW, efficiency: cp.efficiency,
                                     kCharge: cp.kCharge, place: c.place)
         scheduleChargeDone(from: soc, kw: c.powerKW)
         syncLiveActivity()
         hapticOK += 1
+    }
+
+    /// Références telles qu'elles seront après la correction (sert aussi à l'aperçu).
+    private func refsAfterCorrection(soc: Double, announced: Double?, measured: Bool) -> [ChargeRef] {
+        var refs = data.calib.refs ?? []
+        guard let c = data.charge else { return refs }
+        let now = Date()
+        let mins = now.timeIntervalSince(c.start) / 60
+        if measured && mins >= 10 && mins <= 1440 && soc - c.soc0 >= 8 {
+            refs = merge(ChargeRef(date: c.start, kw: c.powerKW, s0: c.soc0, s1: soc, minutes: mins, source: "mesure"), into: refs)
+        }
+        if let a = announced, a >= 10, soc < 97 {
+            refs = merge(ChargeRef(date: now, kw: c.powerKW, s0: soc, s1: 100, minutes: a, source: "voiture"), into: refs)
+        }
+        return refs
+    }
+
+    /// Temps restant jusqu'à 100 % si cette correction était validée.
+    func minutesAfterCorrection(soc: Double, announced: Double?, measured: Bool) -> Double {
+        let kw = data.charge?.powerKW ?? plugKW
+        let k = smartK(kw: kw, using: refsAfterCorrection(soc: soc, announced: announced, measured: measured)).k
+        return BatteryEstimator.minutes(from: soc, to: 100, ChargeParams(usableKWh: data.settings.usableKWh, powerKW: kw,
+                                                                         efficiency: BatteryEstimator.modelEff, kCharge: k))
     }
 
     func stopCharge() {

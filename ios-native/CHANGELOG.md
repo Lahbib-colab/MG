@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.66.0 (build 104)
+- Corriger (pendant une charge) : nouveau réglage « Temps annoncé par la voiture ». Le temps restant et l'heure de fin sont affichés avant validation, puis la charge, la notification et l'activité en direct sont recalées.
+- Batterie : « Caler sur la voiture » reste accessible pendant une charge (il était masqué).
+- Un temps annoncé saisi à nouveau dans les 6 heures remplace le précédent au lieu d'être ignoré ou compté deux fois.
+
 ## 1.65.0 (build 103)
 - Apparence : choix des animations (Système, Activées, Réduites). « Activées » passe outre le réglage de l'iPhone ; « Réduites » fige la voiture, le logo, les graphiques et les flous.
 - Assistant : les 6 cartes sont calculées en Swift (`MGEHSAssistantService`), sans modèle de langage, à partir d'un snapshot JSON anonyme. L'écran marche maintenant aussi sans Apple Intelligence. La conversation s'appuie sur ce même snapshot.

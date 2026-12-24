@@ -6,6 +6,7 @@ struct SmartChargeCard: View {
     @EnvironmentObject var store: AppStore
     @State private var minutesAnnounced = 165
     @State private var confirm = false
+    @State private var showCorrect = false
 
     /// 0 = modèle de base … 4 = très fiable.
     private func confidence(_ sk: (k: Double, count: Int, exact: Int)) -> (level: Int, label: String, color: Color) {
@@ -28,10 +29,14 @@ struct SmartChargeCard: View {
             hero(soc: soc, kw: kw, est: est)
             tiles(soc: soc, kw: kw, sk: sk)
             confidenceMeter(conf: conf, sk: sk)
-            if soc < 97 && store.data.charge == nil { announce(soc: soc, kw: kw) }
+            if store.data.charge != nil {
+                Button { showCorrect = true } label: { Label("Caler sur la voiture", systemImage: "scope") }
+                    .buttonStyle(SoftButtonStyle())
+            } else if soc < 97 { announce(soc: soc, kw: kw) }
             if !refs.isEmpty { references(refs) }
         }
         .sensoryFeedback(.success, trigger: confirm)
+        .sheet(isPresented: $showCorrect) { ChargeCorrectForm() }
         .onAppear { if minutesAnnounced == 165 { minutesAnnounced = Int(est.rounded() / 5) * 5 } }
     }
 
@@ -166,8 +171,34 @@ struct ChargeCorrectForm: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
     @State private var soc: Double = 50
+    @State private var touched = false          // niveau réglé à la main
+    @State private var useAnnounced = false
+    @State private var minutes = 180
 
-    private func setSoc(_ v: Double) { soc = min(100, max(0, v.rounded())) }
+    private func setSoc(_ v: Double) { soc = min(100, max(0, v.rounded())); touched = true }
+    private var announced: Double? { useAnnounced && soc < 97 ? Double(minutes) : nil }
+    /// Avec un temps annoncé seul, le niveau reste une estimation : il ne doit pas devenir une mesure.
+    private var measured: Bool { touched || !useAnnounced }
+
+    private var announceCard: some View {
+        GlassCard(title: "Temps annoncé par la voiture", subtitle: "jusqu'à 100 %") {
+            Toggle("Utiliser ce temps", isOn: $useAnnounced.animation(.snappy))
+            if useAnnounced {
+                Text(hoursMinutes(Double(minutes)))
+                    .font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+                    .contentTransition(.numericText(value: Double(minutes)))
+                    .animation(.snappy, value: minutes)
+                HStack(spacing: 8) {
+                    RoundStepButton(label: "−1 h") { minutes = max(10, minutes - 60) }
+                    RoundStepButton(label: "−5") { minutes = max(10, minutes - 5) }
+                    RoundStepButton(label: "+5") { minutes = min(14 * 60, minutes + 5) }
+                    RoundStepButton(label: "+1 h") { minutes = min(14 * 60, minutes + 60) }
+                }
+                Text("Vérifie aussi le niveau ci-dessus. La voiture étant souvent prudente, ce temps compte deux fois moins qu'une charge mesurée : le résultat peut donc différer un peu.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -193,11 +224,16 @@ struct ChargeCorrectForm: View {
                             RoundStepButton(label: "+5") { setSoc(soc + 5) }
                         }
                     }
+                    if soc < 97 { announceCard }
                     GlassCard(title: "Résultat") {
+                        let left = store.minutesAfterCorrection(soc: soc, announced: announced, measured: measured)
                         CompareRow(title: "Estimation de l’app", value: f0(est) + " %")
                         let d = soc - est
                         CompareRow(title: "Écart", value: (d >= 0 ? "+" : "−") + f0(abs(d)) + " pt", emphasis: deltaColor(d, tolerance: 2))
-                        CompareRow(title: "Temps restant", value: soc >= 99.5 ? "Pleine" : hoursMinutes(store.chargeMinutes(from: soc, to: 100, kw: kw)))
+                        CompareRow(title: "Temps restant", value: soc >= 99.5 ? "Pleine" : hoursMinutes(left))
+                        if soc < 99.5 {
+                            CompareRow(title: "Fin prévue", value: Date().addingTimeInterval(left * 60).formatted(date: .omitted, time: .shortened))
+                        }
                         Text("La charge continue depuis ce niveau. Le temps déjà passé sert à affiner l’algorithme intelligent.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
@@ -206,7 +242,7 @@ struct ChargeCorrectForm: View {
             }
             .background(AppBackground())
             .safeAreaInset(edge: .bottom) {
-                Button("Valider la correction") { store.correctCharge(soc: soc); dismiss() }
+                Button("Valider la correction") { store.correctCharge(soc: soc, announced: announced, measured: measured); dismiss() }
                     .buttonStyle(PrimaryButtonStyle())
                     .padding(.horizontal, 16).padding(.vertical, 8)
             }
@@ -215,7 +251,10 @@ struct ChargeCorrectForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
             }
-            .onAppear { soc = (store.socNow() ?? 50).rounded() }
+            .onAppear {
+                soc = (store.socNow() ?? 50).rounded()
+                minutes = max(10, Int((store.chargeMinutes(from: soc, to: 100, kw: kw) / 5).rounded()) * 5)
+            }
         }
     }
 }
