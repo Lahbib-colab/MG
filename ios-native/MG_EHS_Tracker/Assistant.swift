@@ -23,7 +23,8 @@ final class AssistantModel: ObservableObject {
     @Published var activity: String? = nil
     @Published var speakReplies: Bool { didSet { UserDefaults.standard.set(speakReplies, forKey: "assistant.speak") } }
     private var sessionBox: Any? = nil           // LanguageModelSession (iOS 26+)
-    private var sessionJSON = ""                 // dernier snapshot transmis à cette session
+    private var sessionFacts = ""                // état de la voiture connu de cette session
+    private var lastTopic: AssistantTopic? = nil // sujet en cours, pour les relances
     private var task: Task<Void, Never>? = nil
 
     init() { speakReplies = UserDefaults.standard.bool(forKey: "assistant.speak") }
@@ -31,7 +32,7 @@ final class AssistantModel: ObservableObject {
     static let instructions = """
     Tu es l'assistant de l'application MG EHS Tracker, pour un MG EHS hybride rechargeable en France. \
     Réponds en français, de façon claire, concrète et courte (5 phrases maximum), sans titres ni listes à puces. \
-    L'état de la voiture est fourni en JSON : utilise uniquement ces valeurs. N'invente jamais un chiffre ; si une donnée manque, dis-le. \
+    L'état de la voiture est donné plus bas : ne cite que ce qui répond à la question, avec tes propres mots, sans jamais recopier la liste. N'invente jamais un chiffre ; si une donnée manque, dis-le. \
     Pour savoir si une distance est faisable, appelle faisabilite_trajet ; pour une durée ou un coût de recharge, appelle estimation_recharge. \
     Pour une action (charge, trajet, stationnement, mode), appelle proposer_action puis invite l'utilisateur à confirmer : tu n'exécutes jamais rien toi-même. \
     Pour la sécurité (pneus, freins), recommande de voir un professionnel en cas de doute.
@@ -53,6 +54,8 @@ final class AssistantModel: ObservableObject {
         return false
     }
 
+    var hasTopic: Bool { lastTopic != nil }
+
     func refresh() { appleReady = Self.appleIntelligenceReady }
 
     func confirmPending(_ store: AppStore) {
@@ -73,7 +76,7 @@ final class AssistantModel: ObservableObject {
     func reset() {
         pending = nil
         task?.cancel(); task = nil
-        sessionBox = nil; busy = false; activity = nil; messages = []
+        sessionBox = nil; lastTopic = nil; busy = false; activity = nil; messages = []
         VoiceReader.shared.stop()
     }
 
@@ -117,17 +120,24 @@ final class AssistantModel: ObservableObject {
             return
         }
         let snap = MGEHSAssistantService.snapshot(store)
+        // Relance (« Plus de détails ») : elle porte sur le dernier sujet traité.
+        let relance = topic == nil && lastTopic != nil ? AssistantFollowUp.detect(question) : nil
+        let sujet = topic ?? (relance != nil ? lastTopic : MGEHSAssistantService.topic(for: question))
+        lastTopic = sujet
         // 2. ChatGPT, si activé et joignable.
         let gpt = MGEHSSuggestionService.shared
         if gpt.isActive {
             activity = "Demande à ChatGPT…"
-            let t = await gpt.suggestion(question, topic: topic ?? MGEHSAssistantService.topic(for: question), snapshot: snap, history: gptHistory)
+            let t = await gpt.suggestion(question, topic: sujet, followUp: relance, snapshot: snap, history: gptHistory)
             if Task.isCancelled { return }
             activity = nil
             if let t { finish(t, .chatgpt); return }
         }
-        // 3. Cartes : calcul local.
-        if let topic { finish(MGEHSAssistantService.answer(topic, snap), .local); return }
+        // 3. Cartes, relances et questions reconnues : calcul local, toujours exact et lisible.
+        if let sujet {
+            finish(relance.map { MGEHSAssistantService.followUp($0, sujet, snap) } ?? MGEHSAssistantService.answer(sujet, snap), .local)
+            return
+        }
         // 4. Apple Intelligence.
         if await runApple(question, snap) { return }
         if Task.isCancelled { return }
@@ -152,33 +162,33 @@ final class AssistantModel: ObservableObject {
     private func runApple(_ question: String, _ snap: MGEHSSnapshot) async -> Bool {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), Self.appleIntelligenceReady {
-            let json = snap.json()
+            let facts = MGEHSAssistantService.faits(snap)
             for _ in 0..<2 {
                 do {
-                    let old = sessionBox as? LanguageModelSession
+                    // L'état fait partie des consignes : s'il change, on ouvre une session neuve avec l'échange précédent.
+                    let old = facts == sessionFacts ? sessionBox as? LanguageModelSession : nil
                     let session = old ?? Self.makeSession(onUse: { [weak self] n in
                         Task { @MainActor in self?.activity = Self.activityLabel(n) }
                     }, onAction: { [weak self] a in
                         Task { @MainActor in self?.pending = a }
-                    })
-                    sessionBox = session
+                    }, facts: facts)
+                    sessionBox = session; sessionFacts = facts
                     var prompt = ""
-                    // Le snapshot n'est renvoyé que s'il a changé : la conversation tient plus longtemps en mémoire.
-                    if old == nil || json != sessionJSON { prompt += "État de la voiture :\n\(json)\n\n"; sessionJSON = json }
                     let past = Array(messages.dropLast(2))
                     if let a = past.last, a.role == .assistant, a.source != .apple || old == nil, let u = past.last(where: { $0.role == .user }) {
                         prompt += "Échange précédent :\nQuestion : \(u.text)\nRéponse : \(a.text)\n\n"
                     }
-                    prompt += "Question : " + question
+                    prompt += question
                     var last = ""
                     for try await partial in session.streamResponse(to: prompt) {
                         if Task.isCancelled { return true }
                         activity = nil
                         last = partial.content
+                        if MGEHSAssistantService.estIllisible(last) { break }
                         setLast(last, .apple)
                     }
                     if Task.isCancelled { return true }
-                    if last.isEmpty { sessionBox = nil; continue }
+                    if last.isEmpty || MGEHSAssistantService.estIllisible(last) { sessionBox = nil; pending = nil; setLast("", .apple); continue }
                     finish(last, .apple)
                     return true
                 } catch {
@@ -193,10 +203,10 @@ final class AssistantModel: ObservableObject {
 
     #if canImport(FoundationModels)
     @available(iOS 26.0, *)
-    static func makeSession(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)? = nil, extra: String = "") -> LanguageModelSession {
+    static func makeSession(onUse: @escaping @Sendable (String) -> Void, onAction: (@Sendable (PendingAction) -> Void)? = nil, facts: String, extra: String = "") -> LanguageModelSession {
         var tools: [any Tool] = [PlanTool(onUse: onUse), ChargeCalcTool(onUse: onUse)]
         if let onAction { tools.append(ActionTool(onUse: onUse, onAction: onAction)) }
-        return LanguageModelSession(tools: tools, instructions: instructions + extra)
+        return LanguageModelSession(tools: tools, instructions: instructions + extra + "\n\nÉtat de la voiture :\n" + facts)
     }
     #endif
 
@@ -204,8 +214,9 @@ final class AssistantModel: ObservableObject {
     static func oneShot(_ question: String, snapshot: MGEHSSnapshot) async -> String? {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), appleIntelligenceReady {
-            let s = makeSession(onUse: { _ in }, extra: " Pour une réponse vocale, 3 phrases maximum.")
-            return try? await s.respond(to: "État de la voiture :\n\(snapshot.json())\n\nQuestion : \(question)").content
+            let s = makeSession(onUse: { _ in }, facts: MGEHSAssistantService.faits(snapshot), extra: " Pour une réponse vocale, 3 phrases maximum.")
+            guard let t = try? await s.respond(to: question).content, !t.isEmpty, !MGEHSAssistantService.estIllisible(t) else { return nil }
+            return t
         }
         #endif
         return nil
@@ -402,7 +413,7 @@ struct AssistantView: View {
         ("brain.head.profile", "Mes habitudes", .habitudes),
         ("map.fill", "Puis-je faire 80 km ?", .trajet(km: 80)),
     ]
-    private let followUps = ["Plus de détails", "Résume en une phrase", "Que dois-je faire ?"]
+    private let followUps = AssistantFollowUp.allCases.map(\.label)
 
     var body: some View {
         ZStack {
@@ -491,7 +502,7 @@ struct AssistantView: View {
                                 .transition(.blurFade)
                         }
                         if !model.busy, let a = model.pending { pendingCard(a).transition(.blurFade) }
-                        else if !model.busy, canChat, let last = model.messages.last, last.role == .assistant, !last.text.isEmpty {
+                        else if !model.busy, canChat || model.hasTopic, let last = model.messages.last, last.role == .assistant, !last.text.isEmpty {
                             followUpRow.transition(.blurFade)
                         }
                     }
@@ -630,6 +641,7 @@ struct AssistantView: View {
             .disabled(!model.busy && text.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 3)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))   // le texte qui défile dessous ne gêne plus la lecture
         .glass(radius: 28)
         .padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 6)
     }
