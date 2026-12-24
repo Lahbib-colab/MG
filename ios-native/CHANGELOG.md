@@ -3,6 +3,11 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.66.1 (build 105)
+- Assistant : « Plus de détails » pouvait afficher les données brutes de la voiture. Les relances (« Plus de détails », « Résume en une phrase », « Que dois-je faire ? ») sont maintenant calculées par l'app, sur le sujet en cours.
+- Apple Intelligence reçoit l'état de la voiture en phrases simples et non plus en JSON ; une réponse qui recopie des données techniques est rejetée et remplacée par une réponse calculée. Même contrôle pour Siri et ChatGPT.
+- Zone de saisie plus lisible quand du texte défile dessous.
+
 ## 1.66.0 (build 104)
 - Corriger (pendant une charge) : nouveau réglage « Temps annoncé par la voiture ». Le temps restant et l'heure de fin sont affichés avant validation, puis la charge, la notification et l'activité en direct sont recalées.
 - Batterie : « Caler sur la voiture » reste accessible pendant une charge (il était masqué).

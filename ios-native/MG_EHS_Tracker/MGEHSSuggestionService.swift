@@ -110,7 +110,7 @@ enum ChatGPTClient {
             .compactMap(\.text).joined()
             .replacingOccurrences(of: "**", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { throw ChatGPTError.empty }
+        guard !text.isEmpty, !MGEHSAssistantService.estIllisible(text) else { throw ChatGPTError.empty }
         return text
     }
 }
@@ -150,12 +150,12 @@ final class MGEHSSuggestionService: ObservableObject {
     """
 
     /// Réponse de ChatGPT, ou nil (mode désactivé, pas de clé, hors ligne, erreur ou délai dépassé).
-    func suggestion(_ question: String, topic: AssistantTopic?, snapshot: MGEHSSnapshot,
+    func suggestion(_ question: String, topic: AssistantTopic?, followUp: AssistantFollowUp? = nil, snapshot: MGEHSSnapshot,
                     history: [ChatGPTClient.Turn] = [], vocal: Bool = false) async -> String? {
         guard isActive, let key = OpenAIKeyStore.load() else { return nil }
         let snap = snapshot.anonymise
         var prompt = "État de la voiture :\n\(snap.json())"
-        if let t = topic { prompt += "\n\nRéponse calculée : " + MGEHSAssistantService.answer(t, snap) }
+        if let t = topic { prompt += "\n\nRéponse calculée : " + (followUp.map { MGEHSAssistantService.followUp($0, t, snap) } ?? MGEHSAssistantService.answer(t, snap)) }
         prompt += "\n\nQuestion : " + question
         let limite = vocal ? " La réponse sera lue par Siri : 2 phrases courtes maximum, sans symbole ni abréviation." : " 5 phrases maximum."
         return try? await ChatGPTClient.send(key: key, instructions: Self.instructions + limite,

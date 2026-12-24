@@ -6,6 +6,26 @@ enum AssistantTopic: Equatable {
     case trajet(km: Double)
 }
 
+/// Relances proposées sous une réponse, traitées par calcul comme les cartes.
+enum AssistantFollowUp: CaseIterable {
+    case details, resume, action
+    var label: String {
+        switch self {
+        case .details: return "Plus de détails"
+        case .resume: return "Résume en une phrase"
+        case .action: return "Que dois-je faire ?"
+        }
+    }
+    static func detect(_ q: String) -> AssistantFollowUp? {
+        let n = MGEHSAssistantService.normalize(q)
+        guard n.split(separator: " ").count <= 6 else { return nil }
+        if n.contains("plus de detail") || n.hasPrefix("detaille") || n.hasPrefix("explique") { return .details }
+        if n.hasPrefix("resume") && !n.contains("semaine") { return .resume }
+        if n.hasPrefix("que dois-je faire") || n.hasPrefix("que faire") || n.hasPrefix("je fais quoi") { return .action }
+        return nil
+    }
+}
+
 /// Photo minimale et anonyme de la voiture : uniquement des mesures. Jamais de plaque, nom, adresse, position GPS,
 /// date de mise en circulation, facture ni document.
 struct MGEHSSnapshot: Codable, Equatable {
@@ -409,6 +429,125 @@ enum MGEHSAssistantService {
             }
         }
         return l.joined(separator: " ")
+    }
+
+    // MARK: Relances
+
+    static func followUp(_ f: AssistantFollowUp, _ topic: AssistantTopic, _ s: MGEHSSnapshot, now: Date = Date()) -> String {
+        switch f {
+        case .details: return details(topic, s, now)
+        case .resume: return enUnePhrase(topic, s)
+        case .action: return aFaire(topic, s)
+        }
+    }
+
+    private static func ligne(_ e: MGEHSSnapshot.Echeance) -> String {
+        var p: [String] = []
+        if let k = e.dansKm { p.append(k < 0 ? "dépassé de \(-k) km" : "dans \(k) km") }
+        if let j = e.dansJours { p.append(j < 0 ? "dépassé de \(pl(-j, "jour"))" : "dans \(pl(j, "jour"))") }
+        return "\(e.nom) (\(e.etat))" + (p.isEmpty ? "" : " : " + p.joined(separator: " ou "))
+    }
+
+    private static func details(_ topic: AssistantTopic, _ s: MGEHSSnapshot, _ now: Date) -> String {
+        let b = s.batterie, a = s.autonomie, t30 = s.trajets.trenteJours
+        var l: [String] = []
+        switch topic {
+        case .recharge:
+            if let soc = b.socPct { l.append("Batterie : \(soc) %" + (a.electriqueKm.map { ", environ \($0) km en électrique." } ?? ".")) }
+            if let m = b.minutesJusquAPlein, m > 0 {
+                let fin = now.addingTimeInterval(Double(m) * 60).formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "fr_FR")))
+                l.append(b.enCharge ? "Charge en cours : pleine vers \(fin), dans \(duree(m))." : "Charge complète : \(duree(m)), soit vers \(fin) si tu branches maintenant.")
+            }
+            if let k = s.trajets.kmPrevus { l.append("Besoin prévu \(s.trajets.kmPrevusPour) : environ \(k) km.") }
+            if let f = a.carburantKm { l.append("Carburant : encore environ \(f) km.") }
+            if let p = s.habitudes.socMoyenAuBranchementPct { l.append("D'habitude, tu branches vers \(p) %.") }
+        case .semaine:
+            let w = s.trajets.septJours, p = s.trajets.septJoursPrecedents
+            l.append("7 derniers jours : \(pl(w.trajets, "trajet")), \(w.km) km, \(pl(w.charges, "recharge")).")
+            l.append("Semaine d'avant : \(pl(p.trajets, "trajet")), \(p.km) km, \(pl(p.charges, "recharge")).")
+            l.append("30 derniers jours : \(pl(t30.trajets, "trajet")), \(t30.km) km, \(pl(t30.charges, "recharge")).")
+            if let v = w.vitesseMoyenneKmh { l.append("Vitesse moyenne de la semaine : \(v) km/h.") }
+            if let f = w.carburantLitres { l.append("Carburant estimé : \(f1(f)) litres.") }
+            if let k = w.energieKwh { l.append("Énergie rechargée : \(f1(k)) kWh" + ((w.coutChargesEuros ?? 0) > 0 ? ", environ \(f1(w.coutChargesEuros ?? 0)) euros." : ".")) }
+        case .conso:
+            let c = s.consommation
+            if let m = c.moyenneLitresAux100 { l.append("Moyenne : \(f1(m)) litres aux 100.") }
+            if let d = c.dernierPleinLitresAux100 { l.append("Dernier plein : \(f1(d)) litres aux 100.") }
+            if let e = c.coutEurosAux100 { l.append("Coût du carburant : \(f1(e)) euros aux 100.") }
+            if let v = s.trajets.partKmPlusDe110Pct { l.append("Km à plus de 110 km/h : \(v) %.") }
+            l.append("Sur 30 jours : \(pl(t30.trajets, "trajet")) pour \(pl(t30.charges, "recharge")).")
+            l.append("Pneus : \(s.pneus.lowercasedFirst).")
+        case .entretien:
+            l = s.entretien.map { ligne($0) + "." }
+            if s.entretiensARenseigner > 0 { l.append("\(s.entretiensARenseigner) sans date connue, à renseigner dans l'onglet Entretien.") }
+            l.append("Pneus : \(s.pneus.lowercasedFirst).")
+        case .habitudes:
+            l.append(habitudes(s, false))
+            l.append("30 derniers jours : \(pl(t30.trajets, "trajet")), \(t30.km) km, \(pl(t30.charges, "recharge")).")
+        case .trajet(let km):
+            l.append(trajet(s, km))
+            if let e = a.electriqueKm, let soc = b.socPct, soc >= 5 {
+                let plein = Int((Double(e) / Double(soc) * 100).rounded())
+                l.append("Batterie pleine : environ \(plein) km en électrique" + (Double(plein) >= km ? ", assez pour ce trajet." : ", pas assez pour ce trajet seul."))
+            }
+            if let m = b.minutesJusquAPlein, m > 0 { l.append("Charge complète : \(duree(m)).") }
+        }
+        return l.isEmpty ? answer(topic, s) : l.joined(separator: "\n")
+    }
+
+    private static func enUnePhrase(_ topic: AssistantTopic, _ s: MGEHSSnapshot) -> String {
+        let t = answer(topic, s, court: true)
+        // Première phrase : fin de phrase suivie d'une espace (« 7.1 » ou « km/h » ne coupent pas).
+        guard let r = t.range(of: ". ") else { return t }
+        return String(t[..<r.lowerBound]) + "."
+    }
+
+    private static func aFaire(_ topic: AssistantTopic, _ s: MGEHSSnapshot) -> String {
+        let urgent = s.entretien.first { $0.etat != "à jour" }
+        switch topic {
+        case .recharge, .trajet:
+            if s.batterie.enCharge { return "Rien de plus : laisse la voiture branchée" + ((s.batterie.minutesJusquAPlein ?? 0) > 0 ? " encore \(duree(s.batterie.minutesJusquAPlein ?? 0)) pour une charge complète." : ", la charge est terminée.") }
+            if case .trajet(let km) = topic, let e = s.autonomie.electriqueKm, Double(e) < km * 1.1 {
+                return "Branche la voiture avant de partir pour rouler le plus possible en électrique" + ((s.batterie.minutesJusquAPlein ?? 0) > 0 ? " (charge complète : \(duree(s.batterie.minutesJusquAPlein ?? 0)))." : ".")
+            }
+            return recharge(s, true)
+        case .entretien:
+            guard let e = urgent else { return "Rien à faire pour l'instant, aucun entretien n'est urgent." }
+            return "Prends rendez-vous en priorité pour : \(ligne(e))."
+        case .semaine:
+            return recharge(s, true) + (urgent.map { " Côté entretien, prévois : \(ligne($0))." } ?? " Aucun entretien urgent.")
+        case .conso, .habitudes:
+            return conso(s, true)
+        }
+    }
+
+    // MARK: Contexte et contrôle des modèles de langage
+
+    /// Le snapshot en phrases simples. Le modèle embarqué d'Apple recopie parfois un JSON au lieu de répondre.
+    static func faits(_ s: MGEHSSnapshot) -> String {
+        let b = s.batterie, a = s.autonomie, c = s.consommation
+        func periode(_ n: String, _ p: MGEHSSnapshot.Periode) -> String { "\(n) : \(pl(p.trajets, "trajet")), \(p.km) km, \(pl(p.charges, "recharge"))." }
+        var l: [String] = []
+        l.append(b.socPct.map { "Batterie à \($0) %, \(b.enCharge ? "en charge" : "pas en charge")." } ?? "Niveau de batterie inconnu.")
+        if let m = b.minutesJusquAPlein, m > 0 { l.append("Temps pour atteindre 100 % : \(duree(m)).") }
+        if let e = a.electriqueKm { l.append("Autonomie électrique : \(e) km.") }
+        if let f = a.carburantKm { l.append("Autonomie carburant : \(f) km.") }
+        l.append("Mode de conduite : \(a.mode).")
+        if let m = c.moyenneLitresAux100 { l.append("Consommation moyenne : \(f1(m)) litres aux 100 km.") }
+        if let e = c.coutEurosAux100 { l.append("Coût du carburant : \(f1(e)) euros aux 100 km.") }
+        l.append(periode("7 derniers jours", s.trajets.septJours))
+        l.append(periode("7 jours précédents", s.trajets.septJoursPrecedents))
+        l.append(periode("30 derniers jours", s.trajets.trenteJours))
+        if let k = s.trajets.kmPrevus { l.append("Trajets prévus \(s.trajets.kmPrevusPour) : \(k) km.") }
+        l.append("Entretien : " + (s.entretien.isEmpty ? "aucune échéance connue" : s.entretien.prefix(4).map(ligne).joined(separator: " ; ")) + ".")
+        l.append("Pneus : \(s.pneus.lowercasedFirst).")
+        if let k = s.compteurKm { l.append("Compteur : \(k) km.") }
+        return l.joined(separator: "\n")
+    }
+
+    /// Vrai si un modèle a recopié des données brutes ou un nom technique au lieu de répondre.
+    static func estIllisible(_ t: String) -> Bool {
+        t.range(of: #"\{\s*"|"\s*:|\b[a-z0-9]+_[a-z0-9_]+"#, options: .regularExpression) != nil
     }
 
     // MARK: Compréhension simple, sans modèle
