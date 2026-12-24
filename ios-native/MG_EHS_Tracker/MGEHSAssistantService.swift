@@ -547,7 +547,7 @@ enum MGEHSAssistantService {
 
     /// Vrai si un modèle a recopié des données brutes ou un nom technique au lieu de répondre.
     static func estIllisible(_ t: String) -> Bool {
-        t.range(of: #"\{\s*"|"\s*:|\b[a-z0-9]+_[a-z0-9_]+"#, options: .regularExpression) != nil
+        t.range(of: #"\{\s*"|"\s*:\s*["{\[0-9]|\b[a-z0-9]+_[a-z0-9_]+"#, options: .regularExpression) != nil
     }
 
     // MARK: Compréhension simple, sans modèle
