@@ -165,7 +165,7 @@ struct RouteEnergy {
     /// Estimation en mode électrique d'abord, puis appoint essence (HEV) quand la batterie atteint le tampon BMS.
     static func estimate(legs: [RouteLeg], startSoc: Double, evKm100: Double, kRange: Double, kFuel: Double) -> RouteEnergy {
         var e = RouteEnergy()
-        let winter = RoutePlanner.isWinter() ? 0.8 : 1.0
+        let winter = RoutePlanner.isWinter() ? 1 - AppStore.shared.data.settings.winterPct / 100 : 1.0
         let usable = 100.0   // proportionnel au % affiché
         var kWh = 0.0, pct = 0.0, wSpeed = 0.0
         for l in legs {

@@ -33,7 +33,7 @@ struct VehicleView: View {
                                 subtitle: store.data.parking != nil ? "Voiture garée · position enregistrée" : (store.trip != nil ? "Trajet GPS en cours" : "\(store.data.trips.count) trajet\(store.data.trips.count > 1 ? "s" : "") suivi\(store.data.trips.count > 1 ? "s" : "")")) { ParkingTripScreen() }
                         MoreRow(icon: "speedometer", tint: .teal, title: "Analyse de conduite",
                                 subtitle: driveSummary) { DriveView() }
-                        MoreRow(icon: "point.topleft.down.curvedto.point.bottomright.up", tint: .mint, title: "Itinéraires",
+                        MoreRow(icon: "point.topleft.down.curvedto.point.bottomright.up", tint: .mint, title: "Itinéraires et prévision",
                                 subtitle: routesSummary) { RoutesView() }
                         MoreRow(icon: "ev.charger.fill", tint: .green, title: "Bornes de recharge",
                                 subtitle: "Autour de ta voiture, dans Plans") { ChargersView() }
@@ -117,7 +117,7 @@ struct VehicleView: View {
 
     private var routesSummary: String {
         let n = store.data.routes.count
-        return n == 0 ? "Autonomie sur ton trajet de la semaine" : "\(n) itinéraire\(n > 1 ? "s" : "")"
+        return n == 0 ? "Batterie de demain et de la semaine" : "\(n) itinéraire\(n > 1 ? "s" : "")"
     }
 
     private var driveSummary: String {

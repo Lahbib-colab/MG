@@ -94,10 +94,9 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     // MARK: CLLocationManagerDelegate
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        // « Toujours » n'est demandé que par le suivi automatique, après explication : le suivi manuel
+        // continue écran verrouillé avec « Pendant l'utilisation », car il démarre app ouverte.
         authorization = manager.authorizationStatus
-        if authorization == .authorizedWhenInUse && tracking {
-            manager.requestAlwaysAuthorization()
-        }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {

@@ -142,6 +142,14 @@ struct VehicleSettings: Codable, Equatable {
     var fuelByPostcode = false
     var fuelPostcode = ""
     var fuelRadiusKm = 10
+    // Prévision de batterie et suivi automatique
+    var forecastNatural = false     // estimation naturelle même s'il existe des itinéraires
+    var winterPct = 20.0            // perte d'autonomie de novembre à mars (%)
+    var safetyPct = 10.0            // marge de sécurité sur la consommation (%)
+    var profileWeekKm = 25.0        // km par jour supposés sans historique
+    var profileWeekendKm = 15.0
+    var autoTrack = false
+    var autoTrackSince: Date? = nil // les jours sans trajet valent 0 km à partir de cette date
 
     init() {}
 
@@ -199,6 +207,13 @@ struct VehicleSettings: Codable, Equatable {
         fuelByPostcode = (try? c.decodeIfPresent(Bool.self, forKey: .fuelByPostcode)) ?? fuelByPostcode
         fuelPostcode = (try? c.decodeIfPresent(String.self, forKey: .fuelPostcode)) ?? fuelPostcode
         fuelRadiusKm = (try? c.decodeIfPresent(Int.self, forKey: .fuelRadiusKm)) ?? fuelRadiusKm
+        forecastNatural = (try? c.decodeIfPresent(Bool.self, forKey: .forecastNatural)) ?? forecastNatural
+        winterPct = (try? c.decodeIfPresent(Double.self, forKey: .winterPct)) ?? winterPct
+        safetyPct = (try? c.decodeIfPresent(Double.self, forKey: .safetyPct)) ?? safetyPct
+        profileWeekKm = (try? c.decodeIfPresent(Double.self, forKey: .profileWeekKm)) ?? profileWeekKm
+        profileWeekendKm = (try? c.decodeIfPresent(Double.self, forKey: .profileWeekendKm)) ?? profileWeekendKm
+        autoTrack = (try? c.decodeIfPresent(Bool.self, forKey: .autoTrack)) ?? autoTrack
+        autoTrackSince = try? c.decodeIfPresent(Date.self, forKey: .autoTrackSince)
     }
 }
 
@@ -262,6 +277,8 @@ struct TripRecord: Codable, Identifiable, Equatable {
     var bins: [Double]? = nil
     /// Carburant estimé consommé pendant le trajet (L).
     var fuelL: Double? = nil
+    /// Trajet détecté automatiquement.
+    var auto: Bool? = nil
 }
 
 struct ParkingSpot: Codable, Equatable {
@@ -390,7 +407,7 @@ struct AppData: Codable, Equatable {
 
 // MARK: - Trajet en cours (non persistant)
 
-struct TripState: Equatable {
+struct TripState: Equatable, Codable {
     var start: Date
     var socStart: Double
     var socEst: Double

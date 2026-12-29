@@ -664,8 +664,11 @@ final class AppStore: ObservableObject {
     }
 
     private func handle(_ loc: CLLocation, deltaKm: Double) {
+        drive(km: deltaKm, kmh: max(0, loc.speed) * 3.6)
+    }
+
+    private func drive(km deltaKm: Double, kmh: Double) {
         guard var t = trip else { return }
-        let kmh = max(0, loc.speed) * 3.6
         if kmh >= 3 {
             t.emaFactor = BatteryEstimator.ema(previous: t.emaFactor, new: BatteryEstimator.speedFactor(kmh))
             // Lissage EMA de la vitesse : pas d'effet « yoyo » entre les paliers ville / route / autoroute.
@@ -695,14 +698,21 @@ final class AppStore: ObservableObject {
     }
 
     func stopTrip() {
-        guard let t = trip else { return }
+        guard trip != nil else { return }
+        let last = location.lastLocation
         location.stop()
+        closeTrip(end: Date(), auto: AutoTripTracker.shared.driving)
+        AutoTripTracker.shared.tripClosed(at: last)
+    }
+
+    private func closeTrip(end: Date, auto: Bool) {
+        guard let t = trip else { return }
         trip = nil
+        location.speedKmh = 0
         DriveLive.sync(nil)
-        let end = Date()
         let hours = max(1.0 / 3600.0, end.timeIntervalSince(t.start) / 3600.0)
         data.trips.append(TripRecord(start: t.start, end: end, km: t.km, socStart: t.socStart, socEnd: t.socEst,
-                                     avgKmh: t.km / hours, maxKmh: t.maxKmh, bins: t.bins, fuelL: t.litersUsed))
+                                     avgKmh: t.km / hours, maxKmh: t.maxKmh, bins: t.bins, fuelL: t.litersUsed, auto: auto ? true : nil))
         if t.km > 0.05 {
             data.settings.odo += (t.km * 10).rounded() / 10
             data.readings.append(SocReading(date: end, soc: (t.socEst * 10).rounded() / 10, mode: "Trajet",
@@ -711,6 +721,34 @@ final class AppStore: ObservableObject {
         data.fuelBurned += t.litersUsed
         hapticOK += 1
         checkAlerts()
+        refreshNotifications()      // la prévision des jours suivants change
+    }
+
+    // MARK: Trajets détectés automatiquement (AutoTripTracker gère le GPS)
+
+    func beginAutoTrip(start: Date, km: Double) {
+        guard trip == nil else { return }
+        if data.charge != nil { stopCharge() }      // la voiture roule : elle n'est plus branchée
+        let s = socNow() ?? 0
+        trip = TripState(start: start, socStart: s, socEst: s)
+        if km > 0 { drive(km: km, kmh: 35) }
+        syncDriveActivity(force: true)
+    }
+
+    func ingestAuto(_ loc: CLLocation, km: Double) {
+        location.speedKmh = max(0, loc.speed) * 3.6
+        handle(loc, deltaKm: km)
+    }
+
+    /// Un déplacement de moins de 300 m (parking, erreur GPS) n'est pas enregistré.
+    func finishAutoTrip(end: Date, at loc: CLLocation?) {
+        guard let t = trip else { return }
+        if t.km < 0.3 { trip = nil; location.speedKmh = 0; DriveLive.sync(nil); return }
+        closeTrip(end: max(end, t.start.addingTimeInterval(30)), auto: true)
+        if let l = loc {
+            data.parking = ParkingSpot(lat: l.coordinate.latitude, lon: l.coordinate.longitude, date: end,
+                                       accuracy: l.horizontalAccuracy, address: nil)
+        }
     }
 
     // MARK: Stationnement

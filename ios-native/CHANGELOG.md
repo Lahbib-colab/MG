@@ -3,6 +3,15 @@
 Règle : chaque correction ou nouveauté change le numéro (correction = x.y.Z, nouveauté = x.Y.0) et le numéro de build.
 La version est affichée en bas de l'onglet Plus.
 
+## 1.67.0 (build 106)
+- Prévision : mode « Estimation naturelle » (sans itinéraire). Batterie de demain et de la semaine d'après les trajets réels : même jour de la semaine, sinon moyenne récente, sinon profil par défaut, toujours signalé comme estimé.
+- Suivi automatique des trajets (facultatif) : détection en voiture par CoreMotion et vitesse, GPS éteint quand la voiture est garée, bruit GPS filtré, reprise si iOS ferme l'app en route. Autorisations demandées en deux étapes expliquées.
+- Calcul : hiver réglable (20 % par défaut, appliqué jour par jour), marge de sécurité (10 %), part électrique et hybride, km déjà roulés aujourd'hui déduits, charge en cours prise en compte.
+- Alerte « Batterie insuffisante » sur le premier jour où le seuil est franchi, avec un rappel la veille au soir. Le seuil est celui de l'alerte de batterie basse.
+- Graphique, liste et alertes partagent un seul modèle `DayForecast` ; jours sans trajet en pointillés ; jours L, Ma, Me, J, V, S, D ; « 100 » n'est plus rogné.
+- Itinéraires : fond opaque, plus rien ne transparaît sous la barre d'onglets. Accueil : la voiture se fond dans le thème sombre.
+- Tests unitaires du calcul et de la détection (`ForecastTests`), lancés à chaque compilation.
+
 ## 1.66.1 (build 105)
 - Assistant : « Plus de détails » pouvait afficher les données brutes de la voiture. Les relances (« Plus de détails », « Résume en une phrase », « Que dois-je faire ? ») sont maintenant calculées par l'app, sur le sujet en cours.
 - Apple Intelligence reçoit l'état de la voiture en phrases simples et non plus en JSON ; une réponse qui recopie des données techniques est rejetée et remplacée par une réponse calculée. Même contrôle pour Siri et ChatGPT.

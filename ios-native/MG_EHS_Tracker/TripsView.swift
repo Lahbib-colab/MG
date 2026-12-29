@@ -43,7 +43,7 @@ struct TripsView: View {
                             .foregroundStyle(Color.cyan.gradient)
                             .cornerRadius(6)
                     }
-                    .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
+                    .chartXAxis { AxisMarks(values: .stride(by: .day)) { v in AxisValueLabel(centered: true) { if let d = v.as(Date.self) { Text(WeekDay.short(d)) } } } }
                     .chartYAxis(.hidden)
                     .frame(height: 100)
                     .chartReveal(.vertical)
@@ -59,6 +59,7 @@ struct TripsView: View {
                             HStack {
                                 Text(t.start.formatted(date: .abbreviated, time: .shortened))
                                     .font(.subheadline.weight(.semibold))
+                                if t.auto == true { Text("auto").font(.caption2).foregroundStyle(.secondary) }
                                 Spacer()
                                 Text(f1(t.km) + " km").font(.subheadline.weight(.semibold)).monospacedDigit()
                                 if let sc = DriveAnalysis.tripScore(t) {

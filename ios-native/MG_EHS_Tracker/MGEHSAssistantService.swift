@@ -160,10 +160,9 @@ enum MGEHSAssistantService {
         // Prochain besoin : aujourd'hui le matin, demain l'après-midi (itinéraires enregistrés, sinon habitudes).
         let matin = Calendar.current.component(.hour, from: now) < 12
         let fc = store.weekForecast(scenario: .nightly)
-        let jours = fc.days.map(\.km)
-        let connu = fc.fromRoutes || jours.contains { $0 > 0 }
         let idx = matin ? 0 : 1
-        let prevu: Int? = connu && jours.indices.contains(idx) ? Int(jours[idx].rounded()) : nil
+        // Le profil par défaut n'est pas une donnée réelle : l'assistant n'en parle pas.
+        let prevu: Int? = fc.days.indices.contains(idx) && fc.days[idx].source != .profile ? Int(fc.days[idx].kmLeft.rounded()) : nil
 
         // Entretien : du plus urgent au moins urgent.
         var echeances: [(rank: Double, e: MGEHSSnapshot.Echeance)] = []
