@@ -106,7 +106,7 @@ struct CarSideView: View {
 }
 
 /// Thème sombre : carrosserie teintée par la lumière du fond, bas de caisse qui se fond dans le noir.
-private struct NightBlend: ViewModifier {
+struct NightBlend: ViewModifier {
     let on: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if on {
