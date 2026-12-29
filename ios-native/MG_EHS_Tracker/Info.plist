@@ -67,7 +67,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MG EHS utilise ta position pour mesurer la vitesse et la distance de tes trajets, estimer l’autonomie restante et mémoriser où la voiture est garée.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Autoriser la localisation en arrière-plan permet de poursuivre le suivi de trajet (vitesse, distance, autonomie) quand l’écran est verrouillé.</string>
+	<string>Avec « Toujours », MG EHS détecte tes départs en voiture et mesure la distance réelle même quand l’app est fermée, pour estimer la batterie du lendemain. Ces données restent sur ton iPhone et dans tes sauvegardes.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Les données de mouvement servent à reconnaître un trajet en voiture et à éteindre le GPS dès que tu es garé.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

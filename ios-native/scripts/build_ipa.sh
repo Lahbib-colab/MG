@@ -11,6 +11,9 @@ rm -rf "$OUT" Payload "$APP.ipa"
 # Régénère le projet si un fichier Swift a été ajouté (python3 est présent sur macOS/Xcode).
 if command -v python3 >/dev/null 2>&1; then python3 scripts/gen_pbxproj.py; fi
 
+# Tests unitaires du calcul de prévision et de la détection des trajets (en CI, avant de compiler l'app).
+if [ -n "${CI:-}" ]; then (cd ForecastTests && swift test); fi
+
 xcodebuild \
   -project "$APP.xcodeproj" \
   -scheme "$APP" \

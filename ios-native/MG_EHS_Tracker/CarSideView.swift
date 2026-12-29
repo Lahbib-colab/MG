@@ -5,6 +5,7 @@ import UIKit
 /// avec un léger tangage. En faisant défiler l'accueil vers le bas, elle disparaît dans un fondu flou.
 struct CarSideView: View {
     @Environment(\.reduceAnimations) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
     @State private var p: Double = 1          // 0 = hors écran à gauche, 1 = à l'arrêt
     @State private var pitch: Double = 0      // tangage à l'arrêt (°)
     @EnvironmentObject private var store: AppStore
@@ -30,6 +31,13 @@ struct CarSideView: View {
                 wheel("CarWheelF", at: front, s: s)
             }
             .frame(width: srcW * s, height: srcH * s)
+            .modifier(NightBlend(on: scheme == .dark))
+            .background(alignment: .bottom) {
+                // Reflet au sol : la voiture est posée dans la lumière du fond, pas découpée dessus.
+                if scheme == .dark {
+                    Ellipse().fill(Color.cyan.opacity(0.16)).frame(width: srcW * s * 0.86, height: srcH * s * 0.16).blur(radius: 18).offset(y: 6)
+                }
+            }
             .rotationEffect(.degrees(pitch), anchor: .bottom)
             .offset(x: -(1 - p) * (g.size.width * 1.15), y: bob)
             .blur(radius: pow(1 - p, 3) * 3)
@@ -94,5 +102,23 @@ struct CarSideView: View {
                 withAnimation(.interpolatingSpring(stiffness: 90, damping: 9)) { pitch = 0 }
             }
         }
+    }
+}
+
+/// Thème sombre : carrosserie teintée par la lumière du fond, bas de caisse qui se fond dans le noir.
+struct NightBlend: ViewModifier {
+    let on: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if on {
+            content
+                .overlay {
+                    LinearGradient(stops: [.init(color: Color(red: 0.03, green: 0.09, blue: 0.14).opacity(0.30), location: 0),
+                                           .init(color: Color(red: 0.02, green: 0.05, blue: 0.09).opacity(0.46), location: 0.5),
+                                           .init(color: Color(red: 0.01, green: 0.02, blue: 0.05).opacity(0.78), location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .blendMode(.sourceAtop)
+                }
+                .compositingGroup()
+        } else { content }
     }
 }

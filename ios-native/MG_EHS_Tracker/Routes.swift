@@ -1,6 +1,5 @@
 import SwiftUI
 import MapKit
-import Charts
 import CoreLocation
 
 // MARK: - Modèle
@@ -70,14 +69,6 @@ enum RechargeScenario: String, CaseIterable, Identifiable {
     }
 }
 
-struct DayForecast: Identifiable {
-    var id: Int
-    var date: Date
-    var km: Double
-    var socEnd: Double
-    var short: Bool
-}
-
 /// Jours de charge choisis (1 = lundi … 7 = dimanche), mémorisés sous forme « 1,3,5 ».
 enum ChargeDays {
     static let key = "rt_charge_days"
@@ -85,7 +76,7 @@ enum ChargeDays {
     static func string(_ d: Set<Int>) -> String { d.sorted().map(String.init).joined(separator: ",") }
 }
 
-/// Sélecteur L M M J V S D : le soir de ces jours, la voiture est rechargée à 100 %.
+/// Sélecteur L Ma Me J V S D : le soir de ces jours, la voiture est rechargée à 100 %.
 struct ChargeDaysPicker: View {
     @Binding var raw: String
     var body: some View {
@@ -113,40 +104,8 @@ struct ChargeDaysPicker: View {
 }
 
 enum RoutePlanner {
-    static let dayLetters = ["L", "M", "M", "J", "V", "S", "D"]
-    static let dayNames = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-
-    /// 1 = lundi … 7 = dimanche
-    static func weekday(_ d: Date) -> Int { (Calendar.current.component(.weekday, from: d) + 5) % 7 + 1 }
-
-    static func isWinter(_ d: Date = Date()) -> Bool {
-        let m = Calendar.current.component(.month, from: d)
-        return m >= 11 || m <= 3
-    }
-
-    static func forecast(routes: [SavedRoute], soc: Double, evKm100: Double, kRange: Double,
-                         scenario: RechargeScenario, winterPct: Double, chargeDays: Set<Int> = []) -> [DayForecast] {
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        let winter = isWinter() ? (1 - winterPct / 100) : 1
-        let per100 = max(1, evKm100 * kRange * winter)
-        var level = soc
-        var out: [DayForecast] = []
-        for i in 0..<7 {
-            guard let d = cal.date(byAdding: .day, value: i, to: today) else { continue }
-            let wd = weekday(d)
-            let km = routes.filter { $0.days.contains(wd) }.reduce(0.0) { $0 + $1.goKm + $1.backKm }
-            level -= km / per100 * 100.0
-            let short = level < HybridModel.bmsPct
-            out.append(DayForecast(id: i, date: d, km: km, socEnd: max(HybridModel.bmsPct, level), short: short))
-            switch scenario {
-            case .nightly: level = 100
-            case .weekend: if wd >= 6 { level = 100 } else { level = max(HybridModel.bmsPct, level) }
-            case .custom: if chargeDays.contains(wd) { level = 100 } else { level = max(HybridModel.bmsPct, level) }
-            }
-        }
-        return out
-    }
+    static let dayLetters = WeekDay.short
+    static func isWinter(_ d: Date = Date()) -> Bool { BatteryForecast.isWinter(d) }
 
     static func distanceKm(from: String, to: String) async -> Double? {
         func item(_ q: String) async -> MKMapItem? {
@@ -179,52 +138,39 @@ struct RoutesView: View {
 
     var body: some View {
         let routes = store.data.routes
-        let soc = store.socNow() ?? 0
-        let fc = RoutePlanner.forecast(routes: routes, soc: soc, evKm100: store.settings.evKm100,
-                                       kRange: store.data.calib.kRange, scenario: scenario, winterPct: 20,
-                                       chargeDays: ChargeDays.parse(chargeDaysRaw))
+        let fc = store.weekForecast(scenario: scenario)
         ScrollView {
             VStack(spacing: 14) {
-                if routes.isEmpty {
-                    GlassCard(title: "Itinéraires et autonomie") {
-                        Text("Ajoute ton trajet domicile-travail : l’app vérifie chaque jour si l’autonomie électrique suffit et te dit combien de batterie il te reste en fin de journée.")
-                            .foregroundStyle(.secondary)
+                Picker("Prévision", selection: store.bind(\.forecastNatural)) {
+                    Text("Itinéraires").tag(false)
+                    Text("Estimation naturelle").tag(true)
+                }
+                .pickerStyle(.segmented)
+                if !fc.fromRoutes && !store.settings.forecastNatural {
+                    Text("Aucun itinéraire enregistré : la prévision utilise tes trajets réels.")
+                        .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if store.socNow() == nil {
+                    GlassCard(title: "Aucun relevé") {
+                        Text("Fais un relevé de batterie sur l'accueil : la prévision part de ce niveau.").foregroundStyle(.secondary)
                     }
                 } else {
                     summary(fc)
-                    GlassCard(title: "Cette semaine") {
+                    TomorrowCard(fc: fc)
+                    GlassCard(title: "Cette semaine", subtitle: fc.sourceLabel) {
                         Picker("Recharge", selection: $scenarioRaw) {
                             ForEach(RechargeScenario.allCases) { Text($0.label).tag($0.rawValue) }
                         }
                         .pickerStyle(.segmented)
                         if scenario == .custom { ChargeDaysPicker(raw: $chargeDaysRaw) }
-                        Chart(fc) { d in
-                            BarMark(x: .value("Jour", d.date, unit: .day), y: .value("Batterie", d.socEnd))
-                                .foregroundStyle(d.short ? Color.red.gradient : Color.cyan.gradient)
-                                .cornerRadius(5)
-                        }
-                        .chartYScale(domain: 0...100)
-                        .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
-                        .frame(height: 130)
-                        .chartReveal(.vertical)
-                        ForEach(fc) { d in
-                            HStack {
-                                Text(d.date.formatted(.dateTime.weekday(.wide).day())).font(.subheadline)
-                                Spacer()
-                                if d.km > 0 {
-                                    Text("\(f0(d.km)) km · \(f0(d.socEnd)) %")
-                                        .font(.subheadline).monospacedDigit()
-                                        .foregroundStyle(d.short ? .red : .primary)
-                                    if d.short { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
-                                } else {
-                                    Text("Aucun trajet").font(.subheadline).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        if RoutePlanner.isWinter() {
-                            Text("Hiver : autonomie réduite de 20 % dans le calcul.").font(.caption).foregroundStyle(.secondary)
-                        }
+                        ForecastBars(days: fc.days, threshold: fc.params.threshold)
+                        ForecastList(days: fc.days)
+                        Text(assumptions(fc)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
+                }
+                AutoTrackCard()
+                ForecastSettingsCard()
+                if !routes.isEmpty {
                     GlassCard(title: "Mes itinéraires", subtitle: "\(routes.count)") {
                         ForEach(routes) { r in
                             Button { editing = r } label: {
@@ -250,23 +196,34 @@ struct RoutesView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        .background(AppBackground())
-        .navigationTitle("Itinéraires")
+        .opaqueScreen()
+        .navigationTitle("Itinéraires et prévision")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { AutoTripTracker.shared.resume() }
+        .onChange(of: scenarioRaw) { _, _ in store.refreshNotifications() }
+        .onChange(of: chargeDaysRaw) { _, _ in store.refreshNotifications() }
+        .onChange(of: store.settings.forecastNatural) { _, _ in store.refreshNotifications() }
         .sheet(isPresented: $adding) { RouteForm(route: nil) }
         .sheet(item: $editing) { r in RouteForm(route: r) }
     }
 
-    private func summary(_ fc: [DayForecast]) -> some View {
-        let first = fc.first { $0.short }
-        let any = fc.contains { $0.km > 0 }
+    private func assumptions(_ fc: WeekForecast) -> String {
+        let p = fc.params
+        var l = ["Éclair : recharge la nuit. Pointillés : aucun trajet. Ligne rouge : seuil de \(f0(p.threshold)) %."]
+        if fc.days.contains(where: { RoutePlanner.isWinter($0.date) }) && p.winterPct > 0 { l.append("Hiver : autonomie réduite de \(f0(p.winterPct)) %.") }
+        if p.safetyPct > 0 { l.append("Marge de sécurité : \(f0(p.safetyPct)) %.") }
+        if store.settings.driveMode == .hybrid { l.append("Mode hybride : l'électrique assure environ \(f0(p.elecShare * 100)) % de la traction.") }
+        return l.joined(separator: " ")
+    }
+
+    private func summary(_ fc: WeekForecast) -> some View {
         let text: String
         let tint: Color
-        if !any {
+        if !fc.days.contains(where: { $0.hasTrip }) {
             text = "Aucun trajet prévu cette semaine"
             tint = .secondary
-        } else if let f = first {
-            text = "Batterie insuffisante dès \(RoutePlanner.dayNames[RoutePlanner.weekday(f.date) - 1]) · recharge conseillée"
+        } else if let f = fc.alert {
+            text = "Batterie insuffisante \(f.id == 0 ? "aujourd'hui" : f.dateLabel)" + (f.startPct >= 99 ? "" : " · recharge conseillée avant")
             tint = .red
         } else {
             text = "Batterie suffisante cette semaine"
@@ -640,7 +597,7 @@ struct RouteForm: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         } header: { Text("Estimation MG EHS") } footer: {
-            Text("Estimation depuis la vitesse moyenne de chaque tronçon, ton autonomie à 100 % et ton calibrage" + (RoutePlanner.isWinter() ? " (hiver : −20 %)." : "."))
+            Text("Estimation depuis la vitesse moyenne de chaque tronçon, ton autonomie à 100 % et ton calibrage" + (RoutePlanner.isWinter() ? " (hiver : −\(f0(store.settings.winterPct)) %)." : "."))
         }
     }
 

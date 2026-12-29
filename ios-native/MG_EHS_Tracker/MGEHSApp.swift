@@ -6,7 +6,11 @@ struct MGEHSApp: App {
     @StateObject private var store = AppStore.shared
     @Environment(\.scenePhase) private var phase
 
-    init() { MGEHSShortcutsProvider.updateAppShortcutParameters() }
+    init() {
+        MGEHSShortcutsProvider.updateAppShortcutParameters()
+        // Ici et non dans une vue : iOS peut relancer l'app en arrière-plan, sans écran, pour un changement de position.
+        AutoTripTracker.shared.resume()
+    }
 
     var body: some Scene {
         WindowGroup {

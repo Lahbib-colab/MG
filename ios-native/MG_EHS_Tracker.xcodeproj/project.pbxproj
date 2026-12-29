@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		4E7343173B63E5D61AA88276 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */; };
 		1611C662BC5EFC1945BB137A /* Assistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5969429AEBE58CA4A21D5BB /* Assistant.swift */; };
+		94B97C12065437F4BD1CFE70 /* AutoTripTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E6B9CF1266B6B5163648A98 /* AutoTripTracker.swift */; };
 		2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4DA71DDB8A24208219DD4AF /* Backup.swift */; };
 		C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */; };
 		97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD4F72C141449F28263EE6E /* BatteryView.swift */; };
@@ -22,6 +23,8 @@
 		5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444BD1FC699C2D2805F07B0F /* ConsoView.swift */; };
 		CC78E4205C810DEF545273C6 /* DriveAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */; };
 		7D5F10B2566F53054BF21F0A /* DriveLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E82EE7599DA1A55F393B2EC /* DriveLive.swift */; };
+		77F978B8D3D256DE7A758144 /* ForecastCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30E2FBECE350430EF3ED512 /* ForecastCore.swift */; };
+		CD8AC2B3094700A8831101BF /* ForecastViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7B6E4ED546EB38520AF882 /* ForecastViews.swift */; };
 		3C3E18618632E6EBFDCC6CD3 /* FuelPriceCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */; };
 		948EF38AC85ECD946AAB9E4B /* FuelPriceService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */; };
 		1FCBB97E1EEDEA208DAB3C61 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 790FB8D9E62CD6B072E1143D /* HomeView.swift */; };
@@ -49,6 +52,7 @@
 		7B7FF51C50A6B54C98D225CF /* SiriIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44EE5E02C6299D49E49467AC /* SiriIntents.swift */; };
 		5B9AB2F050BBACF86094B68A /* SmartCharge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 559DDCC1B51789D60C953A98 /* SmartCharge.swift */; };
 		27A5005DE54BC19FC14B03CA /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26FB6487CCABF28EC1EA70B5 /* Sounds.swift */; };
+		0681F34D87A313EDDA2CD047 /* TripDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F898E4AE158970E623D962 /* TripDetection.swift */; };
 		C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09876E29A9124DB54031FA0 /* TripsView.swift */; };
 		A9C14FF709A96345B1FC057E /* TyreScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = B469151039473F1148737EEB /* TyreScene.swift */; };
 		76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */; };
@@ -97,6 +101,7 @@
 /* Begin PBXFileReference section */
 		BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
 		F5969429AEBE58CA4A21D5BB /* Assistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
+		2E6B9CF1266B6B5163648A98 /* AutoTripTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoTripTracker.swift; sourceTree = "<group>"; };
 		A4DA71DDB8A24208219DD4AF /* Backup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryEstimator.swift; sourceTree = "<group>"; };
 		EBD4F72C141449F28263EE6E /* BatteryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryView.swift; sourceTree = "<group>"; };
@@ -110,6 +115,8 @@
 		444BD1FC699C2D2805F07B0F /* ConsoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoView.swift; sourceTree = "<group>"; };
 		BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveAnalysis.swift; sourceTree = "<group>"; };
 		5E82EE7599DA1A55F393B2EC /* DriveLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DriveLive.swift; sourceTree = "<group>"; };
+		E30E2FBECE350430EF3ED512 /* ForecastCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastCore.swift; sourceTree = "<group>"; };
+		9C7B6E4ED546EB38520AF882 /* ForecastViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastViews.swift; sourceTree = "<group>"; };
 		ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelPriceCard.swift; sourceTree = "<group>"; };
 		15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuelPriceService.swift; sourceTree = "<group>"; };
 		790FB8D9E62CD6B072E1143D /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -137,6 +144,7 @@
 		44EE5E02C6299D49E49467AC /* SiriIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriIntents.swift; sourceTree = "<group>"; };
 		559DDCC1B51789D60C953A98 /* SmartCharge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartCharge.swift; sourceTree = "<group>"; };
 		26FB6487CCABF28EC1EA70B5 /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sounds.swift; sourceTree = "<group>"; };
+		14F898E4AE158970E623D962 /* TripDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripDetection.swift; sourceTree = "<group>"; };
 		A09876E29A9124DB54031FA0 /* TripsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripsView.swift; sourceTree = "<group>"; };
 		B469151039473F1148737EEB /* TyreScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TyreScene.swift; sourceTree = "<group>"; };
 		50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tyres.swift; sourceTree = "<group>"; };
@@ -191,6 +199,7 @@
 			children = (
 				BC9D7E9E8354C6AEBE29E895 /* AppStore.swift */,
 				F5969429AEBE58CA4A21D5BB /* Assistant.swift */,
+				2E6B9CF1266B6B5163648A98 /* AutoTripTracker.swift */,
 				A4DA71DDB8A24208219DD4AF /* Backup.swift */,
 				8D45F0EB6DAB899F63C3EBC5 /* BatteryEstimator.swift */,
 				EBD4F72C141449F28263EE6E /* BatteryView.swift */,
@@ -204,6 +213,8 @@
 				444BD1FC699C2D2805F07B0F /* ConsoView.swift */,
 				BACD839B8360DDD74AFE71DC /* DriveAnalysis.swift */,
 				5E82EE7599DA1A55F393B2EC /* DriveLive.swift */,
+				E30E2FBECE350430EF3ED512 /* ForecastCore.swift */,
+				9C7B6E4ED546EB38520AF882 /* ForecastViews.swift */,
 				ACF0550C3A6CB834FFC92F3E /* FuelPriceCard.swift */,
 				15F6C5C29AB306F180F6F3A3 /* FuelPriceService.swift */,
 				790FB8D9E62CD6B072E1143D /* HomeView.swift */,
@@ -231,6 +242,7 @@
 				44EE5E02C6299D49E49467AC /* SiriIntents.swift */,
 				559DDCC1B51789D60C953A98 /* SmartCharge.swift */,
 				26FB6487CCABF28EC1EA70B5 /* Sounds.swift */,
+				14F898E4AE158970E623D962 /* TripDetection.swift */,
 				A09876E29A9124DB54031FA0 /* TripsView.swift */,
 				B469151039473F1148737EEB /* TyreScene.swift */,
 				50A55B89A4FF0CC1F9B1F6DA /* Tyres.swift */,
@@ -362,6 +374,7 @@
 			files = (
 				4E7343173B63E5D61AA88276 /* AppStore.swift in Sources */,
 				1611C662BC5EFC1945BB137A /* Assistant.swift in Sources */,
+				94B97C12065437F4BD1CFE70 /* AutoTripTracker.swift in Sources */,
 				2CA91E0C375ED215A5188BFA /* Backup.swift in Sources */,
 				C70F1AEAC2E1992D78712555 /* BatteryEstimator.swift in Sources */,
 				97995BE9E1049E7D32662AB1 /* BatteryView.swift in Sources */,
@@ -375,6 +388,8 @@
 				5B7C289D0DAED1C3DC6E4AAA /* ConsoView.swift in Sources */,
 				CC78E4205C810DEF545273C6 /* DriveAnalysis.swift in Sources */,
 				7D5F10B2566F53054BF21F0A /* DriveLive.swift in Sources */,
+				77F978B8D3D256DE7A758144 /* ForecastCore.swift in Sources */,
+				CD8AC2B3094700A8831101BF /* ForecastViews.swift in Sources */,
 				3C3E18618632E6EBFDCC6CD3 /* FuelPriceCard.swift in Sources */,
 				948EF38AC85ECD946AAB9E4B /* FuelPriceService.swift in Sources */,
 				1FCBB97E1EEDEA208DAB3C61 /* HomeView.swift in Sources */,
@@ -402,6 +417,7 @@
 				7B7FF51C50A6B54C98D225CF /* SiriIntents.swift in Sources */,
 				5B9AB2F050BBACF86094B68A /* SmartCharge.swift in Sources */,
 				27A5005DE54BC19FC14B03CA /* Sounds.swift in Sources */,
+				0681F34D87A313EDDA2CD047 /* TripDetection.swift in Sources */,
 				C8A6122B16E53E7CEAC2D60D /* TripsView.swift in Sources */,
 				A9C14FF709A96345B1FC057E /* TyreScene.swift in Sources */,
 				76C1A0C6BEB1B980E6F6CBD2 /* Tyres.swift in Sources */,
@@ -478,7 +494,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 105;
+				CURRENT_PROJECT_VERSION = 106;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -490,7 +506,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 1.66.1;
+				MARKETING_VERSION = 1.67.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -504,7 +520,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Tracker/MG_EHS_Tracker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 105;
+				CURRENT_PROJECT_VERSION = 106;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Tracker/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -516,7 +532,7 @@
 					"-weak_framework",
 					FoundationModels,
 				);
-				MARKETING_VERSION = 1.66.1;
+				MARKETING_VERSION = 1.67.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -529,7 +545,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 105;
+				CURRENT_PROJECT_VERSION = 106;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -538,7 +554,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.66.1;
+				MARKETING_VERSION = 1.67.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -552,7 +568,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = MG_EHS_Widgets/MG_EHS_Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 105;
+				CURRENT_PROJECT_VERSION = 106;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = MG_EHS_Widgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -561,7 +577,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.66.1;
+				MARKETING_VERSION = 1.67.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.lahbib.mgehstracker.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

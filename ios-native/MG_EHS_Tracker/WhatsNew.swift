@@ -10,16 +10,19 @@ enum WhatsNew {
 
     /// À la une : les nouveautés de cette version.
     static let headline: [Feature] = [
-        .init(icon: "waveform", tint: .purple, title: "L'assistant répond avec Siri",
-              text: "« Dois-je recharger », « Résume ma semaine », « Puis-je faire un trajet »… suivi de « avec MG EHS ». Siri répond sans ouvrir l'app, même hors ligne."),
-        .init(icon: "sparkles", tint: .green, title: "Suggestions ChatGPT (facultatif)",
-              text: "Avec ta clé OpenAI, des conseils plus fins à partir de mesures anonymes. Désactivé par défaut ; hors ligne, l'iPhone prend le relais."),
-        .init(icon: "wand.and.rays", tint: .cyan, title: "Animations au choix",
-              text: "Plus › Apparence : activées, réduites, ou selon le réglage de l'iPhone."),
+        .init(icon: "location.north.line.fill", tint: .cyan, title: "Batterie de demain, sans itinéraire",
+              text: "L'app apprend tes km réels et estime la batterie de demain et de la semaine. Le suivi automatique détecte tes trajets, GPS éteint quand tu es garé."),
+        .init(icon: "exclamationmark.triangle.fill", tint: .red, title: "Alerte sur le bon jour",
+              text: "Hiver, marge de sécurité et nuits de recharge sont pris en compte. Tu es prévenu la veille au soir."),
+        .init(icon: "chart.bar.fill", tint: .green, title: "Graphique et liste alignés",
+              text: "Un jour, une barre, une ligne. Les jours sans trajet sont en pointillés."),
     ]
 
     /// Versions précédentes, regroupées par thème (la plus récente en premier).
     static let history: [Release] = [
+        .init(id: "1.65", title: "Siri et suggestions ChatGPT", items: [
+            "Siri répond sans ouvrir l'app : « Dois-je recharger », « Résume ma semaine »…",
+            "Suggestions ChatGPT facultatives, animations au choix, temps annoncé par la voiture dans Corriger."]),
         .init(id: "1.62", title: "Assistant en conversation", items: [
             "Bulles, réponses en direct, actions à confirmer, calculs de trajet et de recharge.",
             "Point vocal et questions à Siri par sujet."]),

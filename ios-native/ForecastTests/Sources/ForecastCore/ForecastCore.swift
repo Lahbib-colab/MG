@@ -1,0 +1,1 @@
+../../../MG_EHS_Tracker/ForecastCore.swift

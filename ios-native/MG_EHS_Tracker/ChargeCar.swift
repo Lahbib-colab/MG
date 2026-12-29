@@ -8,6 +8,7 @@ struct ChargeCarView: View {
     var soc: Double
 
     @Environment(\.reduceAnimations) private var reduce
+    @Environment(\.colorScheme) private var scheme
     @State private var shown = false
     /// 0 = trappe fermée, 1 = trappe ouverte, 2 = câble branché
     @State private var phase = 0
@@ -72,6 +73,7 @@ struct ChargeCarView: View {
 
     private func image(_ name: String, visible: Bool) -> some View {
         Image(name).resizable().scaledToFit()
+            .modifier(NightBlend(on: scheme == .dark))
             .opacity(visible ? 1 : 0)
             .scaleEffect(visible ? 1 : 0.995)
             .animation(.easeInOut(duration: 0.55), value: visible)
